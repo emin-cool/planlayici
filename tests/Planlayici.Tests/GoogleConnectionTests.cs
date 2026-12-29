@@ -20,6 +20,7 @@ public sealed class GoogleConnectionTests : SyncTestBase
     private readonly List<Uri> _opened = [];
     private Func<Uri, Task> _browser;
     private string? _page;
+    private Task _visit = Task.CompletedTask;
 
     public GoogleConnectionTests()
     {
@@ -50,6 +51,7 @@ public sealed class GoogleConnectionTests : SyncTestBase
             .TrimEnd('=').Replace('+', '-').Replace('/', '_');
         Assert.Equal(challenge, query["code_challenge"]);
         Assert.DoesNotContain("gizli", _opened[0].ToString());
+        await _visit; // Giriş, tarayıcı sayfayı okumayı bitirmeden tamamlanabilir.
         Assert.Contains("Giriş alındı", _page);
 
         Google.AddEvent("a", "Uzak", "2026-12-30", "2026-12-31");
@@ -212,7 +214,7 @@ public sealed class GoogleConnectionTests : SyncTestBase
         url =>
         {
             _opened.Add(url);
-            _ = Task.Run(() => _browser(url));
+            _visit = Task.Run(() => _browser(url));
         },
         Clock, (_, _) => Task.CompletedTask);
 

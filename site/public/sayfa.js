@@ -47,7 +47,7 @@ function draw(added) {
     column.style.gridColumn = i + 2;
     for (const e of events.filter((e) => between(date, e.date) === 0)) {
       const block = document.createElement("div");
-      block.className = `kayit ${e.color}${e === added ? " yeni" : ""}`;
+      block.className = `kayit ${e.color}${e.to - e.from <= 90 ? " kisa" : ""}${e === added ? " yeni" : ""}`;
       const from = Math.max(e.from, FIRST * 60), to = Math.min(e.to, LAST * 60);
       const at = Math.min(from, LAST * 60 - 45);
       block.style.top = `${(at - FIRST * 60) / ((LAST - FIRST) * 60) * 100}%`;

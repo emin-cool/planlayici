@@ -52,7 +52,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - run: dotnet test tests/Planlayici.Mac.Tests -c Release --nologo -v q
+      - run: dotnet test tests/Planlayici.Mac.Tests -c Release --nologo
       - run: bash tools/paketle-mac.sh ${{ matrix.arch }}
       - name: DMG'den aç
         run: bash tools/mac-dogrula.sh dagitim/*.dmg
