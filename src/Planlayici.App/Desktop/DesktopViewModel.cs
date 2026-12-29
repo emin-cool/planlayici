@@ -137,7 +137,7 @@ public sealed class DesktopViewModel : ObservableObject
         get
         {
             var opacity = _look.TintOpacity(ThemeCatalog.Current, Settings.Transparency);
-            var color = ThemeCatalog.Current.Colors["AppBackground"];
+            var color = ThemeCatalog.Current.Color("AppBackground");
             color.A = (byte)Math.Ceiling(255 * (IsEditing ? Math.Max(opacity, EditingOpacity) : opacity));
             return Frozen(new SolidColorBrush(color));
         }

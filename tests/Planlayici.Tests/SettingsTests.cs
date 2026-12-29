@@ -171,9 +171,9 @@ public sealed class SettingsTests : IDisposable
         var under = (Color)ColorConverter.ConvertFromString(ground);
         foreach (var look in new[] { PanelLook.SeeThrough, new PanelLook(null, under, under, null) })
         {
-            var visible = PanelLook.Blend(theme.Colors["AppBackground"], under, look.TintOpacity(theme, 100));
-            Assert.True(PanelLook.Contrast(theme.Colors["TextPrimary"], visible) >= 4.5);
-            Assert.True(PanelLook.Contrast(theme.Colors["TextSecondary"], visible) >= 4.5);
+            var visible = PanelLook.Blend(theme.Color("AppBackground"), under, look.TintOpacity(theme, 100));
+            Assert.True(PanelLook.Contrast(theme.Color("TextPrimary"), visible) >= 4.5);
+            Assert.True(PanelLook.Contrast(theme.Color("TextSecondary"), visible) >= 4.5);
         }
     }
 

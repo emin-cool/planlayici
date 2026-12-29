@@ -23,8 +23,8 @@ public sealed partial class LanguageTests : IDisposable
         var used = SourceKeys().ToHashSet();
 
         Assert.True(used.Count > 300);
-        Assert.Empty(used.Where(k => !EnglishTexts.All.ContainsKey(k)));
-        Assert.Empty(EnglishTexts.All.Keys.Where(k => !used.Contains(k)));
+        Assert.Equal([], used.Except(EnglishTexts.All.Keys));
+        Assert.Equal([], EnglishTexts.All.Keys.Except(used));
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public sealed partial class LanguageTests : IDisposable
         Assert.Equal("Tuesday 29 December, 14:00–16:00, every week", EventText.When(item));
         Assert.Equal("1 item", L.F($"{1} kayıt"));
         Assert.Equal("3 items", L.F($"{3} kayıt"));
-        Assert.Equal("Every 2 months: last day", RecurrenceRule.TryParse("RRULE:FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=-1")!.Describe());
+        Assert.Equal("Every 2 months: last day", RecurrenceRule.TryParse("FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=-1")!.Describe());
     }
 
     [Theory]

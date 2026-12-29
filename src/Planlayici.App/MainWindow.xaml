@@ -17,6 +17,7 @@
         UseLayoutRounding="True">
     <Window.InputBindings>
         <KeyBinding Modifiers="Ctrl" Key="N" Command="{Binding New}" />
+        <KeyBinding Modifiers="Ctrl" Key="K" Command="{Binding QuickAdd.Open}" />
     </Window.InputBindings>
     <Grid>
     <Grid IsEnabled="{Binding Prompts.IsClosed}">
@@ -39,6 +40,7 @@
                 <StackPanel>
                     <RadioButton Style="{StaticResource NavigationItem}" GroupName="Menu" Tag="&#xE787;" Content="{local:Tr 'Takvim'}" IsChecked="{Binding IsCalendar}" />
                     <RadioButton Style="{StaticResource NavigationItem}" GroupName="Menu" Tag="&#xE930;" Content="{local:Tr 'Yapılacaklar'}" IsChecked="{Binding IsTasks}" />
+                    <Button Style="{StaticResource OutlineButton}" Margin="0,16,0,0" Content="{local:Tr 'Hızlı ekle'}" Command="{Binding QuickAdd.Open}" ToolTip="{local:Tr 'Tek satırdan etkinlik ya da görev ekle (Ctrl+K)'}" />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -93,6 +95,7 @@
                             Visibility="{Binding DataContext.IsSettings, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
     </Grid>
 
+    <local:QuickAddView x:Name="QuickAddLayer" DataContext="{Binding QuickAdd}" />
     <local:PromptView x:Name="PromptLayer" DataContext="{Binding Prompts}" />
     </Grid>
 </Window>

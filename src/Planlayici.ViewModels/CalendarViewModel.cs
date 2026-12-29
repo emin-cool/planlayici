@@ -245,6 +245,20 @@ public sealed class CalendarViewModel : ObservableObject
             null,
             draft => Shown(_store.FindOverlap(draft, null, EditScope.Series))));
 
+    /// <summary>Hızlı ekleme: panel açılmadan kaydeder ve etkinliğin gününe gider.</summary>
+    public bool AddNow(EventDraft draft)
+    {
+        var overlap = _store.FindOverlap(draft, null, EditScope.Series);
+        if (!Try(() => _store.Add(Guid.NewGuid(), draft)))
+        {
+            return false;
+        }
+
+        Date = DateOnly.FromDateTime(draft.Start);
+        Finish(draft.Title, L.T("eklendi"), overlap);
+        return true;
+    }
+
     /// <summary>Sürükleme ve boyutlandırmanın sonucu.</summary>
     public void Move(CalendarEvent item, DateTime start, DateTime end)
     {
@@ -329,7 +343,7 @@ public sealed class CalendarViewModel : ObservableObject
 
         void CommitWith(EditScope scope)
         {
-            if (Commit(item, draft, scope, "kaydedildi"))
+            if (Commit(item, draft, scope, L.T("kaydedildi")))
             {
                 then?.Invoke();
             }

@@ -31,7 +31,8 @@ public sealed class SettingsViewModel : ObservableObject
         Func<DesktopViewModel> createPreview,
         Func<KeyCombination, bool> tryHotkey,
         Func<string?> pickImage,
-        IReadOnlyList<Choice<string?>> monitors)
+        IReadOnlyList<Choice<string?>> monitors,
+        DataViewModel? data = null)
     {
         _preferences = preferences;
         _startup = startup;
@@ -40,6 +41,7 @@ public sealed class SettingsViewModel : ObservableObject
         _draft = preferences.Current;
         Themes = themes;
         Monitors = monitors;
+        Data = data;
 
         Apply = new RelayCommand(() => Save(ApplyDraft));
         CaptureHotkey = new RelayCommand(() =>
@@ -63,6 +65,9 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     public ThemePicker Themes { get; }
+
+    /// <summary>Dil, yedek ve takvim dosyası.</summary>
+    public DataViewModel? Data { get; }
 
     public ICommand Apply { get; }
 

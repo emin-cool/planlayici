@@ -89,9 +89,9 @@ public sealed record PanelLook(BitmapSource? Image, Color Darkest, Color Brighte
     private bool IsReadable(Theme theme, double opacity) =>
         new[] { Darkest, Brightest }.All(under =>
         {
-            var ground = Blend(theme.Colors["AppBackground"], under, opacity);
+            var ground = Blend(theme.Color("AppBackground"), under, opacity);
             return new[] { "TextPrimary", "TextSecondary", "NoticeText" }
-                .All(text => Contrast(theme.Colors[text], ground) >= RequiredContrast);
+                .All(text => Contrast(theme.Color(text), ground) >= RequiredContrast);
         });
 
     private static double Luminance(Color color)

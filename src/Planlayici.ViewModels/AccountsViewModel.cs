@@ -139,13 +139,13 @@ public sealed class AccountsViewModel : ObservableObject
 
     /// <summary>Demo profilinde hesap bağlanamaz.</summary>
     public AccountsViewModel(PromptHost prompts)
-        : this(prompts, null, null, null, TimeProvider.System, () => null, _ => { })
+        : this(prompts, null, null, null, TimeProvider.System, () => Task.FromResult<string?>(null), _ => { })
     {
     }
 
     public AccountsViewModel(
         PromptHost prompts, SecretStore? secrets, GoogleConnection? calendar, GoogleConnection? tasks,
-        TimeProvider clock, Func<string?> pickClient, Action<Uri> openBrowser)
+        TimeProvider clock, Func<Task<string?>> pickClient, Action<Uri> openBrowser)
     {
         _prompts = prompts;
         _secrets = secrets;
@@ -157,9 +157,9 @@ public sealed class AccountsViewModel : ObservableObject
                 new AccountViewModel("Google Tasks", L.T("Eşitlenecek liste"), tasks, clock, AskDisconnect),
             ];
         _hasClient = secrets?.LoadClient() is not null;
-        ChooseClient = new RelayCommand(() =>
+        ChooseClient = new RelayCommand(async () =>
         {
-            if (pickClient() is { } path)
+            if (await pickClient() is { } path)
             {
                 ReadClient(path);
             }

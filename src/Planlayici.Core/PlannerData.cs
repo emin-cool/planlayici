@@ -53,6 +53,10 @@ public sealed class PlannerData
         (Events, Tasks) = (events, tasks);
     });
 
+    /// <summary>Açık kayıtların tek dosyalık kopyası.</summary>
+    /// <exception cref="PlannerDataException">Yazılamadı.</exception>
+    public void SaveCopy(string path) => Backups.Save(_connection, path);
+
     /// <param name="description">Geri alınınca kullanıcıya gösterilir: “Kahve” eklendi.</param>
     public void Commit(string description, ChangeSet change)
     {

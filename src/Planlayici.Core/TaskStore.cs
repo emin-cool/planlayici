@@ -33,7 +33,7 @@ public sealed class TaskStore(PlannerData data)
 
         var top = data.Tasks.Select(t => t.Position).DefaultIfEmpty(1).Min() - 1;
         var task = draft.ApplyTo(new PlannerTask(id, draft.Title, IsDone: false) { Position = top });
-        data.Commit($"“{task.Title}” eklendi", ChangeSet.For(id, task));
+        data.Commit($"“{task.Title}” {L.T("eklendi")}", ChangeSet.For(id, task));
     }
 
     public void Change(Guid id, TaskDraft draft) =>
@@ -59,7 +59,7 @@ public sealed class TaskStore(PlannerData data)
     {
         data.Reload();
         var task = Existing(id);
-        data.Commit($"“{task.Title}” silindi", ChangeSet.For(id, (PlannerTask?)null) with
+        data.Commit($"“{task.Title}” {L.T("silindi")}", ChangeSet.For(id, (PlannerTask?)null) with
         {
             Events = LinkedTo(id).ToDictionary(
                 e => e.Root.Id,

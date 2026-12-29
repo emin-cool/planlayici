@@ -97,7 +97,7 @@ public class AppearanceTests
     [MemberData(nameof(ThemeIds))]
     public void Her_temada_metin_okunur(string id)
     {
-        var colors = Themes.Find(id).Colors;
+        var theme = Themes.Find(id);
         (string Text, string Background)[] pairs =
         [
             ("TextPrimary", "AppBackground"), ("TextPrimary", "SideBackground"), ("TextPrimary", "RaisedBackground"),
@@ -106,10 +106,10 @@ public class AppearanceTests
             ("OnAccent", "Accent"), ("Accent", "AppBackground"), ("NoticeText", "AppBackground"),
         ];
 
-        Assert.Equal(Themes.All[0].Colors.Keys.Order(), colors.Keys.Order());
+        Assert.Equal(Themes.All[0].Colors.Keys.Order(), theme.Colors.Keys.Order());
         Assert.All(pairs, p =>
         {
-            var ratio = PanelLook.Contrast(colors[p.Text], colors[p.Background]);
+            var ratio = PanelLook.Contrast(theme.Color(p.Text), theme.Color(p.Background));
             Assert.True(ratio >= 4.5, $"{id}: {p.Text}/{p.Background} = {ratio:0.00}");
         });
     }

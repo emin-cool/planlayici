@@ -95,6 +95,6 @@ public sealed class AccountsViewModelTests : SyncTestBase
             using var _ = await client.GetAsync($"{query["redirect_uri"]}/?state={query["state"]}&code=kod");
         }), Clock, (_, _) => Task.CompletedTask);
         return new AccountsViewModel(
-            _prompts, secrets, Connect(SyncServices.Calendar), Connect(SyncServices.Tasks), Clock, () => _picked, _ => { });
+            _prompts, secrets, Connect(SyncServices.Calendar), Connect(SyncServices.Tasks), Clock, () => Task.FromResult(_picked), _ => { });
     }
 }

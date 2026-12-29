@@ -18,7 +18,7 @@ public sealed class MainViewModel : ObservableObject
 
     public MainViewModel(
         CalendarViewModel calendar, TasksViewModel tasks, PromptHost prompts,
-        AccountsViewModel accounts, ObservableObject settings, bool isDemo)
+        AccountsViewModel accounts, ObservableObject settings, bool isDemo, TimeProvider? clock = null)
     {
         Calendar = calendar;
         Tasks = tasks;
@@ -27,6 +27,7 @@ public sealed class MainViewModel : ObservableObject
         Settings = settings;
         IsDemo = isDemo;
 
+        QuickAdd = new QuickAddViewModel(clock ?? TimeProvider.System, AddQuickly);
         New = new RelayCommand(() =>
         {
             if (Prompts.IsClosed)
@@ -57,6 +58,8 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>Ayar sayfası her işletim sisteminde kendi modelini kullanır.</summary>
     public ObservableObject Settings { get; }
+
+    public QuickAddViewModel QuickAdd { get; }
 
     public bool IsDemo { get; }
 
@@ -111,7 +114,27 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>Esc önce soruyu, sonra açık sayfadaki paneli kapatır.</summary>
     public bool HandleEscape() =>
-        Prompts.Dismiss() || (IsCalendar && Calendar.HandleEscape()) || (IsTasks && Tasks.HandleEscape());
+        Prompts.Dismiss() || CloseQuickAdd() || (IsCalendar && Calendar.HandleEscape()) || (IsTasks && Tasks.HandleEscape());
+
+    /// <summary>İlk açılışta bir kez; ne yapılacağını üç cümlede anlatır.</summary>
+    /// <param name="panelTip">Yalnız masaüstü paneli olan sürümde.</param>
+    public void Welcome(Preferences preferences, string? panelTip)
+    {
+        if (IsDemo || preferences.Current.WelcomeShown)
+        {
+            return;
+        }
+
+        preferences.Update(s => s with { WelcomeShown = true });
+        var shortcut = OperatingSystem.IsMacOS() ? "⌘K" : "Ctrl+K";
+        Prompts.Ask(
+            L.T("Planlayıcı'ya hoş geldin"),
+            L.F($"{shortcut} ile tek satır yaz: “yarın 15:00 diş hekimi”. Takvimde boş bir saate çift tıklayınca da etkinlik eklenir.")
+                + (panelTip is null ? "" : "\n\n" + panelTip)
+                + "\n\n" + L.T("Hesap gerekmez; kayıtların yalnız bu bilgisayarda durur. İstersen Hesaplar'dan Google bağlayabilirsin."),
+            L.T("Başla"),
+            (L.T("Hızlı ekle"), () => QuickAdd.Open.Execute(null)));
+    }
 
     /// <summary>
     /// Kapanmadan önce kaydedilmemiş değişiklikleri sorar. Sorulacak bir şey yoksa true döner;
@@ -134,6 +157,33 @@ public sealed class MainViewModel : ObservableObject
         }
 
         return true;
+    }
+
+    private bool AddQuickly(QuickEntry entry)
+    {
+        // Açık panelde yazılmış bir şey varsa önce o sorulur; hızlı ekleme arkasından tamamlanır.
+        if (!CanLeave(() => AddQuickly(entry)))
+        {
+            return true;
+        }
+
+        Calendar.LeaveEditor(null);
+        Tasks.LeaveEditor(null);
+        if (entry.IsEvent)
+        {
+            IsCalendar = true;
+            return Calendar.AddNow(entry.ToEvent());
+        }
+
+        IsTasks = true;
+        return Tasks.AddNow(entry.ToTask());
+    }
+
+    private bool CloseQuickAdd()
+    {
+        var wasOpen = QuickAdd.IsOpen;
+        QuickAdd.Close.Execute(null);
+        return wasOpen;
     }
 
     private void Select(bool selected, Section section)

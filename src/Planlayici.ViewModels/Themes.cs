@@ -1,11 +1,17 @@
-using System.Windows;
-using System.Windows.Media;
+using System.Globalization;
 using Planlayici.Core;
 
 namespace Planlayici.App;
 
+/// <summary>Arayüz kitaplığından bağımsız renk.</summary>
+public readonly record struct Rgb(byte A, byte R, byte G, byte B)
+{
+    /// <summary>"#AARRGGBB"; WPF ve Avalonia bu yazımı fırçaya çevirir.</summary>
+    public override string ToString() => $"#{A:X2}{R:X2}{G:X2}{B:X2}";
+}
+
 /// <summary>Bir temanın bütün renkleri. Anahtarlar XAML'deki DynamicResource adlarıdır.</summary>
-public sealed class Theme(string id, string name, bool isLight, IReadOnlyDictionary<string, Color> colors)
+public sealed class Theme(string id, string name, bool isLight, IReadOnlyDictionary<string, Rgb> colors)
 {
     public string Id { get; } = id;
 
@@ -13,7 +19,7 @@ public sealed class Theme(string id, string name, bool isLight, IReadOnlyDiction
 
     public bool IsLight { get; } = isLight;
 
-    public IReadOnlyDictionary<string, Color> Colors { get; } = colors;
+    public IReadOnlyDictionary<string, Rgb> Colors { get; } = colors;
 }
 
 public static class Themes
@@ -31,7 +37,7 @@ public static class Themes
 
     public static Theme Current { get; private set; } = All[0];
 
-    /// <summary>Kaynak sözlüğüyle değişemeyen yerler (sistem başlık çubuğu) için.</summary>
+    /// <summary>İlk dinleyen, renkleri arayüzün kaynaklarına yazan uygulamadır.</summary>
     public static event Action? Applied;
 
     /// <summary>Bilinmeyen ya da boş ad varsayılan temaya döner.</summary>
@@ -40,16 +46,6 @@ public static class Themes
     public static void Apply(Theme theme)
     {
         Current = theme;
-        if (Application.Current is { } application)
-        {
-            foreach (var (key, color) in theme.Colors)
-            {
-                var brush = new SolidColorBrush(color);
-                brush.Freeze();
-                application.Resources[key] = brush;
-            }
-        }
-
         Applied?.Invoke();
     }
 
@@ -60,7 +56,7 @@ public static class Themes
             background, side, raised, text, secondary, accent, onAccent, selected,
             "#4C6750", "#A1DF91", "#465A74", "#A5C0F5", "#6A6049", "#F2D694", "#F2D694"));
 
-    private static Dictionary<string, Color> Palette(
+    private static Dictionary<string, Rgb> Palette(
         string background, string side, string raised, string text, string secondary,
         string accent, string onAccent, string selected,
         string sageFill, string sageStrip, string iceFill, string iceStrip, string sandFill, string sandStrip,
@@ -86,11 +82,10 @@ public static class Themes
             ["Scrim"] = Parse("#000000", 0x99),
         };
 
-    private static Color Parse(string value, byte alpha = 0xFF)
+    private static Rgb Parse(string value, byte alpha = 0xFF)
     {
-        var color = (Color)ColorConverter.ConvertFromString(value);
-        color.A = alpha;
-        return color;
+        var number = int.Parse(value.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        return new Rgb(alpha, (byte)(number >> 16), (byte)(number >> 8), (byte)number);
     }
 }
 
@@ -98,9 +93,9 @@ public sealed class ThemeOption(Theme theme, ThemePicker picker) : ObservableObj
 {
     public string Name => theme.Name;
 
-    public Brush Background { get; } = new SolidColorBrush(theme.Colors["AppBackground"]);
+    public string Background { get; } = theme.Colors["AppBackground"].ToString();
 
-    public Brush Accent { get; } = new SolidColorBrush(theme.Colors["Accent"]);
+    public string Accent { get; } = theme.Colors["Accent"].ToString();
 
     public bool IsSelected
     {

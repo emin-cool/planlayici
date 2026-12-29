@@ -39,6 +39,12 @@ public sealed record AppearanceSettings(string? Theme = null, PanelBounds? Panel
     /// <summary>Panelin ekranı; boşsa ya da o ekran takılı değilse ana ekran.</summary>
     public string? Monitor { get; init; }
 
+    /// <summary>"tr" ya da "en"; boşsa sistem diline göre.</summary>
+    public string? Language { get; init; }
+
+    /// <summary>İlk açılıştaki kısa tanıtım bir kez gösterilir.</summary>
+    public bool WelcomeShown { get; init; }
+
     /// <summary>"Uygulama tepside çalışmaya devam ediyor" bilgisi bir kez verilir.</summary>
     public bool TrayHintShown { get; init; }
 }

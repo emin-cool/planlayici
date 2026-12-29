@@ -21,7 +21,7 @@
         </local:TwoSidedPanel>
 
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
-            <ComboBox Width="176" Style="{StaticResource FieldComboBox}" AutomationProperties.Name="Filtre"
+            <ComboBox Width="176" Style="{StaticResource FieldComboBox}" AutomationProperties.Name="{local:Tr 'Filtre'}"
                       ItemsSource="{x:Static vm:TasksViewModel.FilterChoices}" SelectedValuePath="Value" SelectedValue="{Binding Filter}" />
             <ComboBox Width="176" Margin="8,0,0,0" Style="{StaticResource FieldComboBox}" AutomationProperties.Name="{local:Tr 'Sıralama'}"
                       ItemsSource="{x:Static vm:TasksViewModel.SortChoices}" SelectedValuePath="Value" SelectedValue="{Binding Sort}" />

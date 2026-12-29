@@ -48,26 +48,33 @@ internal sealed class AppShell : IDisposable
     private readonly int _taskbarCreated;
     private readonly DispatcherTimer _minuteTimer = new() { Interval = TimeSpan.FromSeconds(20) };
     private readonly DispatcherTimer _desktopTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+    private readonly FilePicker _files;
     private DesktopWindow? _panel;
     private DesktopViewModel? _preview;
     private int _attemptsLeft;
 
     /// <exception cref="PlannerDataException">Veri dosyası açılamıyor.</exception>
-    public AppShell(IReadOnlyList<string> arguments, string dataFile, PlannerProfile profile)
+    public AppShell(IReadOnlyList<string> arguments, string dataFile, PlannerProfile profile, SettingsStore settings)
     {
         _isDemo = profile.IsDemo;
         _forceNormalWindow = Has(arguments, NormalWindowArgument);
+        _files = new FilePicker(() => _window!);
+        var backups = new Backups(dataFile);
+        backups.ApplyRestore(_clock.GetUtcNow());
         _connection = PlannerDatabase.Open(dataFile, out var previousVersion);
         _data = new PlannerData(_connection, _clock);
         if (_isDemo)
         {
             profile.SeedTo(_data, _clock.LocalTimeZone, previousVersion);
         }
+        else
+        {
+            backups.TakeDaily(_connection, DateOnly.FromDateTime(_clock.GetLocalNow().DateTime));
+        }
 
         _events = new CalendarStore(_data, _clock);
         _tasks = new TaskStore(_data);
         _reminders = new Reminders(_data, _clock);
-        var settings = SettingsStore.FromArguments(arguments);
         _preferences = new Preferences(settings);
         var themes = new ThemePicker(settings);
 
@@ -109,14 +116,18 @@ internal sealed class AppShell : IDisposable
             () => _preview = CreateDesktop(themes),
             TryUseHotkey,
             PickImage,
-            ListMonitors());
+            ListMonitors(),
+            new DataViewModel(
+                _data, _events, backups, _preferences, prompts, _files, _clock,
+                new UpdateCheck(_http, typeof(AppShell).Assembly.GetName().Version!), OpenBrowser, Restart));
         _main = new MainViewModel(
             new CalendarViewModel(_events, _clock, prompts),
             new TasksViewModel(_tasks, _events, _clock, prompts),
             prompts,
             accounts,
             _settings,
-            _isDemo);
+            _isDemo,
+            _clock);
         _window = new MainWindow(_main);
         _window.HiddenToTray += ShowTrayHint;
         _schedule = new SyncSchedule(_data, accounts.Services.Select(s => s.Connection).ToList());
@@ -136,8 +147,12 @@ internal sealed class AppShell : IDisposable
         if (!Has(arguments, TrayArgument))
         {
             ShowWindow();
+            _main.Welcome(_preferences, L.F($"Masaüstündeki paneli {_preferences.Current.Hotkey} ile düzenlersin; istemezsen Ayarlar'dan kapat."));
         }
     }
+
+    /// <summary>Kapanınca aynı seçeneklerle yeniden açılsın.</summary>
+    public bool WantsRestart { get; private set; }
 
     public static bool Has(IEnumerable<string> arguments, string name) =>
         arguments.Contains(name, StringComparer.OrdinalIgnoreCase);
@@ -183,15 +198,8 @@ internal sealed class AppShell : IDisposable
     private static void OpenBrowser(Uri page) =>
         Process.Start(new ProcessStartInfo(page.AbsoluteUri) { UseShellExecute = true })?.Dispose();
 
-    private string? PickClientFile()
-    {
-        var dialog = new OpenFileDialog
-        {
-            Title = L.T("Google istemci dosyasını seç"),
-            Filter = L.T("JSON dosyası|*.json|Tüm dosyalar|*.*"),
-        };
-        return dialog.ShowDialog(_window) == true ? dialog.FileName : null;
-    }
+    private Task<string?> PickClientFile() =>
+        _files.OpenAsync(L.T("Google istemci dosyasını seç"), L.T("JSON dosyası"), ["json"]);
 
     private void ShowSyncState()
     {
@@ -235,6 +243,19 @@ internal sealed class AppShell : IDisposable
         {
             _window.IsExiting = true;
             Application.Current.Shutdown();
+        }
+    }
+
+    private void Restart(Func<bool> before)
+    {
+        if (!_main.CanLeave(() => Restart(before)))
+        {
+            ShowWindow();
+        }
+        else if (_desktop.CanLeave(() => Restart(before)) && before())
+        {
+            WantsRestart = true;
+            Exit();
         }
     }
 

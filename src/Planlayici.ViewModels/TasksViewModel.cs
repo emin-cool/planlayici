@@ -114,7 +114,7 @@ public sealed class TaskRowViewModel : ObservableObject
 
         if (nextBlock is not null)
         {
-            yield return $"Takvimde {nextBlock.Start.ToString("d MMM HH:mm", L.Culture)}";
+            yield return L.F($"Takvimde {nextBlock.Start.ToString("d MMM HH:mm", L.Culture)}");
         }
     }
 }
@@ -328,6 +328,21 @@ public sealed class TasksViewModel : ObservableObject
         });
     }
 
+    /// <summary>Hızlı ekleme: panel açılmadan kaydeder.</summary>
+    public bool AddNow(TaskDraft draft)
+    {
+        if (!Try(() => _store.Add(Guid.NewGuid(), draft)))
+        {
+            return false;
+        }
+
+        // Yeni görev arama ya da filtre yüzünden görünmezse kaydedilmemiş sanılır.
+        SearchText = "";
+        Filter = TaskFilter.All;
+        Message = $"{Shown(draft.Title)} {L.T("eklendi")}.";
+        return true;
+    }
+
     /// <summary>
     /// Açık paneli kapatır, sonra <paramref name="then"/> çalışır. Kaydedilmemiş değişiklik varsa önce sorar.
     /// </summary>
@@ -398,7 +413,7 @@ public sealed class TasksViewModel : ObservableObject
         }
 
         var title = Shown(draft.Title);
-        var result = isNew ? $"{title} eklendi." : changed ? $"{title} kaydedildi." : null;
+        var result = isNew ? $"{title} {L.T("eklendi")}." : changed ? $"{title} {L.T("kaydedildi")}." : null;
         if (block is not null && time is not null)
         {
             // Görev artık kayıtlı. Etkinlik yazılamazsa seçilen zaman panelde kalır, yeniden denenebilir.
@@ -458,7 +473,7 @@ public sealed class TasksViewModel : ObservableObject
             if (Try(() => _store.Delete(task.Id, withEvents)))
             {
                 Editor = null;
-                Message = $"{Shown(task.Title)} silindi.";
+                Message = $"{Shown(task.Title)} {L.T("silindi")}.";
             }
         }
 

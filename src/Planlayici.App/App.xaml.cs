@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Globalization;
 using System.Windows;
 using Planlayici.Core;
 
@@ -7,6 +9,16 @@ public partial class App : Application
 {
     private SingleInstance? _instance;
     private AppShell? _shell;
+
+    private readonly SettingsStore _settings;
+
+    /// <summary>Stiller de çeviri içerir; dil kaynaklar yüklenmeden önce belli olmalı.</summary>
+    public App()
+    {
+        _settings = SettingsStore.FromArguments(Environment.GetCommandLineArgs());
+        L.Use(L.Choose(_settings.Load().Language, CultureInfo.CurrentUICulture, CultureInfo.CurrentCulture));
+        ThemeResources.Follow(this);
+    }
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -35,7 +47,7 @@ public partial class App : Application
 
         try
         {
-            _shell = new AppShell(e.Args, dataFile, profile);
+            _shell = new AppShell(e.Args, dataFile, profile, _settings);
             instance.Listen(command => Dispatcher.BeginInvoke(() => _shell.Receive(command)));
         }
         catch (PlannerDataException problem)
@@ -50,6 +62,11 @@ public partial class App : Application
     {
         _shell?.Dispose();
         _instance?.Dispose();
+        if (_shell is { WantsRestart: true })
+        {
+            Process.Start(Environment.ProcessPath!, Environment.GetCommandLineArgs().Skip(1).Where(a => a != AppShell.TrayArgument))?.Dispose();
+        }
+
         base.OnExit(e);
     }
 }

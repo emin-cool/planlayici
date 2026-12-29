@@ -44,6 +44,23 @@ public sealed class CalendarStore(PlannerData data, TimeProvider clock)
         }
     }
 
+    public string Export() => CalendarFile.Write(data.Events, Zone, clock.GetUtcNow());
+
+    /// <summary>Tek adımda ekler, tek adımda geri alınır. Aynı kayıt varsa yenilenir; rengi ve görev bağı kalır.</summary>
+    public void Import(IReadOnlyList<EventAggregate> events)
+    {
+        data.Reload();
+        var change = new Dictionary<Guid, EventAggregate?>();
+        foreach (var item in events)
+        {
+            change[item.Root.Id] = Find(item.Root.Id) is { } known
+                ? item with { Root = item.Root with { TaskId = known.Root.TaskId, Color = known.Root.Color } }
+                : item;
+        }
+
+        data.Commit(L.F($"{change.Count} etkinliği içe aktarma"), new ChangeSet { Events = change });
+    }
+
     public void Change(CalendarEvent item, EventDraft draft, EditScope scope) => Commit(
         item, L.T("değişti"), current => EventEditing.Change(current, item, draft, scope, Zone, Guid.NewGuid()));
 
