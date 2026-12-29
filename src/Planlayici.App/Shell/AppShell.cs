@@ -37,6 +37,7 @@ internal sealed class AppShell : IDisposable
     private readonly Preferences _preferences;
     private readonly Reminders _reminders;
     private readonly MainViewModel _main;
+    private readonly SettingsViewModel _settings;
     private readonly MainWindow _window;
     private readonly DesktopViewModel _desktop;
     private readonly TrayIcon _tray;
@@ -101,19 +102,20 @@ internal sealed class AppShell : IDisposable
             ? new AccountsViewModel(prompts)
             : CreateAccounts(prompts, Path.Combine(Path.GetDirectoryName(dataFile)!, "google"));
         accounts.PropertyChanged += (_, _) => ShowSyncState();
+        _settings = new SettingsViewModel(
+            _preferences,
+            themes,
+            _isDemo ? null : new RunKeyStartup(Environment.ProcessPath!),
+            () => _preview = CreateDesktop(themes),
+            TryUseHotkey,
+            PickImage,
+            ListMonitors());
         _main = new MainViewModel(
             new CalendarViewModel(_events, _clock, prompts),
             new TasksViewModel(_tasks, _events, _clock, prompts),
             prompts,
             accounts,
-            new SettingsViewModel(
-                _preferences,
-                themes,
-                _isDemo ? null : new RunKeyStartup(Environment.ProcessPath!),
-                () => _preview = CreateDesktop(themes),
-                TryUseHotkey,
-                PickImage,
-                ListMonitors()),
+            _settings,
             _isDemo);
         _window = new MainWindow(_main);
         _window.HiddenToTray += ShowTrayHint;
@@ -185,8 +187,8 @@ internal sealed class AppShell : IDisposable
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Google istemci dosyasını seç",
-            Filter = "JSON dosyası|*.json|Tüm dosyalar|*.*",
+            Title = L.T("Google istemci dosyasını seç"),
+            Filter = L.T("JSON dosyası|*.json|Tüm dosyalar|*.*"),
         };
         return dialog.ShowDialog(_window) == true ? dialog.FileName : null;
     }
@@ -297,9 +299,9 @@ internal sealed class AppShell : IDisposable
         var combination = KeyCombination.TryParse(saved) ?? KeyCombination.TryParse(AppearanceSettings.DefaultHotkey)!.Value;
         if (!TryUseHotkey(combination))
         {
-            var text = $"{combination} başka bir uygulamada kullanılıyor.";
-            _desktop.Notice = $"{text} Kilit simgesine tıkla ya da Ayarlar'dan başka bir kısayol seç.";
-            _main.Settings.HotkeyNotice = $"{text} Başka bir kısayol seç.";
+            var text = L.F($"{combination} başka bir uygulamada kullanılıyor.");
+            _desktop.Notice = L.F($"{text} Kilit simgesine tıkla ya da Ayarlar'dan başka bir kısayol seç.");
+            _settings.HotkeyNotice = L.F($"{text} Başka bir kısayol seç.");
         }
     }
 
@@ -343,7 +345,7 @@ internal sealed class AppShell : IDisposable
             var shown = _preferences.Current.HidesDetails ? item.Masked() : item;
             _tray.Notify(
                 shown.Title,
-                EventBlock.When(shown) + (shown.Location is null ? "" : $"\n{shown.Location}"),
+                EventText.When(shown) + (shown.Location is null ? "" : $"\n{shown.Location}"),
                 () =>
                 {
                     ShowWindow();
@@ -396,8 +398,8 @@ internal sealed class AppShell : IDisposable
         {
             _preferences.Update(s => s with { TrayHintShown = true });
             _tray.Notify(
-                "Planlayıcı çalışmaya devam ediyor",
-                "Açmak için tepsideki simgeye tıkla. Kapatmak için simgeye sağ tıklayıp Çıkış'ı seç.",
+                L.T("Planlayıcı çalışmaya devam ediyor"),
+                L.T("Açmak için tepsideki simgeye tıkla. Kapatmak için simgeye sağ tıklayıp Çıkış'ı seç."),
                 ShowWindow);
         }
     }
@@ -406,8 +408,8 @@ internal sealed class AppShell : IDisposable
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Panel için görsel seç",
-            Filter = "Görseller|*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.tif;*.tiff;*.webp|Tüm dosyalar|*.*",
+            Title = L.T("Panel için görsel seç"),
+            Filter = L.T("Görseller|*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.tif;*.tiff;*.webp|Tüm dosyalar|*.*"),
         };
         return dialog.ShowDialog(_window) == true ? dialog.FileName : null;
     }
@@ -417,8 +419,8 @@ internal sealed class AppShell : IDisposable
         var others = Screen.AllScreens.Where(s => !s.Primary).ToList();
         return
         [
-            new(null, "Ana ekran"),
-            .. others.Select((s, i) => new Choice<string?>(s.DeviceName, $"{i + 2}. ekran ({s.Bounds.Width}×{s.Bounds.Height})")),
+            new(null, L.T("Ana ekran")),
+            .. others.Select((s, i) => new Choice<string?>(s.DeviceName, L.F($"{i + 2}. ekran ({s.Bounds.Width}×{s.Bounds.Height})"))),
         ];
     }
 }

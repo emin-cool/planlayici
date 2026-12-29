@@ -1,13 +1,8 @@
-using System.Globalization;
-
 namespace Planlayici.Core;
 
 /// <summary>Pazartesi başlayan yedi günlük aralık.</summary>
 public readonly record struct WeekRange
 {
-    /// <summary>Metinler Windows bölge ayarından bağımsız olarak Türkçedir.</summary>
-    public static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
-
     private WeekRange(DateOnly monday) => Monday = monday;
 
     public DateOnly Monday { get; }
@@ -41,10 +36,10 @@ public readonly record struct WeekRange
 
     /// <summary>"2026 / 2027" ya da tek yıl.</summary>
     public string YearTitle => Monday.Year == Sunday.Year
-        ? Monday.Year.ToString(Turkish)
+        ? Monday.Year.ToString(L.Culture)
         : $"{Monday.Year} / {Sunday.Year}";
 
     private string Title(string month) => Monday.Month == Sunday.Month
-        ? $"{Monday.Day} – {Sunday.ToString($"d {month}", Turkish)}"
-        : $"{Monday.ToString($"d {month}", Turkish)} – {Sunday.ToString($"d {month}", Turkish)}";
+        ? $"{Monday.Day} – {Sunday.ToString($"d {month}", L.Culture)}"
+        : $"{Monday.ToString($"d {month}", L.Culture)} – {Sunday.ToString($"d {month}", L.Culture)}";
 }

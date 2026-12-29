@@ -136,7 +136,7 @@ public partial class DesktopWindow : Window
 
     private void ShowLayerNotice() => _viewModel.LayerNotice = IsDesktopLayerActive
         ? null
-        : "Masaüstü katmanı kullanılamıyor. Panel normal pencere olarak açıldı.";
+        : L.T("Masaüstü katmanı kullanılamıyor. Panel normal pencere olarak açıldı.");
 
     private void OnDisplayChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(ApplyPlacement);
 
@@ -369,7 +369,7 @@ public partial class DesktopWindow : Window
     {
         if (!_preferences.Update(s => s with { Panel = bounds }))
         {
-            _viewModel.Notice = "Boyut ve yer kaydedilemedi. Uygulama yeniden açılınca önceki yerleşim gelir.";
+            _viewModel.Notice = L.T("Boyut ve yer kaydedilemedi. Uygulama yeniden açılınca önceki yerleşim gelir.");
         }
     }
 

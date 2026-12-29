@@ -87,7 +87,7 @@ public sealed class GoogleConnection
     /// <summary>Tarayıcıda girişi başlatır. Daha önce seçilmiş takvim ya da liste duruyorsa onunla sürer.</summary>
     public Task ConnectAsync() => RunAsync(ConnectionStatus.SigningIn, async cancel =>
     {
-        var client = _secrets.LoadClient() ?? throw new GoogleSignInException("Önce Google istemci dosyasını seç.");
+        var client = _secrets.LoadClient() ?? throw new GoogleSignInException(L.T("Önce Google istemci dosyasını seç."));
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(SignInLimit);
         GoogleGrant grant;
@@ -97,7 +97,7 @@ public sealed class GoogleConnection
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
-            throw new GoogleSignInException("Giriş beş dakika içinde tamamlanmadı. Yeniden dene.");
+            throw new GoogleSignInException(L.T("Giriş beş dakika içinde tamamlanmadı. Yeniden dene."));
         }
 
         SaveGrant(grant);
@@ -111,7 +111,7 @@ public sealed class GoogleConnection
             }
             else
             {
-                Problem = $"Daha önce seçilen “{state.ResourceName}” bu hesapta yok. Yeni bir seçim yap.";
+                Problem = L.F($"Daha önce seçilen “{state.ResourceName}” bu hesapta yok. Yeni bir seçim yap.");
                 IsChoosing = true;
             }
         }
@@ -159,7 +159,7 @@ public sealed class GoogleConnection
             }
             catch (Exception e) when (e is GoogleUnavailableException or GoogleSignInException or OperationCanceledException)
             {
-                Problem = "Bu bilgisayardaki izin silindi. Google'daki izni myaccount.google.com/permissions adresinden kaldırabilirsin.";
+                Problem = L.T("Bu bilgisayardaki izin silindi. Google'daki izni myaccount.google.com/permissions adresinden kaldırabilirsin.");
                 Changed?.Invoke();
             }
         }
@@ -223,16 +223,16 @@ public sealed class GoogleConnection
         Problem = outcome switch
         {
             SyncOutcome.Done => null,
-            SyncOutcome.Offline => "İnternet yok. Değişiklikler bekliyor, bağlantı gelince gönderilecek.",
-            SyncOutcome.Busy => "Google şu an yanıt veremiyor. Birazdan yeniden denenecek.",
-            SyncOutcome.SignInNeeded => "Google izni sona ermiş ya da geri alınmış. Yeniden giriş yap.",
+            SyncOutcome.Offline => L.T("İnternet yok. Değişiklikler bekliyor, bağlantı gelince gönderilecek."),
+            SyncOutcome.Busy => L.T("Google şu an yanıt veremiyor. Birazdan yeniden denenecek."),
+            SyncOutcome.SignInNeeded => L.T("Google izni sona ermiş ya da geri alınmış. Yeniden giriş yap."),
             SyncOutcome.ApiDisabled => _service == SyncServices.Calendar
-                ? "Google Cloud projesinde Google Calendar API açık değil. Açtıktan sonra yeniden dene."
-                : "Google Cloud projesinde Google Tasks API açık değil. Açtıktan sonra yeniden dene.",
+                ? L.T("Google Cloud projesinde Google Calendar API açık değil. Açtıktan sonra yeniden dene.")
+                : L.T("Google Cloud projesinde Google Tasks API açık değil. Açtıktan sonra yeniden dene."),
             SyncOutcome.ResourceMissing => _service == SyncServices.Calendar
-                ? "Seçilen takvim Google'da bulunamadı. Başka bir takvim seç."
-                : "Seçilen liste Google'da bulunamadı. Başka bir liste seç.",
-            _ => "Kayıt dosyasına erişilemedi. Eşitleme yarım kaldı, sonra yeniden denenecek.",
+                ? L.T("Seçilen takvim Google'da bulunamadı. Başka bir takvim seç.")
+                : L.T("Seçilen liste Google'da bulunamadı. Başka bir liste seç."),
+            _ => L.T("Kayıt dosyasına erişilemedi. Eşitleme yarım kaldı, sonra yeniden denenecek."),
         };
     }
 
@@ -250,10 +250,10 @@ public sealed class GoogleConnection
 
     private async Task<string> TokenAsync(bool renew, CancellationToken cancel)
     {
-        var grant = _grant ?? throw new GoogleSignInException("Google bağlantısı yok.");
+        var grant = _grant ?? throw new GoogleSignInException(L.T("Google bağlantısı yok."));
         if (renew || grant.ExpiresAt - RefreshBefore <= _clock.GetUtcNow())
         {
-            var client = _secrets.LoadClient() ?? throw new GoogleSignInException("Google istemci dosyasını yeniden seç.");
+            var client = _secrets.LoadClient() ?? throw new GoogleSignInException(L.T("Google istemci dosyasını yeniden seç."));
             var next = await _oauth.RefreshAsync(client, grant, cancel);
             cancel.ThrowIfCancellationRequested(); // Bu sırada bağlantı kesildiyse izin geri yazılmasın.
             SaveGrant(next);

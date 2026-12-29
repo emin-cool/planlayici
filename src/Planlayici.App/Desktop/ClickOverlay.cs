@@ -1,3 +1,4 @@
+using Planlayici.Core;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -21,7 +22,7 @@ internal sealed class ClickOverlay : Window
 
     public ClickOverlay()
     {
-        Title = "Planlayıcı masaüstü tıklama alanı";
+        Title = L.T("Planlayıcı masaüstü tıklama alanı");
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
         AllowsTransparency = true;

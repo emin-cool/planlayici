@@ -40,16 +40,16 @@ public sealed record EventDraft
     {
         if (string.IsNullOrWhiteSpace(Title))
         {
-            return "Başlık yaz.";
+            return L.T("Başlık yaz.");
         }
 
         if (End <= Start)
         {
-            return "Bitiş, başlangıçtan sonra olmalı.";
+            return L.T("Bitiş, başlangıçtan sonra olmalı.");
         }
 
         return Repeat != Repeat.None && RepeatUntil < DateOnly.FromDateTime(Start)
-            ? "Tekrarın son günü başlangıçtan önce olamaz."
+            ? L.T("Tekrarın son günü başlangıçtan önce olamaz.")
             : null;
     }
 

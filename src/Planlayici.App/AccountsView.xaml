@@ -1,6 +1,7 @@
 <UserControl x:Class="Planlayici.App.AccountsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:Planlayici.App"
              Focusable="False">
     <!-- DataContext: AccountsViewModel -->
     <UserControl.Resources>
@@ -18,28 +19,28 @@
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel MaxWidth="720" Margin="24,20,24,24" HorizontalAlignment="Left">
-            <TextBlock Style="{StaticResource PageTitle}" Margin="0,0,0,8" Text="Hesaplar" />
-            <TextBlock Style="{StaticResource Body}" Margin="0,0,0,16" Text="Google hesabı isteğe bağlıdır; uygulama hesapsız da çalışır. Takvim ve görevler ayrı ayrı bağlanır." />
+            <TextBlock Style="{StaticResource PageTitle}" Margin="0,0,0,8" Text="{local:Tr 'Hesaplar'}" />
+            <TextBlock Style="{StaticResource Body}" Margin="0,0,0,16" Text="{local:Tr 'Google hesabı isteğe bağlıdır; uygulama hesapsız da çalışır. Takvim ve görevler ayrı ayrı bağlanır.'}" />
 
-            <TextBlock Style="{StaticResource Body}" Foreground="{DynamicResource NoticeText}" Text="Demo profilinde Google bağlantısı kapalıdır. Hesabını bağlamak için uygulamayı normal profille aç."
+            <TextBlock Style="{StaticResource Body}" Foreground="{DynamicResource NoticeText}" Text="{local:Tr 'Demo profilinde Google bağlantısı kapalıdır. Hesabını bağlamak için uygulamayı normal profille aç.'}"
                        Visibility="{Binding IsDemo, Converter={StaticResource BoolToVisibility}}" />
 
             <StackPanel Visibility="{Binding NeedsClient, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock Style="{StaticResource GroupTitle}" Margin="0,0,0,12" Text="Bir kez yapılacak hazırlık" />
-                <TextBlock Style="{StaticResource Step}" Text="1.  Google Cloud'da yeni bir proje aç. “Google Calendar API” ve “Google Tasks API” hizmetlerini etkinleştir." />
-                <TextBlock Style="{StaticResource Step}" Text="2.  “Google Auth Platform” bölümünde uygulamaya bir ad ver, “External” seç ve kendi adresini test kullanıcısı olarak ekle." />
-                <TextBlock Style="{StaticResource Step}" Text="3.  “Clients” bölümünde “Desktop app” türünde bir istemci oluştur ve JSON dosyasını indir." />
-                <TextBlock Style="{StaticResource Step}" Text="4.  İndirdiğin dosyayı aşağıda seç. İçeriği şifrelenerek yalnız bu bilgisayarda saklanır." />
+                <TextBlock Style="{StaticResource GroupTitle}" Margin="0,0,0,12" Text="{local:Tr 'Bir kez yapılacak hazırlık'}" />
+                <TextBlock Style="{StaticResource Step}" Text="{local:Tr '1.  Google Cloud\'da yeni bir proje aç. “Google Calendar API” ve “Google Tasks API” hizmetlerini etkinleştir.'}" />
+                <TextBlock Style="{StaticResource Step}" Text="{local:Tr '2.  “Google Auth Platform” bölümünde uygulamaya bir ad ver, “External” seç ve kendi adresini test kullanıcısı olarak ekle.'}" />
+                <TextBlock Style="{StaticResource Step}" Text="{local:Tr '3.  “Clients” bölümünde “Desktop app” türünde bir istemci oluştur ve JSON dosyasını indir.'}" />
+                <TextBlock Style="{StaticResource Step}" Text="{local:Tr '4.  İndirdiğin dosyayı aşağıda seç. İçeriği şifrelenerek yalnız bu bilgisayarda saklanır.'}" />
                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                    <Button Style="{StaticResource AccentButton}" Content="İstemci dosyasını seç" Command="{Binding ChooseClient}" />
-                    <Button Style="{StaticResource OutlineButton}" Margin="12,0,0,0" Content="Google Cloud'u aç" Command="{Binding OpenConsole}" />
+                    <Button Style="{StaticResource AccentButton}" Content="{local:Tr 'İstemci dosyasını seç'}" Command="{Binding ChooseClient}" />
+                    <Button Style="{StaticResource OutlineButton}" Margin="12,0,0,0" Content="{local:Tr 'Google Cloud\'u aç'}" Command="{Binding OpenConsole}" />
                 </StackPanel>
             </StackPanel>
 
             <DockPanel Visibility="{Binding HasClient, Converter={StaticResource BoolToVisibility}}">
-                <Button DockPanel.Dock="Right" Style="{StaticResource PlainButton}" Foreground="{DynamicResource Accent}" Content="Dosyayı değiştir" Command="{Binding ChooseClient}"
+                <Button DockPanel.Dock="Right" Style="{StaticResource PlainButton}" Foreground="{DynamicResource Accent}" Content="{local:Tr 'Dosyayı değiştir'}" Command="{Binding ChooseClient}"
                         Visibility="{Binding CanChangeClient, Converter={StaticResource BoolToVisibility}}" />
-                <TextBlock Style="{StaticResource Body}" VerticalAlignment="Center" Text="Google istemci dosyası hazır." />
+                <TextBlock Style="{StaticResource Body}" VerticalAlignment="Center" Text="{local:Tr 'Google istemci dosyası hazır.'}" />
             </DockPanel>
             <TextBlock Style="{StaticResource Notice}" Margin="0,12,0,0" Text="{Binding Problem}" AutomationProperties.LiveSetting="Assertive" />
 
@@ -53,11 +54,11 @@
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
                                     <Button Style="{StaticResource AccentButton}" Content="{Binding ConnectText}" Command="{Binding Connect}" AutomationProperties.HelpText="{Binding Name}"
                                             Visibility="{Binding CanConnect, Converter={StaticResource BoolToVisibility}}" />
-                                    <Button Style="{StaticResource OutlineButton}" Content="Girişi iptal et" Command="{Binding Cancel}" AutomationProperties.HelpText="{Binding Name}"
+                                    <Button Style="{StaticResource OutlineButton}" Content="{local:Tr 'Girişi iptal et'}" Command="{Binding Cancel}" AutomationProperties.HelpText="{Binding Name}"
                                             Visibility="{Binding IsSigningIn, Converter={StaticResource BoolToVisibility}}" />
-                                    <Button Style="{StaticResource OutlineButton}" Content="Şimdi eşitle" Command="{Binding Sync}" AutomationProperties.HelpText="{Binding Name}"
+                                    <Button Style="{StaticResource OutlineButton}" Content="{local:Tr 'Şimdi eşitle'}" Command="{Binding Sync}" AutomationProperties.HelpText="{Binding Name}"
                                             Visibility="{Binding CanSync, Converter={StaticResource BoolToVisibility}}" />
-                                    <Button Style="{StaticResource OutlineButton}" Margin="8,0,0,0" Content="Bağlantıyı kes" Command="{Binding Disconnect}" AutomationProperties.HelpText="{Binding Name}"
+                                    <Button Style="{StaticResource OutlineButton}" Margin="8,0,0,0" Content="{local:Tr 'Bağlantıyı kes'}" Command="{Binding Disconnect}" AutomationProperties.HelpText="{Binding Name}"
                                             Visibility="{Binding CanDisconnect, Converter={StaticResource BoolToVisibility}}" />
                                 </StackPanel>
                                 <StackPanel Margin="0,0,16,0">
@@ -70,19 +71,19 @@
                             <StackPanel Margin="0,8,0,0" Visibility="{Binding IsChoosing, Converter={StaticResource BoolToVisibility}}">
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding ResourceLabel}" />
                                 <ComboBox Style="{StaticResource FieldComboBox}" Width="320" HorizontalAlignment="Left" ItemsSource="{Binding Resources}" DisplayMemberPath="Name" SelectedItem="{Binding Selected}" AutomationProperties.Name="{Binding ResourceLabel}" />
-                                <CheckBox Style="{StaticResource FieldCheckBox}" Margin="0,12,0,0" Content="Bu bilgisayardaki eski kayıtları da gönder" IsChecked="{Binding UploadsExisting}" />
-                                <TextBlock Style="{StaticResource Body}" Margin="0,4,0,12" FontSize="14" Text="Seçtiğin yerdeki Google kayıtları buraya alınır. Kutu boşsa yalnız bundan sonra eklediklerin Google'a gider. İlk denemeyi ayrı bir test takvimi ve listesiyle yap." />
-                                <Button Style="{StaticResource AccentButton}" HorizontalAlignment="Left" Content="Bunu eşitle" Command="{Binding UseSelected}" />
+                                <CheckBox Style="{StaticResource FieldCheckBox}" Margin="0,12,0,0" Content="{local:Tr 'Bu bilgisayardaki eski kayıtları da gönder'}" IsChecked="{Binding UploadsExisting}" />
+                                <TextBlock Style="{StaticResource Body}" Margin="0,4,0,12" FontSize="14" Text="{local:Tr 'Seçtiğin yerdeki Google kayıtları buraya alınır. Kutu boşsa yalnız bundan sonra eklediklerin Google\'a gider. İlk denemeyi ayrı bir test takvimi ve listesiyle yap.'}" />
+                                <Button Style="{StaticResource AccentButton}" HorizontalAlignment="Left" Content="{local:Tr 'Bunu eşitle'}" Command="{Binding UseSelected}" />
                             </StackPanel>
 
                             <DockPanel Margin="0,4,0,0" Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibility}}">
-                                <Button DockPanel.Dock="Right" Style="{StaticResource PlainButton}" Foreground="{DynamicResource Accent}" Content="Başkasını seç" Command="{Binding ChooseAgain}" AutomationProperties.HelpText="{Binding ResourceLabel}"
+                                <Button DockPanel.Dock="Right" Style="{StaticResource PlainButton}" Foreground="{DynamicResource Accent}" Content="{local:Tr 'Başkasını seç'}" Command="{Binding ChooseAgain}" AutomationProperties.HelpText="{Binding ResourceLabel}"
                                         Visibility="{Binding CanSync, Converter={StaticResource BoolToVisibility}}" />
                                 <TextBlock Style="{StaticResource Body}" VerticalAlignment="Center" FontSize="14" Text="{Binding DetailText}" />
                             </DockPanel>
 
                             <StackPanel Visibility="{Binding HasNotes, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Style="{StaticResource FieldLabel}" Text="Eşitleme notları" />
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Tr 'Eşitleme notları'}" />
                                 <ItemsControl ItemsSource="{Binding Notes}" Focusable="False">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>

@@ -35,7 +35,7 @@ internal sealed class EventBlock : Border
         _text.Inlines.Add(new Run(item.Title));
 
         // Başlık kısalsa da tam metin ipucu ve ekran okuyucu adında kalır.
-        var description = Describe(item);
+        var description = EventText.Describe(item);
         AutomationProperties.SetName(_text, description);
         AutomationProperties.SetName(this, description);
         ToolTip = description;
@@ -55,35 +55,6 @@ internal sealed class EventBlock : Border
         set => _text.FontSize = value;
     }
 
-    public static string Describe(CalendarEvent item) =>
-        $"{item.Title}, {When(item)}{(item.Location is null ? "" : $", {item.Location}")}";
-
-    /// <summary>29 Aralık Salı, 14:00–16:00, her hafta.</summary>
-    public static string When(CalendarEvent item)
-    {
-        static string Day(DateTime date) => date.ToString("d MMMM dddd", WeekRange.Turkish);
-
-        var last = item.End.AddDays(-1);
-        var when = item switch
-        {
-            { IsAllDay: true } when last.Date > item.Start.Date => $"{Day(item.Start)} – {Day(last)}, tam gün",
-            { IsAllDay: true } => $"{Day(item.Start)}, tam gün",
-            _ => $"{Day(item.Start)}, {Hours(item)}",
-        };
-        var repeat = item.Repeat switch
-        {
-            Repeat.Daily => ", her gün",
-            Repeat.Weekly => ", her hafta",
-            Repeat.Custom => RecurrenceRule.TryParse(item.Rule) is { } rule ? $", tekrar: {rule.Describe()}" : ", tekrarlanır",
-            _ => "",
-        };
-        return $"{when}{repeat}";
-    }
-
-    /// <summary>Uyarı cümlesi için: “Proje” (28 Ara 12:00–13:00).</summary>
-    public static string DescribeShort(CalendarEvent item) =>
-        $"“{item.Title}” ({item.Start.ToString("d MMM", WeekRange.Turkish)} {Hours(item)})";
-
     /// <summary>Odaklanabilir ve tıklanabilir yapar; kilitli panel bunu kullanmaz.</summary>
     public void MakeInteractive(bool isSelected)
     {
@@ -98,10 +69,10 @@ internal sealed class EventBlock : Border
     }
 
     public void ShowTimeBeforeTitle() => _text.Inlines.InsertBefore(
-        _text.Inlines.FirstInline, Detail($"{Event.Start.ToString("HH:mm", WeekRange.Turkish)} "));
+        _text.Inlines.FirstInline, Detail($"{Event.Start.ToString("HH:mm", L.Culture)} "));
 
     public void ShowTimeAfterTitle(bool withLocation) => _text.Inlines.Add(Detail(
-        withLocation && Event.Location is { } place ? $"  {Hours(Event)} · {place}" : $"  {Hours(Event)}"));
+        withLocation && Event.Location is { } place ? $"  {EventText.Hours(Event)} · {place}" : $"  {EventText.Hours(Event)}"));
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -114,9 +85,6 @@ internal sealed class EventBlock : Border
     }
 
     protected override AutomationPeer? OnCreateAutomationPeer() => Focusable ? new Peer(this) : base.OnCreateAutomationPeer();
-
-    private static string Hours(CalendarEvent item) =>
-        string.Create(WeekRange.Turkish, $"{item.Start:HH:mm}–{item.End:HH:mm}");
 
     private static Run Detail(string text)
     {

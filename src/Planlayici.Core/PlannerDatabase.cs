@@ -173,7 +173,7 @@ public static class PlannerDatabase
         catch (Exception e) when (e is SqliteException or IOException or UnauthorizedAccessException)
         {
             connection?.Dispose();
-            throw new PlannerDataException($"Kayıt dosyası açılamadı, dosyaya dokunulmadı:\n{path}", e);
+            throw new PlannerDataException(L.F($"Kayıt dosyası açılamadı, dosyaya dokunulmadı:\n{path}"), e);
         }
         catch
         {
@@ -191,7 +191,7 @@ public static class PlannerDatabase
         if (version > migrations.Count)
         {
             throw new PlannerDataException(
-                "Kayıtlar Planlayıcı'nın daha yeni bir sürümüyle oluşturulmuş. Bu sürüm onları açamaz.");
+                L.T("Kayıtlar Planlayıcı'nın daha yeni bir sürümüyle oluşturulmuş. Bu sürüm onları açamaz."));
         }
 
         if (version < migrations.Count)

@@ -39,7 +39,7 @@ public sealed record TaskDraft
     public IReadOnlyList<Subtask> Subtasks { get; init; } = [];
 
     /// <summary>Kaydedilemiyorsa kullanıcıya gösterilecek neden.</summary>
-    public string? FindError() => string.IsNullOrWhiteSpace(Title) ? "Başlık yaz." : null;
+    public string? FindError() => string.IsNullOrWhiteSpace(Title) ? L.T("Başlık yaz.") : null;
 
     /// <summary>Görevin alanları bu taslakla aynı mı? Tamamlanma ve sıra sayılmaz.</summary>
     public bool Matches(PlannerTask task)

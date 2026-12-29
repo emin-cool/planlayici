@@ -114,27 +114,28 @@ public sealed class RecurrenceRule
     /// <summary>"Her hafta: Pzt, Çar"; "2 ayda bir".</summary>
     public string Describe()
     {
-        var unit = _frequency switch
+        var every = (_frequency, _interval) switch
         {
-            Frequency.Daily => "gün",
-            Frequency.Weekly => "hafta",
-            Frequency.Monthly => "ay",
-            _ => "yıl",
+            (Frequency.Daily, 1) => L.T("Her gün"),
+            (Frequency.Weekly, 1) => L.T("Her hafta"),
+            (Frequency.Monthly, 1) => L.T("Her ay"),
+            (_, 1) => L.T("Her yıl"),
+            (Frequency.Daily, var n) => L.F($"{n} günde bir"),
+            (Frequency.Weekly, var n) => L.F($"{n} haftada bir"),
+            (Frequency.Monthly, var n) => L.F($"{n} ayda bir"),
+            (_, var n) => L.F($"{n} yılda bir"),
         };
-        var suffix = _frequency switch
-        {
-            Frequency.Daily => "günde",
-            Frequency.Weekly => "haftada",
-            Frequency.Monthly => "ayda",
-            _ => "yılda",
-        };
-        var text = _interval == 1 ? $"Her {unit}" : $"{_interval} {suffix} bir";
-        var names = WeekRange.Turkish.DateTimeFormat.AbbreviatedDayNames;
+        var names = L.Culture.DateTimeFormat.AbbreviatedDayNames;
         var details = _days
-            .Select(d => (d.Ordinal switch { 0 => "", -1 => "son ", var n => $"{n}. " }) + names[(int)d.Day])
-            .Concat(_monthDays.Select(d => d == -1 ? "son gün" : $"ayın {d}. günü"));
-        text += _days.Count + _monthDays.Count > 0 ? $": {string.Join(", ", details)}" : "";
-        return _count is null ? text : $"{text}, {_count} kez";
+            .Select(d => d.Ordinal switch
+            {
+                0 => names[(int)d.Day],
+                -1 => L.F($"son {names[(int)d.Day]}"),
+                var n => L.F($"{n}. {names[(int)d.Day]}"),
+            })
+            .Concat(_monthDays.Select(d => d == -1 ? L.T("son gün") : L.F($"ayın {d}. günü")));
+        var text = every + (_days.Count + _monthDays.Count > 0 ? $": {string.Join(", ", details)}" : "");
+        return _count is null ? text : L.F($"{text}, {_count} kez");
     }
 
     private static bool Number(string[] values, int minimum, int maximum, out int number)

@@ -35,14 +35,14 @@ public sealed record PlannerProfile(
         var seeded = Events.ToDictionary(
             item => item.Id,
             EventAggregate? (item) => EventEditing.Create(
-                EventDraft.From(item) with { Repeat = item.Title == "Fizik" ? Repeat.Weekly : Repeat.None },
+                EventDraft.From(item) with { Repeat = item.Title == L.T("Fizik") ? Repeat.Weekly : Repeat.None },
                 item.Id,
                 zone));
 
         var sunday = Events.Max(e => e.Start).Date;
         var trip = new EventDraft
         {
-            Title = "Hafta sonu gezisi",
+            Title = L.T("Hafta sonu gezisi"),
             Start = sunday.AddDays(-1),
             End = sunday.AddDays(1),
             IsAllDay = true,
@@ -76,30 +76,30 @@ public sealed record PlannerProfile(
         return new PlannerProfile(
             true,
             [
-                At(0, "10:00", "11:00", "Analiz", EventColor.Sage),
-                At(0, "18:00", "19:00", "Spor", EventColor.Sage),
-                At(1, "14:00", "15:00", "Kütüphane", EventColor.Ice),
-                At(2, "10:00", "11:00", "Fizik", EventColor.Ice),
-                At(2, "16:00", "17:00", "Kulüp toplantısı", EventColor.Sage, "Örnek salon"),
-                At(3, "07:00", "07:45", "Sabah yürüyüşü", EventColor.Sage),
-                At(3, "12:00", "13:00", "Proje", EventColor.Sand),
-                At(3, "12:30", "13:30", "Danışman görüşmesi", EventColor.Ice),
-                At(5, "10:00", "11:00", "Koçluk", EventColor.Sage),
-                At(6, "18:00", "19:00", "Haftalık plan", EventColor.Sand),
+                At(0, "10:00", "11:00", L.T("Analiz"), EventColor.Sage),
+                At(0, "18:00", "19:00", L.T("Spor"), EventColor.Sage),
+                At(1, "14:00", "15:00", L.T("Kütüphane"), EventColor.Ice),
+                At(2, "10:00", "11:00", L.T("Fizik"), EventColor.Ice),
+                At(2, "16:00", "17:00", L.T("Kulüp toplantısı"), EventColor.Sage, L.T("Örnek salon")),
+                At(3, "07:00", "07:45", L.T("Sabah yürüyüşü"), EventColor.Sage),
+                At(3, "12:00", "13:00", L.T("Proje"), EventColor.Sand),
+                At(3, "12:30", "13:30", L.T("Danışman görüşmesi"), EventColor.Ice),
+                At(5, "10:00", "11:00", L.T("Koçluk"), EventColor.Sage),
+                At(6, "18:00", "19:00", L.T("Haftalık plan"), EventColor.Sand),
             ],
             [
-                Task(0, "Quiz notlarını düzenle") with
+                Task(0, L.T("Quiz notlarını düzenle")) with
                 {
                     Priority = TaskPriority.High,
                     DueDate = week.Monday.AddDays(1),
-                    Note = "5. ve 6. ders",
-                    Subtasks = [Step("5. dersi özetle", done: true), Step("6. dersi özetle"), Step("Formülleri çıkar")],
+                    Note = L.T("5. ve 6. ders"),
+                    Subtasks = [Step(L.T("5. dersi özetle"), done: true), Step(L.T("6. dersi özetle")), Step(L.T("Formülleri çıkar"))],
                 },
-                Task(1, "Sponsor e-postasını gönder") with { DueDate = week.Monday.AddDays(3) },
-                Task(2, "Uğrak taslağını çiz"),
-                Task(3, "Ders programına bak") with { Priority = TaskPriority.Low },
-                Task(4, "Kitabı iade et", done: true),
-                Task(5, "Sunumu paylaş", done: true),
+                Task(1, L.T("Sponsor e-postasını gönder")) with { DueDate = week.Monday.AddDays(3) },
+                Task(2, L.T("Uğrak taslağını çiz")),
+                Task(3, L.T("Ders programına bak")) with { Priority = TaskPriority.Low },
+                Task(4, L.T("Kitabı iade et"), done: true),
+                Task(5, L.T("Sunumu paylaş"), done: true),
             ]);
     }
 }

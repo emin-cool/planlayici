@@ -56,11 +56,11 @@ public sealed class EventEditorViewModel : ObservableObject
         _rule = draft.Rule;
         _reminder = draft.ReminderMinutes;
         RepeatChoices = draft.Repeat == Repeat.Custom
-            ? [new(Repeat.Custom, RecurrenceRule.TryParse(_rule)?.Describe() ?? "Özel tekrar"), .. CommonRepeats]
+            ? [new(Repeat.Custom, RecurrenceRule.TryParse(_rule)?.Describe() ?? L.T("Özel tekrar")), .. CommonRepeats]
             : CommonRepeats;
         ReminderChoices = CommonReminders.Any(c => c.Value == _reminder)
             ? CommonReminders
-            : [.. CommonReminders, new(_reminder, $"{_reminder} dakika önce")];
+            : [.. CommonReminders, new(_reminder, L.F($"{_reminder} dakika önce"))];
         _original = Fields;
         Check();
     }
@@ -72,22 +72,22 @@ public sealed class EventEditorViewModel : ObservableObject
 
     private static IReadOnlyList<Choice<Repeat>> CommonRepeats { get; } =
     [
-        new(Repeat.None, "Tekrarlanmaz"),
-        new(Repeat.Daily, "Her gün"),
-        new(Repeat.Weekly, "Her hafta"),
+        new(Repeat.None, L.T("Tekrarlanmaz")),
+        new(Repeat.Daily, L.T("Her gün")),
+        new(Repeat.Weekly, L.T("Her hafta")),
     ];
 
     private static IReadOnlyList<Choice<int?>> CommonReminders { get; } =
     [
-        new(null, "Hatırlatma yok"),
-        new(0, "Başlarken"),
-        new(5, "5 dakika önce"),
-        new(10, "10 dakika önce"),
-        new(15, "15 dakika önce"),
-        new(30, "30 dakika önce"),
-        new(60, "1 saat önce"),
-        new(120, "2 saat önce"),
-        new(1440, "1 gün önce"),
+        new(null, L.T("Hatırlatma yok")),
+        new(0, L.T("Başlarken")),
+        new(5, L.T("5 dakika önce")),
+        new(10, L.T("10 dakika önce")),
+        new(15, L.T("15 dakika önce")),
+        new(30, L.T("30 dakika önce")),
+        new(60, L.T("1 saat önce")),
+        new(120, L.T("2 saat önce")),
+        new(1440, L.T("1 gün önce")),
     ];
 
     /// <summary>Düzenlenen etkinlik; yeni kayıtta boş.</summary>
@@ -99,9 +99,9 @@ public sealed class EventEditorViewModel : ObservableObject
     /// <summary>Bu zamanın ayrıldığı görev; bağsız etkinlikte boş.</summary>
     public PlannerTask? Task { get; init; }
 
-    public string? TaskText => Task is null ? null : $"Görev: {Task.Title}";
+    public string? TaskText => Task is null ? null : L.F($"Görev: {Task.Title}");
 
-    public string Heading => Item is null ? "Yeni etkinlik" : "Etkinliği düzenle";
+    public string Heading => Item is null ? L.T("Yeni etkinlik") : L.T("Etkinliği düzenle");
 
     /// <summary>Serinin değiştirilmiş tek örneğinde tekrar ayarı yoktur.</summary>
     public bool CanRepeat => Item is not { IsException: true };
@@ -265,7 +265,7 @@ public sealed class EventEditorViewModel : ObservableObject
     public EventDraft? Read()
     {
         var draft = Build();
-        Error = draft is null ? "Saati 09:30 biçiminde yaz." : draft.FindError();
+        Error = draft is null ? L.T("Saati 09:30 biçiminde yaz.") : draft.FindError();
         return Error is null ? draft : null;
     }
 
@@ -326,11 +326,11 @@ public sealed class EventEditorViewModel : ObservableObject
         var draft = Build();
         if (draft is not null && string.IsNullOrWhiteSpace(draft.Title))
         {
-            draft = draft with { Title = "Yeni etkinlik" };
+            draft = draft with { Title = L.T("Yeni etkinlik") };
         }
 
         OverlapText = draft is not null && _findOverlap(draft) is { } other
-            ? $"{EventBlock.DescribeShort(other)} ile çakışıyor."
+            ? L.F($"{EventText.DescribeShort(other)} ile çakışıyor.")
             : null;
     }
 

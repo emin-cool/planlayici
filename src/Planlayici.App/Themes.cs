@@ -20,11 +20,11 @@ public static class Themes
 {
     public static IReadOnlyList<Theme> All { get; } =
     [
-        Dark("orman", "Orman", "#14211F", "#182624", "#22312E", "#F3F6F3", "#BCCBC6", "#A1DF91", "#14211F", "#3D5541"),
-        Dark("gece", "Gece mavisi", "#111A2B", "#152036", "#1F2D47", "#F2F5FA", "#B7C3D6", "#8EBBFF", "#0F1A2B", "#2F4A75"),
-        Dark("grafit", "Grafit", "#1B1B1D", "#202023", "#2C2C30", "#F5F5F5", "#C2C2C6", "#F0C27B", "#1B1B1D", "#57482F"),
-        Dark("erik", "Erik", "#231A26", "#2A1F2E", "#35283A", "#F8F3F8", "#CDBFD0", "#E5A9D4", "#231A26", "#5C3F57"),
-        new Theme("acik", "Açık", true, Palette(
+        Dark("orman", L.T("Orman"), "#14211F", "#182624", "#22312E", "#F3F6F3", "#BCCBC6", "#A1DF91", "#14211F", "#3D5541"),
+        Dark("gece", L.T("Gece mavisi"), "#111A2B", "#152036", "#1F2D47", "#F2F5FA", "#B7C3D6", "#8EBBFF", "#0F1A2B", "#2F4A75"),
+        Dark("grafit", L.T("Grafit"), "#1B1B1D", "#202023", "#2C2C30", "#F5F5F5", "#C2C2C6", "#F0C27B", "#1B1B1D", "#57482F"),
+        Dark("erik", L.T("Erik"), "#231A26", "#2A1F2E", "#35283A", "#F8F3F8", "#CDBFD0", "#E5A9D4", "#231A26", "#5C3F57"),
+        new Theme("acik", L.T("Açık"), true, Palette(
             "#F5F7F4", "#E9EEE8", "#DDE5DC", "#17211E", "#4A5853", "#2F7D4A", "#FFFFFF", "#C7DDC8",
             "#CFE5CC", "#3F8F55", "#D0DEF5", "#3D6FC4", "#F0E2BE", "#A97A1B", "#7A4B00")),
     ];

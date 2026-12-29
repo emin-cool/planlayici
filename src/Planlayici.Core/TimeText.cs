@@ -32,5 +32,5 @@ public static class TimeText
         return true;
     }
 
-    public static string Format(TimeOnly time) => time.ToString("HH:mm", WeekRange.Turkish);
+    public static string Format(TimeOnly time) => time.ToString("HH:mm", L.Culture);
 }

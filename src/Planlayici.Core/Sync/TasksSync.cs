@@ -440,7 +440,7 @@ public sealed class TasksSync : ServiceSync
             }
 
             _batch.Also(t => _sync.Note(
-                t, $"“{remote["title"]}” burada silinmişti, Google'da değiştirildiği için geri getirildi."));
+                t, L.F($"“{remote["title"]}” burada silinmişti, Google'da değiştirildiği için geri getirildi.")));
         }
 
         private void RemoteDeleted(SyncLink link)
@@ -451,7 +451,7 @@ public sealed class TasksSync : ServiceSync
                 // Düzenleme silmeye üstün gelir: eşler unutulur, kuyruktaki görev yeniden eklenir.
                 Forget(link);
                 _batch.Also(t => _sync.Note(
-                    t, $"“{task.Title}” Google'da silinmişti, burada değiştirildiği için yeniden eklendi."));
+                    t, L.F($"“{task.Title}” Google'da silinmişti, burada değiştirildiği için yeniden eklendi.")));
                 return;
             }
 
@@ -521,16 +521,18 @@ public sealed class TasksSync : ServiceSync
         {
             var name = key switch
             {
-                "title" => "başlık",
-                "note" => "not",
-                "done" => "tamamlanma",
-                "planned" => "yapılacağı gün",
-                _ => "son tarih",
+                "title" => L.T("başlık"),
+                "note" => L.T("not"),
+                "done" => L.T("tamamlanma"),
+                "planned" => L.T("yapılacağı gün"),
+                _ => L.T("son tarih"),
             };
             var shown = key is "done" || value is null ? null
-                : Date(value) is { } date ? date.ToString("d MMM", WeekRange.Turkish) : value;
-            return $"“{title}” iki yerde birden değişti; {(lostLocal ? "Google'daki" : "bu bilgisayardaki")} {name} kaldı."
-                + (shown is null ? "" : $" Diğeri: {shown}");
+                : Date(value) is { } date ? date.ToString("d MMM", L.Culture) : value;
+            return (lostLocal
+                ? L.F($"“{title}” iki yerde birden değişti; Google'daki {name} kaldı.")
+                : L.F($"“{title}” iki yerde birden değişti; bu bilgisayardaki {name} kaldı."))
+                + (shown is null ? "" : L.F($" Diğeri: {shown}"));
         }
     }
 }

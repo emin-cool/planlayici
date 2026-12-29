@@ -112,18 +112,18 @@ public sealed class CalendarViewModel : ObservableObject
 
     public string RangeTitle => Mode switch
     {
-        CalendarMode.Day => Date.ToString("d MMMM dddd", WeekRange.Turkish),
+        CalendarMode.Day => Date.ToString(L.T("d MMMM dddd"), L.Culture),
         CalendarMode.Week => WeekRange.Containing(Date).ShortTitle,
-        _ => Date.ToString("MMMM", WeekRange.Turkish),
+        _ => Date.ToString("MMMM", L.Culture),
     };
 
     public string YearTitle => Mode == CalendarMode.Week
         ? WeekRange.Containing(Date).YearTitle
-        : Date.Year.ToString(WeekRange.Turkish);
+        : Date.Year.ToString(L.Culture);
 
-    public string PreviousName => $"Önceki {RangeName}";
+    public string PreviousName => L.F($"Önceki {RangeName}");
 
-    public string NextName => $"Sonraki {RangeName}";
+    public string NextName => L.F($"Sonraki {RangeName}");
 
     /// <summary>Gizlilik: metinler maskelenir, zaman ve renk kalır. Açılan etkinliğin ayrıntısı görünür.</summary>
     public bool HidesDetails
@@ -174,15 +174,15 @@ public sealed class CalendarViewModel : ObservableObject
     public bool HasUnsavedChanges => Editor is { IsDirty: true };
 
     /// <summary>Son işlemin sonucu; yoksa boş aralık bilgisi.</summary>
-    public string? Message => _message ?? (Events.Count > 0 ? null : $"Bu {RangeName} kayıt yok");
+    public string? Message => _message ?? (Events.Count > 0 ? null : L.F($"Bu {RangeName} kayıt yok"));
 
     public bool CanUndo => _store.CanUndo;
 
     private string RangeName => Mode switch
     {
-        CalendarMode.Day => "gün",
-        CalendarMode.Week => "hafta",
-        _ => "ay",
+        CalendarMode.Day => L.T("gün"),
+        CalendarMode.Week => L.T("hafta"),
+        _ => L.T("ay"),
     };
 
     /// <summary>Gece yarısı ve saat dilimi değişikliğini yakalar; bakılan aralık değişmez.</summary>
@@ -264,9 +264,9 @@ public sealed class CalendarViewModel : ObservableObject
             var draft = EventDraft.From(current) with { Start = start, End = end };
             ChooseScope(
                 current,
-                "Tekrarlayan etkinliği taşı",
-                "Yalnız bu etkinlik mi, serinin tamamı mı değişsin?",
-                scope => Commit(current, draft, scope, "taşındı"));
+                L.T("Tekrarlayan etkinliği taşı"),
+                L.T("Yalnız bu etkinlik mi, serinin tamamı mı değişsin?"),
+                scope => Commit(current, draft, scope, L.T("taşındı")));
         });
     }
 
@@ -313,7 +313,7 @@ public sealed class CalendarViewModel : ObservableObject
             var overlap = _store.FindOverlap(draft, null, EditScope.Series);
             if (Try(() => _store.Add(editor.NewId, draft)))
             {
-                Finish(draft.Title, "eklendi", overlap);
+                Finish(draft.Title, L.T("eklendi"), overlap);
                 then?.Invoke();
             }
 
@@ -338,17 +338,17 @@ public sealed class CalendarViewModel : ObservableObject
         if (item.Repeat != Repeat.None && editor.ChangesRepeat)
         {
             _prompts.Ask(
-                "Bütün seri değişecek",
-                "Tekrar ayarı tek bir etkinlik için değiştirilemez.",
-                "Vazgeç",
-                ("Seriyi değiştir", () => CommitWith(EditScope.Series)));
+                L.T("Bütün seri değişecek"),
+                L.T("Tekrar ayarı tek bir etkinlik için değiştirilemez."),
+                L.T("Vazgeç"),
+                (L.T("Seriyi değiştir"), () => CommitWith(EditScope.Series)));
         }
         else
         {
             ChooseScope(
                 item,
-                "Tekrarlayan etkinliği kaydet",
-                "Yalnız bu etkinlik mi, serinin tamamı mı değişsin?",
+                L.T("Tekrarlayan etkinliği kaydet"),
+                L.T("Yalnız bu etkinlik mi, serinin tamamı mı değişsin?"),
                 CommitWith);
         }
     }
@@ -362,13 +362,13 @@ public sealed class CalendarViewModel : ObservableObject
 
         ChooseScope(
             item,
-            "Tekrarlayan etkinliği sil",
-            "Yalnız bu etkinlik mi, serinin tamamı mı silinsin?",
+            L.T("Tekrarlayan etkinliği sil"),
+            L.T("Yalnız bu etkinlik mi, serinin tamamı mı silinsin?"),
             scope =>
             {
                 if (Try(() => _store.Delete(item, scope)))
                 {
-                    Finish(item.Title, scope == EditScope.Series ? "serisi silindi" : "silindi", null);
+                    Finish(item.Title, scope == EditScope.Series ? L.T("serisi silindi") : L.T("silindi"), null);
                 }
             });
     }
@@ -378,7 +378,7 @@ public sealed class CalendarViewModel : ObservableObject
         string? undone = null;
         if (Try(() => undone = _store.Undo()) && undone is not null)
         {
-            Report(HidesDetails ? "Son değişiklik geri alındı." : $"Geri alındı: {undone}.");
+            Report(HidesDetails ? L.T("Son değişiklik geri alındı.") : L.F($"Geri alındı: {undone}."));
         }
     }
 
@@ -409,8 +409,8 @@ public sealed class CalendarViewModel : ObservableObject
     private void Finish(string title, string done, CalendarEvent? overlap)
     {
         Editor = null;
-        var text = $"{(HidesDetails ? "Etkinlik" : $"“{title.Trim()}”")} {done}";
-        Report(Shown(overlap) is not { } other ? $"{text}." : $"{text}; {EventBlock.DescribeShort(other)} ile çakışıyor.");
+        var text = $"{(HidesDetails ? L.T("Etkinlik") : $"“{title.Trim()}”")} {done}";
+        Report(Shown(overlap) is not { } other ? $"{text}." : L.F($"{text}; {EventText.DescribeShort(other)} ile çakışıyor."));
     }
 
     private void Report(string message)
@@ -451,9 +451,9 @@ public sealed class CalendarViewModel : ObservableObject
         _prompts.Ask(
             title,
             detail,
-            "Vazgeç",
-            ("Yalnız bu etkinlik", () => action(EditScope.Occurrence)),
-            ("Tüm seri", () => action(EditScope.Series)));
+            L.T("Vazgeç"),
+            (L.T("Yalnız bu etkinlik"), () => action(EditScope.Occurrence)),
+            (L.T("Tüm seri"), () => action(EditScope.Series)));
     }
 
     private CalendarEvent? Find(CalendarEvent item) => _items.FirstOrDefault(item.IsSameAs);

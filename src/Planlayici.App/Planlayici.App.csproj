@@ -23,5 +23,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Planlayici.Core\Planlayici.Core.csproj" />
+    <ProjectReference Include="..\Planlayici.ViewModels\Planlayici.ViewModels.csproj" />
   </ItemGroup>
 </Project>

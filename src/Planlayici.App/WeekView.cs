@@ -59,7 +59,7 @@ public sealed class WeekView : Grid
             MaxHeight = MaxAllDayRows * AllDayRowHeight + 4,
         };
         _scroll.Content = _hours;
-        AutomationProperties.SetName(_scroll, "Takvim saatleri");
+        AutomationProperties.SetName(_scroll, L.T("Takvim saatleri"));
 
         UIElement[] rows = [_header, _allDayScroll, _earlier, _scroll, _later];
         for (var i = 0; i < rows.Length; i++)
@@ -246,8 +246,8 @@ public sealed class WeekView : Grid
             _header.Children.Add(CreateDayHeader(day, day == Today));
 
             var placements = DayLayout.Arrange(Events ?? [], day);
-            _earlier.Children.Add(CreateOutsideMarker(placements.Where(IsEarlier).ToList(), "↑", "08:00 öncesi"));
-            _later.Children.Add(CreateOutsideMarker(placements.Where(IsLater).ToList(), "↓", "22:00 sonrası"));
+            _earlier.Children.Add(CreateOutsideMarker(placements.Where(IsEarlier).ToList(), "↑", L.T("08:00 öncesi")));
+            _later.Children.Add(CreateOutsideMarker(placements.Where(IsLater).ToList(), "↓", L.T("22:00 sonrası")));
         }
 
         RebuildAllDay(days, margin);
@@ -327,7 +327,7 @@ public sealed class WeekView : Grid
             _allDay.RowDefinitions.Add(new RowDefinition { Height = new GridLength(AllDayRowHeight) });
         }
 
-        var label = new TextBlock { Text = "Tam gün", FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
+        var label = new TextBlock { Text = L.T("Tam gün"), FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
         label.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
         _allDay.Children.Add(label);
 
@@ -414,7 +414,7 @@ public sealed class WeekView : Grid
         }
 
         drag.Preview = drag.Item?.MovedTo(start, end)
-            ?? new CalendarEvent(Guid.Empty, "Yeni etkinlik", start, end, EventColor.Sage);
+            ?? new CalendarEvent(Guid.Empty, L.T("Yeni etkinlik"), start, end, EventColor.Sage);
         RebuildHours();
     }
 
@@ -494,17 +494,17 @@ public sealed class WeekView : Grid
 
         var name = new TextBlock
         {
-            Text = day.ToString("ddd", WeekRange.Turkish),
+            Text = day.ToString("ddd", L.Culture),
             FontSize = 16,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        var fullName = day.ToString("d MMMM dddd", WeekRange.Turkish) + (isToday ? ", bugün" : "");
+        var fullName = day.ToString(L.T("d MMMM dddd"), L.Culture) + (isToday ? L.T(", bugün") : "");
         name.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
         AutomationProperties.SetName(name, fullName);
 
         var number = new TextBlock
         {
-            Text = day.Day.ToString(WeekRange.Turkish),
+            Text = day.Day.ToString(L.Culture),
             FontSize = 16,
             FontWeight = isToday ? FontWeights.SemiBold : FontWeights.Normal,
             HorizontalAlignment = HorizontalAlignment.Center,
@@ -533,9 +533,9 @@ public sealed class WeekView : Grid
             return row;
         }
 
-        var button = new Button { Content = row, HorizontalAlignment = HorizontalAlignment.Center, ToolTip = "Günü aç" };
+        var button = new Button { Content = row, HorizontalAlignment = HorizontalAlignment.Center, ToolTip = L.T("Günü aç") };
         button.SetResourceReference(StyleProperty, "PlainButton");
-        AutomationProperties.SetName(button, fullName + ", günü aç");
+        AutomationProperties.SetName(button, fullName + L.T(", günü aç"));
         button.Click += (_, _) => DayRequested?.Invoke(day);
         return button;
     }
@@ -547,12 +547,12 @@ public sealed class WeekView : Grid
             return new Border();
         }
 
-        var descriptions = string.Join(Environment.NewLine, hidden.Select(p => EventBlock.Describe(p.Event)));
+        var descriptions = string.Join(Environment.NewLine, hidden.Select(p => EventText.Describe(p.Event)));
         var marker = new TextBlock
         {
             Text = hidden.Count == 1
                 ? $"{arrow} {hidden[0].Event.Start:HH:mm} {hidden[0].Event.Title}"
-                : $"{arrow} {hidden.Count} kayıt",
+                : L.F($"{arrow} {hidden.Count} kayıt"),
             FontSize = 13,
             Margin = new Thickness(6, 2, 6, 4),
             TextTrimming = TextTrimming.CharacterEllipsis,

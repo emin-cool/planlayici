@@ -19,12 +19,12 @@ public sealed record TimedSpan : EventTiming
     {
         if (startUtc.Kind != DateTimeKind.Utc || endUtc.Kind != DateTimeKind.Utc)
         {
-            throw new ArgumentException("Anlar UTC olmalı.");
+            throw new ArgumentException(L.T("Anlar UTC olmalı."));
         }
 
         if (endUtc <= startUtc)
         {
-            throw new ArgumentException("Bitiş başlangıçtan sonra olmalı.", nameof(endUtc));
+            throw new ArgumentException(L.T("Bitiş başlangıçtan sonra olmalı."), nameof(endUtc));
         }
 
         StartUtc = startUtc;
@@ -44,7 +44,7 @@ public sealed record AllDaySpan : EventTiming
     {
         if (last < first)
         {
-            throw new ArgumentException("Son gün ilk günden önce olamaz.", nameof(last));
+            throw new ArgumentException(L.T("Son gün ilk günden önce olamaz."), nameof(last));
         }
 
         First = first;

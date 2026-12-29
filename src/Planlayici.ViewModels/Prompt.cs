@@ -1,3 +1,4 @@
+using Planlayici.Core;
 using System.Windows.Input;
 
 namespace Planlayici.App;
@@ -44,11 +45,11 @@ public sealed class PromptHost : ObservableObject
     }
 
     public void AskUnsaved(Action save, Action discard) => Ask(
-        "Kaydedilmemiş değişiklik var",
-        "Değişiklikleri kaydetmek ister misin?",
-        "Düzenlemeye dön",
-        ("Kaydet", save),
-        ("Değişiklikleri at", discard));
+        L.T("Kaydedilmemiş değişiklik var"),
+        L.T("Değişiklikleri kaydetmek ister misin?"),
+        L.T("Düzenlemeye dön"),
+        (L.T("Kaydet"), save),
+        (L.T("Değişiklikleri at"), discard));
 
     /// <summary>Esc: vazgeçer. Açık soru yoksa false.</summary>
     public bool Dismiss()

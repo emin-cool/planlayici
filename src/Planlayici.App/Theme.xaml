@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:Planlayici.App">
 
     <!-- Renkler Themes.cs içinde; tema seçilince uygulama kaynaklarına yazılır. -->
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
@@ -452,7 +453,7 @@
     <Style x:Key="ThemeSwatch" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         <Setter Property="FontSize" Value="15" />
-        <Setter Property="GroupName" Value="Tema" />
+        <Setter Property="GroupName" Value="{local:Tr 'Tema'}" />
         <Setter Property="IsChecked" Value="{Binding IsSelected}" />
         <Setter Property="ToolTip" Value="{Binding Name}" />
         <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />

@@ -74,7 +74,7 @@ public sealed class AccountViewModel : ObservableObject
 
     public bool CanConnect => !_connection.IsBusy && (!_connection.HasGrant || _connection.NeedsSignIn);
 
-    public string ConnectText => _connection.NeedsSignIn ? "Yeniden giriş yap" : "Bağlan";
+    public string ConnectText => _connection.NeedsSignIn ? L.T("Yeniden giriş yap") : L.T("Bağlan");
 
     public bool IsSigningIn => _connection.Status == ConnectionStatus.SigningIn;
 
@@ -88,12 +88,12 @@ public sealed class AccountViewModel : ObservableObject
 
     public string StatusText => _connection.Status switch
     {
-        ConnectionStatus.Disconnected => "Bağlı değil",
-        ConnectionStatus.SigningIn => "Tarayıcıda giriş bekleniyor…",
-        ConnectionStatus.Syncing => "Eşitleniyor…",
-        ConnectionStatus.ChoosingResource => "İzin verildi, seçim bekliyor",
-        _ when _connection.NeedsSignIn => "Yeniden giriş gerekli",
-        _ => $"Bağlı: {_connection.State!.ResourceName}",
+        ConnectionStatus.Disconnected => L.T("Bağlı değil"),
+        ConnectionStatus.SigningIn => L.T("Tarayıcıda giriş bekleniyor…"),
+        ConnectionStatus.Syncing => L.T("Eşitleniyor…"),
+        ConnectionStatus.ChoosingResource => L.T("İzin verildi, seçim bekliyor"),
+        _ when _connection.NeedsSignIn => L.T("Yeniden giriş gerekli"),
+        _ => L.F($"Bağlı: {_connection.State!.ResourceName}"),
     };
 
     /// <summary>"Son eşitleme 12:40 · 2 değişiklik bekliyor"</summary>
@@ -106,8 +106,8 @@ public sealed class AccountViewModel : ObservableObject
                 return "";
             }
 
-            var synced = state.SyncedAt is { } moment ? $"Son eşitleme {TimeText(moment)}" : "Henüz eşitlenmedi";
-            return _connection.PendingCount is > 0 and var count ? $"{synced} · {count} değişiklik bekliyor" : synced;
+            var synced = state.SyncedAt is { } moment ? L.F($"Son eşitleme {TimeText(moment)}") : L.T("Henüz eşitlenmedi");
+            return _connection.PendingCount is > 0 and var count ? L.F($"{synced} · {count} değişiklik bekliyor") : synced;
         }
     }
 
@@ -120,7 +120,7 @@ public sealed class AccountViewModel : ObservableObject
     {
         var local = TimeZoneInfo.ConvertTime(moment, _clock.LocalTimeZone);
         var isToday = local.Date == _clock.GetLocalNow().Date;
-        return local.ToString(isToday ? "HH:mm" : "d MMM HH:mm", WeekRange.Turkish);
+        return local.ToString(isToday ? "HH:mm" : "d MMM HH:mm", L.Culture);
     }
 
     /// <summary>Kuyruk ya da saat değişmiş olabilir.</summary>
@@ -153,8 +153,8 @@ public sealed class AccountsViewModel : ObservableObject
             ? []
             :
             [
-                new AccountViewModel("Google Takvim", "Eşitlenecek takvim", calendar, clock, AskDisconnect),
-                new AccountViewModel("Google Tasks", "Eşitlenecek liste", tasks, clock, AskDisconnect),
+                new AccountViewModel(L.T("Google Takvim"), L.T("Eşitlenecek takvim"), calendar, clock, AskDisconnect),
+                new AccountViewModel("Google Tasks", L.T("Eşitlenecek liste"), tasks, clock, AskDisconnect),
             ];
         _hasClient = secrets?.LoadClient() is not null;
         ChooseClient = new RelayCommand(() =>
@@ -200,9 +200,9 @@ public sealed class AccountsViewModel : ObservableObject
         get
         {
             var connected = Services.Where(s => s.Connection.HasGrant).ToList();
-            return connected.Count == 0 ? "Google bağlı değil"
-                : connected.Find(s => s.Connection.NeedsSignIn) is { } waiting ? $"{waiting.Name}: giriş gerekli"
-                : string.Join(", ", connected.Select(s => s.Name)) + " bağlı";
+            return connected.Count == 0 ? L.T("Google bağlı değil")
+                : connected.Find(s => s.Connection.NeedsSignIn) is { } waiting ? L.F($"{waiting.Name}: giriş gerekli")
+                : string.Join(", ", connected.Select(s => s.Name)) + L.T(" bağlı");
         }
     }
 
@@ -217,20 +217,20 @@ public sealed class AccountsViewModel : ObservableObject
                 return null;
             }
 
-            var names = string.Join(" ve ", connected.Select(s => s.Name));
+            var names = string.Join(L.T(" ve "), connected.Select(s => s.Name));
             if (connected.Find(s => s.Connection.NeedsSignIn) is { } waiting)
             {
-                return $"{waiting.Name}: yeniden giriş gerekli";
+                return L.F($"{waiting.Name}: yeniden giriş gerekli");
             }
 
             if (connected.Sum(s => s.Connection.PendingCount) is > 0 and var count)
             {
-                return $"{names}: {count} değişiklik bekliyor";
+                return L.F($"{names}: {count} değişiklik bekliyor");
             }
 
             return connected.Min(s => s.Connection.State!.SyncedAt) is { } synced
-                ? $"{names}: {connected[0].TimeText(synced)} eşitlendi"
-                : $"{names}: henüz eşitlenmedi";
+                ? L.F($"{names}: {connected[0].TimeText(synced)} eşitlendi")
+                : L.F($"{names}: henüz eşitlenmedi");
         }
     }
 
@@ -258,16 +258,16 @@ public sealed class AccountsViewModel : ObservableObject
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or CryptographicException)
         {
-            Problem = "Dosya okunamadı ya da kaydedilemedi. Yeniden dene.";
+            Problem = L.T("Dosya okunamadı ya da kaydedilemedi. Yeniden dene.");
         }
 
         Raise("");
     }
 
     private void AskDisconnect(AccountViewModel service) => _prompts.Ask(
-        $"{service.Name} bağlantısı kesilsin mi?",
-        "Eşitleme durur. Kayıtların hem burada hem Google'da kalır; yeniden bağlanınca kaldığı yerden sürer.",
-        "Vazgeç",
-        ("Bağlantıyı kes", () => _ = service.Connection.DisconnectAsync(
+        L.F($"{service.Name} bağlantısı kesilsin mi?"),
+        L.T("Eşitleme durur. Kayıtların hem burada hem Google'da kalır; yeniden bağlanınca kaldığı yerden sürer."),
+        L.T("Vazgeç"),
+        (L.T("Bağlantıyı kes"), () => _ = service.Connection.DisconnectAsync(
             revokeAtGoogle: Services.All(s => s == service || !s.Connection.HasGrant))));
 }

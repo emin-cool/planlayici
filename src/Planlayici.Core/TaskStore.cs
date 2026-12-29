@@ -37,15 +37,15 @@ public sealed class TaskStore(PlannerData data)
     }
 
     public void Change(Guid id, TaskDraft draft) =>
-        Commit(id, "değişti", draft.ApplyTo);
+        Commit(id, L.T("değişti"), draft.ApplyTo);
 
     /// <summary>Takvimdeki bağlı etkinliklere dokunmaz.</summary>
     public void SetDone(Guid id, bool isDone) =>
-        Commit(id, isDone ? "tamamlandı" : "yeniden açıldı", task => task with { IsDone = isDone });
+        Commit(id, isDone ? L.T("tamamlandı") : L.T("yeniden açıldı"), task => task with { IsDone = isDone });
 
     public void SetSubtaskDone(Guid id, Guid subtaskId, bool isDone) => Commit(
         id,
-        "alt görevi değişti",
+        L.T("alt görevi değişti"),
         task => task with
         {
             Subtasks = task.Subtasks.Select(s => s.Id == subtaskId ? s with { IsDone = isDone } : s).ToList(),
@@ -70,7 +70,7 @@ public sealed class TaskStore(PlannerData data)
     private IEnumerable<EventAggregate> LinkedTo(Guid id) => data.Events.Where(e => e.Root.TaskId == id);
 
     private PlannerTask Existing(Guid id) => Find(id)
-        ?? throw new PlannerDataException("Bu görev artık yok; başka bir pencerede silinmiş olabilir.");
+        ?? throw new PlannerDataException(L.T("Bu görev artık yok; başka bir pencerede silinmiş olabilir."));
 
     private void Commit(Guid id, string done, Func<PlannerTask, PlannerTask> change)
     {

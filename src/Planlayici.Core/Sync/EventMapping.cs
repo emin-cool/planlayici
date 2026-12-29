@@ -13,7 +13,7 @@ internal static partial class EventMapping
 {
     public const string Skipped = "skipped";
     public const string Changed = "changed";
-    public const string UntitledText = "(Başlıksız)";
+    public static string UntitledText => L.T("(Başlıksız)");
     private const string ExcludedDates = "_exdates";
     private const string DateText = "yyyy-MM-dd";
     private const string BasicDate = "yyyyMMdd";
@@ -265,8 +265,8 @@ internal static partial class EventMapping
     /// <summary>"30 Ara 10:00"; çakışma notunda gösterilir.</summary>
     public static string Describe(string time, TimeZoneInfo viewer) => ParseTiming(time) switch
     {
-        AllDaySpan span => span.First.ToString("d MMM", WeekRange.Turkish),
-        TimedSpan span => LocalTime.FromUtc(span.StartUtc, viewer).ToString("d MMM HH:mm", WeekRange.Turkish),
+        AllDaySpan span => span.First.ToString("d MMM", L.Culture),
+        TimedSpan span => LocalTime.FromUtc(span.StartUtc, viewer).ToString("d MMM HH:mm", L.Culture),
         _ => time,
     };
 

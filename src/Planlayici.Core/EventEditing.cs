@@ -104,7 +104,7 @@ public static class EventEditing
         if (shift != 0 && draft.Repeat == Repeat.Custom)
         {
             throw new PlannerDataException(
-                "Bu serinin tekrar kuralı belirli günlere bağlı. Seri başka güne taşınamaz; yalnız bu etkinliği taşıyabilirsin.");
+                L.T("Bu serinin tekrar kuralı belirli günlere bağlı. Seri başka güne taşınamaz; yalnız bu etkinliği taşıyabilirsin."));
         }
 
         var changed = Apply(draft, root.Id, timing);

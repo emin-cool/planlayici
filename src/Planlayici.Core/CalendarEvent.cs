@@ -18,7 +18,7 @@ public sealed record CalendarEvent
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         if (end <= start)
         {
-            throw new ArgumentException("Bitiş başlangıçtan sonra olmalı.", nameof(end));
+            throw new ArgumentException(L.T("Bitiş başlangıçtan sonra olmalı."), nameof(end));
         }
 
         Id = id;
@@ -63,7 +63,7 @@ public sealed record CalendarEvent
         other is not null && Id == other.Id && OccurrenceDate == other.OccurrenceDate;
 
     /// <summary>Gizlilik açıkken gösterilen hali: zamanı ve rengi kalır, metni gizlenir.</summary>
-    public CalendarEvent Masked() => this with { Title = "Etkinlik", Location = null, Note = null };
+    public CalendarEvent Masked() => this with { Title = L.T("Etkinlik"), Location = null, Note = null };
 
     public CalendarEvent MovedTo(DateTime start, DateTime end) => this with { Start = start, End = end };
 }

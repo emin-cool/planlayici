@@ -37,7 +37,7 @@ public sealed class SubtaskViewModel : ObservableObject
         }
     }
 
-    public string RemoveName => $"{Title}: alt görevi sil";
+    public string RemoveName => L.F($"{Title}: alt görevi sil");
 
     /// <summary>Kayıtlı alt görevin kutusu, görevinki gibi hemen kaydeder.</summary>
     public bool IsDone
@@ -100,9 +100,9 @@ public sealed class TaskEditorViewModel : ObservableObject
 
     public static IReadOnlyList<Choice<TaskPriority>> PriorityChoices { get; } =
     [
-        new(TaskPriority.High, "Yüksek"),
-        new(TaskPriority.Normal, "Normal"),
-        new(TaskPriority.Low, "Düşük"),
+        new(TaskPriority.High, L.T("Yüksek")),
+        new(TaskPriority.Normal, L.T("Normal")),
+        new(TaskPriority.Low, L.T("Düşük")),
     ];
 
     /// <summary>Düzenlenen görev; yeni kayıtta boş.</summary>
@@ -113,7 +113,7 @@ public sealed class TaskEditorViewModel : ObservableObject
 
     public ICommand AddSubtask { get; }
 
-    public string Heading => Item is null ? "Yeni görev" : "Görev ayrıntıları";
+    public string Heading => Item is null ? L.T("Yeni görev") : L.T("Görev ayrıntıları");
 
     public bool HasTaskChanges => Fields != _original;
 
@@ -207,7 +207,7 @@ public sealed class TaskEditorViewModel : ObservableObject
 
     public bool HasTimeSection => IsPlanning || LinkedEvents.Count > 0;
 
-    public string SaveText => IsPlanning ? "Zamanı ayır" : "Kaydet";
+    public string SaveText => IsPlanning ? L.T("Zamanı ayır") : L.T("Kaydet");
 
     public string? Error
     {

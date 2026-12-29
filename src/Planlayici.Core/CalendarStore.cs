@@ -36,19 +36,19 @@ public sealed class CalendarStore(PlannerData data, TimeProvider clock)
         {
             if (draft.TaskId is { } taskId && data.Tasks.All(t => t.Id != taskId))
             {
-                throw new PlannerDataException("Bu görev artık yok; zaman ayrılmadı.");
+                throw new PlannerDataException(L.T("Bu görev artık yok; zaman ayrılmadı."));
             }
 
-            var done = draft.TaskId is null ? "eklendi" : "için zaman ayrıldı";
+            var done = draft.TaskId is null ? L.T("eklendi") : L.T("için zaman ayrıldı");
             data.Commit($"“{draft.Title.Trim()}” {done}", ChangeSet.For(id, EventEditing.Create(draft, id, Zone)));
         }
     }
 
     public void Change(CalendarEvent item, EventDraft draft, EditScope scope) => Commit(
-        item, "değişti", current => EventEditing.Change(current, item, draft, scope, Zone, Guid.NewGuid()));
+        item, L.T("değişti"), current => EventEditing.Change(current, item, draft, scope, Zone, Guid.NewGuid()));
 
     public void Delete(CalendarEvent item, EditScope scope) =>
-        Commit(item, "silindi", current => EventEditing.Delete(current, item, scope));
+        Commit(item, L.T("silindi"), current => EventEditing.Delete(current, item, scope));
 
     /// <summary>Neyin geri alındığını döndürür.</summary>
     public string? Undo() => data.Undo();
@@ -95,7 +95,7 @@ public sealed class CalendarStore(PlannerData data, TimeProvider clock)
     {
         data.Reload();
         var current = Find(item.RootId)
-            ?? throw new PlannerDataException("Bu etkinlik artık yok; başka bir pencerede silinmiş olabilir.");
+            ?? throw new PlannerDataException(L.T("Bu etkinlik artık yok; başka bir pencerede silinmiş olabilir."));
         data.Commit($"“{item.Title}” {done}", ChangeSet.For(item.RootId, change(current)));
     }
 }

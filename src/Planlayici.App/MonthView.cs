@@ -120,12 +120,12 @@ public sealed class MonthView : Grid
         {
             var name = new TextBlock
             {
-                Text = day.ToString("ddd", WeekRange.Turkish),
+                Text = day.ToString("ddd", L.Culture),
                 FontSize = 15,
                 Margin = new Thickness(0, 0, 0, 8),
                 HorizontalAlignment = HorizontalAlignment.Center,
             };
-            AutomationProperties.SetName(name, day.ToString("dddd", WeekRange.Turkish));
+            AutomationProperties.SetName(name, day.ToString("dddd", L.Culture));
             _names.Children.Add(name);
         }
 
@@ -149,7 +149,7 @@ public sealed class MonthView : Grid
 
         var number = new Button
         {
-            Content = day.Day.ToString(WeekRange.Turkish),
+            Content = day.Day.ToString(L.Culture),
             HorizontalAlignment = HorizontalAlignment.Left,
             Margin = new Thickness(4, 2, 0, 2),
         };
@@ -160,7 +160,7 @@ public sealed class MonthView : Grid
         }
 
         AutomationProperties.SetName(
-            number, day.ToString("d MMMM dddd", WeekRange.Turkish) + (day == Today ? ", bugün" : "") + ", günü aç");
+            number, day.ToString(L.T("d MMMM dddd"), L.Culture) + (day == Today ? L.T(", bugün") : "") + L.T(", günü aç"));
         number.Click += (_, _) => DayRequested?.Invoke(day);
 
         var list = new StackPanel();
@@ -183,12 +183,12 @@ public sealed class MonthView : Grid
         {
             var more = new Button
             {
-                Content = shown == 0 ? $"{events.Count} kayıt" : $"+{events.Count - shown} daha",
+                Content = shown == 0 ? L.F($"{events.Count} kayıt") : L.F($"+{events.Count - shown} daha"),
                 HorizontalAlignment = HorizontalAlignment.Left,
                 Margin = new Thickness(4, 0, 0, 0),
                 MinHeight = 0,
                 Height = ChipHeight - 2,
-                ToolTip = string.Join(Environment.NewLine, events.Skip(shown).Select(EventBlock.Describe)),
+                ToolTip = string.Join(Environment.NewLine, events.Skip(shown).Select(EventText.Describe)),
             };
             more.SetResourceReference(StyleProperty, "PlainButton");
             more.Click += (_, _) => DayRequested?.Invoke(day);

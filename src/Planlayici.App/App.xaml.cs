@@ -41,7 +41,7 @@ public partial class App : Application
         catch (PlannerDataException problem)
         {
             // Boş takvim göstermek kayıtlar silinmiş gibi görünür; açmadan nedenini söyle.
-            MessageBox.Show(problem.Message, "Planlayıcı", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(problem.Message, L.T("Planlayıcı"), MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
     }

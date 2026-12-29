@@ -18,7 +18,7 @@ internal sealed class GoogleApiException(HttpStatusCode status, string reason) :
 
 /// <summary>Şu an ulaşılamıyor; kuyruk bekler ve sonra yeniden denenir.</summary>
 internal sealed class GoogleUnavailableException(bool isOffline, Exception? cause = null)
-    : Exception(isOffline ? "Bağlantı yok" : "Google yoğun", cause)
+    : Exception(isOffline ? L.T("Bağlantı yok") : L.T("Google yoğun"), cause)
 {
     public bool IsOffline { get; } = isOffline;
 }
@@ -92,7 +92,7 @@ internal sealed class GoogleApi(
             var reason = ReasonOf(content);
             if (status == HttpStatusCode.Unauthorized)
             {
-                throw new GoogleSignInException("Google oturumu kabul etmedi. Yeniden giriş yap.");
+                throw new GoogleSignInException(L.T("Google oturumu kabul etmedi. Yeniden giriş yap."));
             }
 
             var isRejectedForNow = status == HttpStatusCode.TooManyRequests

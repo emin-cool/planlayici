@@ -14,7 +14,7 @@
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="24,20,24,24">
-            <TextBlock Style="{StaticResource PageTitle}" Margin="0,0,0,16" Text="Ayarlar" />
+            <TextBlock Style="{StaticResource PageTitle}" Margin="0,0,0,16" Text="{local:Tr 'Ayarlar'}" />
             <TextBlock Style="{StaticResource Notice}" Margin="0,0,0,12" Text="{Binding Notice}" AutomationProperties.LiveSetting="Polite" />
 
             <!-- Dar pencerede önizleme alta iner; yerini kod belirler. -->
@@ -29,26 +29,26 @@
                 </Grid.RowDefinitions>
 
                 <StackPanel>
-                    <TextBlock Style="{StaticResource GroupTitle}" Text="Masaüstü" />
-                    <CheckBox Style="{StaticResource SwitchCheckBox}" Content="Masaüstünde göster" IsChecked="{Binding ShowPanel}" />
-                    <CheckBox Style="{StaticResource SwitchCheckBox}" Content="Görevler kilitliyken işaretlenebilsin" IsChecked="{Binding TicksWhenLocked}" />
-                    <CheckBox Style="{StaticResource SwitchCheckBox}" Content="Etkinlik ve görev metinlerini gizle" ToolTip="Takvimde ve listelerde başlıkların yerine “Etkinlik” ve “Görev” yazar. Bildirimler de gizlenir." IsChecked="{Binding HidesDetails}" />
-                    <CheckBox Style="{StaticResource SwitchCheckBox}" Content="Windows ile başlat" ToolTip="Oturum açılınca masaüstü paneli ve tepsi simgesi hazır olur." IsChecked="{Binding StartsWithWindows}"
+                    <TextBlock Style="{StaticResource GroupTitle}" Text="{local:Tr 'Masaüstü'}" />
+                    <CheckBox Style="{StaticResource SwitchCheckBox}" Content="{local:Tr 'Masaüstünde göster'}" IsChecked="{Binding ShowPanel}" />
+                    <CheckBox Style="{StaticResource SwitchCheckBox}" Content="{local:Tr 'Görevler kilitliyken işaretlenebilsin'}" IsChecked="{Binding TicksWhenLocked}" />
+                    <CheckBox Style="{StaticResource SwitchCheckBox}" Content="{local:Tr 'Etkinlik ve görev metinlerini gizle'}" ToolTip="{local:Tr 'Takvimde ve listelerde başlıkların yerine “Etkinlik” ve “Görev” yazar. Bildirimler de gizlenir.'}" IsChecked="{Binding HidesDetails}" />
+                    <CheckBox Style="{StaticResource SwitchCheckBox}" Content="{local:Tr 'Windows ile başlat'}" ToolTip="{local:Tr 'Oturum açılınca masaüstü paneli ve tepsi simgesi hazır olur.'}" IsChecked="{Binding StartsWithWindows}"
                               Visibility="{Binding CanStartWithWindows, Converter={StaticResource BoolToVisibility}}" />
                     <DockPanel MinHeight="48">
-                        <Button x:Name="HotkeyButton" DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" MinWidth="168" VerticalAlignment="Center" Content="{Binding HotkeyText}" Command="{Binding CaptureHotkey}" ToolTip="Değiştirmek için tıkla, sonra yeni tuşlara bas" AutomationProperties.HelpText="Düzenleme kısayolunu değiştirir" />
-                        <TextBlock VerticalAlignment="Center" Text="Düzenleme kısayolu" />
+                        <Button x:Name="HotkeyButton" DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" MinWidth="168" VerticalAlignment="Center" Content="{Binding HotkeyText}" Command="{Binding CaptureHotkey}" ToolTip="{local:Tr 'Değiştirmek için tıkla, sonra yeni tuşlara bas'}" AutomationProperties.HelpText="{local:Tr 'Düzenleme kısayolunu değiştirir'}" />
+                        <TextBlock VerticalAlignment="Center" Text="{local:Tr 'Düzenleme kısayolu'}" />
                     </DockPanel>
                     <TextBlock Style="{StaticResource Notice}" Margin="0,0,0,8" Text="{Binding HotkeyNotice}" AutomationProperties.LiveSetting="Assertive" />
                     <DockPanel MinHeight="48" Visibility="{Binding HasMonitorChoice, Converter={StaticResource BoolToVisibility}}">
-                        <ComboBox DockPanel.Dock="Right" Width="168" VerticalAlignment="Center" Style="{StaticResource FieldComboBox}" AutomationProperties.Name="Panelin ekranı"
+                        <ComboBox DockPanel.Dock="Right" Width="168" VerticalAlignment="Center" Style="{StaticResource FieldComboBox}" AutomationProperties.Name="{local:Tr 'Panelin ekranı'}"
                                   ItemsSource="{Binding Monitors}" SelectedValuePath="Value" SelectedValue="{Binding Monitor}" />
-                        <TextBlock VerticalAlignment="Center" Text="Panelin ekranı" />
+                        <TextBlock VerticalAlignment="Center" Text="{local:Tr 'Panelin ekranı'}" />
                     </DockPanel>
 
-                    <TextBlock Style="{StaticResource GroupTitle}" Margin="0,24,0,8" Text="Görünüm" />
+                    <TextBlock Style="{StaticResource GroupTitle}" Margin="0,24,0,8" Text="{local:Tr 'Görünüm'}" />
                     <WrapPanel>
-                        <ItemsControl ItemsSource="{Binding Themes.Options}" Focusable="False" AutomationProperties.Name="Tema">
+                        <ItemsControl ItemsSource="{Binding Themes.Options}" Focusable="False" AutomationProperties.Name="{local:Tr 'Tema'}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <WrapPanel />
@@ -61,40 +61,40 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </WrapPanel>
-                    <TextBlock Style="{StaticResource Notice}" Margin="0,4,0,0" Text="Tema kaydedilemedi. Uygulama yeniden açılınca önceki tema gelir."
+                    <TextBlock Style="{StaticResource Notice}" Margin="0,4,0,0" Text="{local:Tr 'Tema kaydedilemedi. Uygulama yeniden açılınca önceki tema gelir.'}"
                                Visibility="{Binding Themes.SaveFailed, Converter={StaticResource BoolToVisibility}}" />
 
-                    <TextBlock Style="{StaticResource FieldLabel}" Text="Panelin arka planı" />
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Tr 'Panelin arka planı'}" />
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding UsesImage, Converter={StaticResource BoolToVisibility}}">
-                            <Button Style="{StaticResource IconButton}" Margin="0,0,8,0" Content="&#xE72C;" Command="{Binding UseDefaultImage}" ToolTip="Uygulamanın görseline dön" AutomationProperties.Name="Uygulamanın görseline dön"
+                            <Button Style="{StaticResource IconButton}" Margin="0,0,8,0" Content="&#xE72C;" Command="{Binding UseDefaultImage}" ToolTip="{local:Tr 'Uygulamanın görseline dön'}" AutomationProperties.Name="{local:Tr 'Uygulamanın görseline dön'}"
                                     Visibility="{Binding HasOwnImage, Converter={StaticResource BoolToVisibility}}" />
-                            <Button Style="{StaticResource OutlineButton}" Content="Görsel seç" Command="{Binding ChooseImage}" />
+                            <Button Style="{StaticResource OutlineButton}" Content="{local:Tr 'Görsel seç'}" Command="{Binding ChooseImage}" />
                         </StackPanel>
-                        <RadioButton Style="{StaticResource FieldRadioButton}" GroupName="Zemin" Content="Özel görsel"
+                        <RadioButton Style="{StaticResource FieldRadioButton}" GroupName="Zemin" Content="{local:Tr 'Özel görsel'}"
                                      IsChecked="{Binding Background, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static core:PanelBackground.CustomImage}}" />
                     </DockPanel>
                     <TextBlock Margin="30,0,0,0" FontSize="14" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Text="{Binding ImageName}" ToolTip="{Binding ImageName}"
                                Visibility="{Binding UsesImage, Converter={StaticResource BoolToVisibility}}" />
-                    <RadioButton Style="{StaticResource FieldRadioButton}" GroupName="Zemin" Content="Windows arka planı"
+                    <RadioButton Style="{StaticResource FieldRadioButton}" GroupName="Zemin" Content="{local:Tr 'Windows arka planı'}"
                                  IsChecked="{Binding Background, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static core:PanelBackground.Windows}}" />
 
                     <DockPanel Margin="0,12,0,0">
                         <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource TextSecondary}" Text="{Binding TransparencyText}" />
-                        <TextBlock Text="Saydamlık" />
+                        <TextBlock Text="{local:Tr 'Saydamlık'}" />
                     </DockPanel>
-                    <Slider Style="{StaticResource FieldSlider}" Value="{Binding Transparency, Delay=80}" ToolTip="En yüksek değerde de yazılar okunur kalır." AutomationProperties.Name="Saydamlık" />
+                    <Slider Style="{StaticResource FieldSlider}" Value="{Binding Transparency, Delay=80}" ToolTip="{local:Tr 'En yüksek değerde de yazılar okunur kalır.'}" AutomationProperties.Name="{local:Tr 'Saydamlık'}" />
                     <StackPanel Visibility="{Binding UsesImage, Converter={StaticResource BoolToVisibility}}">
                         <DockPanel Margin="0,8,0,0">
                             <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource TextSecondary}" Text="{Binding BlurText}" />
-                            <TextBlock Text="Bulanıklık" />
+                            <TextBlock Text="{local:Tr 'Bulanıklık'}" />
                         </DockPanel>
-                        <Slider Style="{StaticResource FieldSlider}" Value="{Binding Blur, Delay=80}" AutomationProperties.Name="Bulanıklık" />
+                        <Slider Style="{StaticResource FieldSlider}" Value="{Binding Blur, Delay=80}" AutomationProperties.Name="{local:Tr 'Bulanıklık'}" />
                     </StackPanel>
                 </StackPanel>
 
                 <StackPanel x:Name="PreviewPart">
-                    <TextBlock Style="{StaticResource GroupTitle}" Text="Önizleme" />
+                    <TextBlock Style="{StaticResource GroupTitle}" Text="{local:Tr 'Önizleme'}" />
                     <Border CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource ControlBorder}" Background="{DynamicResource RaisedBackground}">
                         <Grid>
                             <Border CornerRadius="11">
@@ -102,14 +102,14 @@
                                     <ImageBrush ImageSource="{Binding PreviewWallpaper}" Stretch="UniformToFill" />
                                 </Border.Background>
                             </Border>
-                            <local:PreviewHost Margin="12" AutomationProperties.Name="Masaüstü panelinin önizlemesi">
+                            <local:PreviewHost Margin="12" AutomationProperties.Name="{local:Tr 'Masaüstü panelinin önizlemesi'}">
                                 <local:PanelView x:Name="PreviewPanel" Width="1120" Height="640" />
                             </local:PreviewHost>
                         </Grid>
                     </Border>
                     <DockPanel Margin="0,16,0,0">
-                        <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" MinWidth="112" VerticalAlignment="Top" Content="Uygula" Command="{Binding Apply}" IsEnabled="{Binding IsDirty}" />
-                        <TextBlock Margin="0,0,16,0" TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource TextSecondary}" Text="Arka plan, saydamlık ve bulanıklık “Uygula” ile masaüstüne geçer. Diğer ayarlar hemen geçerlidir." />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" MinWidth="112" VerticalAlignment="Top" Content="{local:Tr 'Uygula'}" Command="{Binding Apply}" IsEnabled="{Binding IsDirty}" />
+                        <TextBlock Margin="0,0,16,0" TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource TextSecondary}" Text="{local:Tr 'Arka plan, saydamlık ve bulanıklık “Uygula” ile masaüstüne geçer. Diğer ayarlar hemen geçerlidir.'}" />
                     </DockPanel>
                 </StackPanel>
             </Grid>

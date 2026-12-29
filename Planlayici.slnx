@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Planlayici.Core/Planlayici.Core.csproj" />
+    <Project Path="src/Planlayici.ViewModels/Planlayici.ViewModels.csproj" />
     <Project Path="src/Planlayici.App/Planlayici.App.csproj" />
   </Folder>
   <Folder Name="/tests/">

@@ -1,3 +1,4 @@
+using Planlayici.Core;
 using System.Windows.Input;
 
 namespace Planlayici.App;
@@ -17,7 +18,7 @@ public sealed class MainViewModel : ObservableObject
 
     public MainViewModel(
         CalendarViewModel calendar, TasksViewModel tasks, PromptHost prompts,
-        AccountsViewModel accounts, SettingsViewModel settings, bool isDemo)
+        AccountsViewModel accounts, ObservableObject settings, bool isDemo)
     {
         Calendar = calendar;
         Tasks = tasks;
@@ -54,11 +55,12 @@ public sealed class MainViewModel : ObservableObject
 
     public AccountsViewModel Accounts { get; }
 
-    public SettingsViewModel Settings { get; }
+    /// <summary>Ayar sayfası her işletim sisteminde kendi modelini kullanır.</summary>
+    public ObservableObject Settings { get; }
 
     public bool IsDemo { get; }
 
-    public string WindowTitle => IsDemo ? "Planlayıcı – demo" : "Planlayıcı";
+    public string WindowTitle => IsDemo ? L.T("Planlayıcı – demo") : L.T("Planlayıcı");
 
     /// <summary>Açık sayfaya göre yeni etkinlik ya da yeni görev.</summary>
     public ICommand New { get; }

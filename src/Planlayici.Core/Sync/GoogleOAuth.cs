@@ -26,14 +26,14 @@ public sealed record OAuthClient(string Id, string Secret)
 
         if (root?["web"] is not null)
         {
-            throw new FormatException("Bu dosya “Web application” türünde. Google Cloud'da “Desktop app” türünde istemci oluştur.");
+            throw new FormatException(L.T("Bu dosya “Web application” türünde. Google Cloud'da “Desktop app” türünde istemci oluştur."));
         }
 
         return root?["installed"] is JsonObject installed
             && installed.Text("client_id") is { Length: > 0 } id
             && installed.Text("client_secret") is { Length: > 0 } secret
                 ? new OAuthClient(id, secret)
-                : throw new FormatException("Bu, Google Cloud'dan indirilen istemci dosyası değil. “Desktop app” istemcisinin JSON dosyasını seç.");
+                : throw new FormatException(L.T("Bu, Google Cloud'dan indirilen istemci dosyası değil. “Desktop app” istemcisinin JSON dosyasını seç."));
     }
 }
 
@@ -123,7 +123,7 @@ internal sealed class GoogleOAuth(HttpClient http, Action<Uri> openBrowser, Time
         var granted = (answer.Text("scope") ?? "").Split(' ');
         if (!scopes.All(granted.Contains))
         {
-            throw new GoogleSignInException("İzinlerin hepsi verilmedi. Yeniden bağlan ve izin kutularının tümünü işaretle.");
+            throw new GoogleSignInException(L.T("İzinlerin hepsi verilmedi. Yeniden bağlan ve izin kutularının tümünü işaretle."));
         }
 
         return ReadGrant(answer, null);
@@ -169,8 +169,8 @@ internal sealed class GoogleOAuth(HttpClient http, Action<Uri> openBrowser, Time
             if (error is not null)
             {
                 throw new GoogleSignInException(error == "access_denied"
-                    ? "Google'da izin verilmedi."
-                    : $"Google girişi tamamlanamadı ({error}).");
+                    ? L.T("Google'da izin verilmedi.")
+                    : L.F($"Google girişi tamamlanamadı ({error})."));
             }
         }
     }
@@ -219,11 +219,11 @@ internal sealed class GoogleOAuth(HttpClient http, Action<Uri> openBrowser, Time
 
     private static async Task AnswerAsync(NetworkStream stream, bool isDone, bool isRefused, CancellationToken cancel)
     {
-        var text = isDone ? "Giriş alındı. Bu sekmeyi kapatıp Planlayıcı'ya dönebilirsin."
-            : isRefused ? "Giriş tamamlanmadı. Planlayıcı'ya dönüp yeniden deneyebilirsin."
-            : "Bu sayfa kullanılmıyor.";
+        var text = isDone ? L.T("Giriş alındı. Bu sekmeyi kapatıp Planlayıcı'ya dönebilirsin.")
+            : isRefused ? L.T("Giriş tamamlanmadı. Planlayıcı'ya dönüp yeniden deneyebilirsin.")
+            : L.T("Bu sayfa kullanılmıyor.");
         var body = Encoding.UTF8.GetBytes(
-            $"<!doctype html><html lang=\"tr\"><meta charset=\"utf-8\"><title>Planlayıcı</title><p style=\"font:18px 'Segoe UI';margin:48px\">{text}</p></html>");
+            $"<!doctype html><html lang=\"{L.Culture.TwoLetterISOLanguageName}\"><meta charset=\"utf-8\"><title>{L.T("Planlayıcı")}</title><p style=\"font:18px 'Segoe UI';margin:48px\">{text}</p></html>");
         var head = $"HTTP/1.1 {(isDone || isRefused ? "200 OK" : "404 Not Found")}\r\nContent-Type: text/html; charset=utf-8\r\n"
             + $"Content-Length: {body.Length}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n";
         try
@@ -277,10 +277,10 @@ internal sealed class GoogleOAuth(HttpClient http, Action<Uri> openBrowser, Time
 
             throw new GoogleSignInException(answer.Text("error") switch
             {
-                "invalid_grant" => "Google izni sona ermiş ya da geri alınmış. Yeniden giriş yap.",
+                "invalid_grant" => L.T("Google izni sona ermiş ya da geri alınmış. Yeniden giriş yap."),
                 "invalid_client" or "unauthorized_client" =>
-                    "Google istemci dosyasını kabul etmedi. “Desktop app” istemcisinin dosyasını yeniden seç.",
-                var other => $"Google girişi tamamlanamadı ({other}).",
+                    L.T("Google istemci dosyasını kabul etmedi. “Desktop app” istemcisinin dosyasını yeniden seç."),
+                var other => L.F($"Google girişi tamamlanamadı ({other})."),
             });
         }
     }
@@ -291,7 +291,7 @@ internal sealed class GoogleOAuth(HttpClient http, Action<Uri> openBrowser, Time
         var seconds = answer["expires_in"] is JsonValue value && value.TryGetValue<int>(out var number) ? number : 0;
         return refresh is not null && answer.Text("access_token") is { } access
             ? new GoogleGrant(refresh, access, clock.GetUtcNow().AddSeconds(seconds))
-            : throw new GoogleSignInException("Google eksik yanıt verdi. Yeniden giriş yap.");
+            : throw new GoogleSignInException(L.T("Google eksik yanıt verdi. Yeniden giriş yap."));
     }
 
     private static string RandomText() => Base64Url(RandomNumberGenerator.GetBytes(32));

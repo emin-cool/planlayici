@@ -25,14 +25,14 @@ public sealed class TimeBlockViewModel : ObservableObject
 
     public static IReadOnlyList<Choice<TimeSpan>> LengthChoices { get; } =
     [
-        new(TimeSpan.FromMinutes(15), "15 dakika"),
-        new(TimeSpan.FromMinutes(30), "30 dakika"),
-        new(TimeSpan.FromMinutes(45), "45 dakika"),
-        new(TimeSpan.FromHours(1), "1 saat"),
-        new(TimeSpan.FromHours(1.5), "1,5 saat"),
-        new(TimeSpan.FromHours(2), "2 saat"),
-        new(TimeSpan.FromHours(3), "3 saat"),
-        new(TimeSpan.FromHours(4), "4 saat"),
+        new(TimeSpan.FromMinutes(15), L.T("15 dakika")),
+        new(TimeSpan.FromMinutes(30), L.T("30 dakika")),
+        new(TimeSpan.FromMinutes(45), L.T("45 dakika")),
+        new(TimeSpan.FromHours(1), L.T("1 saat")),
+        new(TimeSpan.FromHours(1.5), L.T("1,5 saat")),
+        new(TimeSpan.FromHours(2), L.T("2 saat")),
+        new(TimeSpan.FromHours(3), L.T("3 saat")),
+        new(TimeSpan.FromHours(4), L.T("4 saat")),
     ];
 
     /// <summary>Etkinliğin kimliği baştan bellidir: yinelenen kaydetme isteği ikinci etkinlik üretmez.</summary>
@@ -59,8 +59,8 @@ public sealed class TimeBlockViewModel : ObservableObject
     }
 
     /// <summary>Ayrılacak aralık; saat okunamıyorsa boş.</summary>
-    public string? Summary => Build("Zaman", null) is { } draft
-        ? $"{draft.Start.ToString("d MMMM dddd", WeekRange.Turkish)}, {draft.Start:HH:mm}–{draft.End:HH:mm}"
+    public string? Summary => Build(L.T("Zaman"), null) is { } draft
+        ? $"{draft.Start.ToString(L.T("d MMMM dddd"), L.Culture)}, {draft.Start:HH:mm}–{draft.End:HH:mm}"
         : null;
 
     public string? Error
@@ -80,7 +80,7 @@ public sealed class TimeBlockViewModel : ObservableObject
     public EventDraft? Read(string title, Guid taskId)
     {
         var draft = Build(title, taskId);
-        Error = draft is null ? "Saati 09:30 biçiminde yaz." : null;
+        Error = draft is null ? L.T("Saati 09:30 biçiminde yaz.") : null;
         return draft;
     }
 
@@ -107,8 +107,8 @@ public sealed class TimeBlockViewModel : ObservableObject
     {
         Error = null;
         Raise(nameof(Summary));
-        OverlapText = Build("Zaman", null) is { } draft && _findOverlap(draft) is { } other
-            ? $"{EventBlock.DescribeShort(other)} ile çakışıyor."
+        OverlapText = Build(L.T("Zaman"), null) is { } draft && _findOverlap(draft) is { } other
+            ? L.F($"{EventText.DescribeShort(other)} ile çakışıyor.")
             : null;
     }
 }

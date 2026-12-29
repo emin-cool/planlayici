@@ -53,5 +53,5 @@ public static class TaskQuery
     private static bool Contains(PlannerTask task, string word) =>
         new[] { task.Title, task.Note ?? "" }
             .Concat(task.Subtasks.Select(s => s.Title))
-            .Any(text => WeekRange.Turkish.CompareInfo.IndexOf(text, word, CompareOptions.IgnoreCase) >= 0);
+            .Any(text => L.Culture.CompareInfo.IndexOf(text, word, CompareOptions.IgnoreCase) >= 0);
 }

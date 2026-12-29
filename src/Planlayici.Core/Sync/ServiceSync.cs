@@ -177,7 +177,7 @@ public abstract class ServiceSync
                 Save(t =>
                 {
                     SyncTables.MarkError(t, Service, item, e.Message);
-                    Note(t, $"“{NameOf(item.LocalId) ?? "Silinen kayıt"}” Google'a yazılamadı ({e.Message}). Değişiklik bu bilgisayarda duruyor.");
+                    Note(t, L.F($"“{NameOf(item.LocalId) ?? L.T("Silinen kayıt")}” Google'a yazılamadı ({e.Message}). Değişiklik bu bilgisayarda duruyor."));
                 });
             }
         }

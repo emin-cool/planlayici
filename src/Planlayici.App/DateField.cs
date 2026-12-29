@@ -27,8 +27,8 @@ public sealed class DateField : Button
     public DateField()
     {
         var header = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-        var next = MonthButton("\uE76C", "Sonraki ay", 1);
-        var previous = MonthButton("\uE76B", "Önceki ay", -1);
+        var next = MonthButton("\uE76C", L.T("Sonraki ay"), 1);
+        var previous = MonthButton("\uE76B", L.T("Önceki ay"), -1);
         DockPanel.SetDock(next, Dock.Right);
         DockPanel.SetDock(previous, Dock.Right);
         _month.Margin = new Thickness(8, 0, 0, 0);
@@ -93,8 +93,8 @@ public sealed class DateField : Button
 
     private void ShowDate()
     {
-        Content = Date.ToString("d MMM yyyy ddd", WeekRange.Turkish);
-        AutomationProperties.SetHelpText(this, Date.ToString("d MMMM yyyy dddd", WeekRange.Turkish));
+        Content = Date.ToString(L.T("d MMM yyyy ddd"), L.Culture);
+        AutomationProperties.SetHelpText(this, Date.ToString(L.T("d MMMM yyyy dddd"), L.Culture));
     }
 
     private Button MonthButton(string icon, string name, int step)
@@ -112,14 +112,14 @@ public sealed class DateField : Button
 
     private void ShowMonth()
     {
-        _month.Text = _shown.ToString("MMMM yyyy", WeekRange.Turkish);
+        _month.Text = _shown.ToString("MMMM yyyy", L.Culture);
         _days.Children.Clear();
         var days = MonthGrid.Days(_shown);
         foreach (var day in days.Take(7))
         {
             var name = new TextBlock
             {
-                Text = day.ToString("ddd", WeekRange.Turkish),
+                Text = day.ToString("ddd", L.Culture),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Margin = new Thickness(4, 0, 4, 4),
             };
@@ -129,14 +129,14 @@ public sealed class DateField : Button
 
         foreach (var day in days)
         {
-            var button = new Button { Content = day.Day.ToString(WeekRange.Turkish), Tag = day };
+            var button = new Button { Content = day.Day.ToString(L.Culture), Tag = day };
             button.SetResourceReference(StyleProperty, day == Date ? "MarkedDayButton" : "PlainButton");
             if (day != Date && day.Month != _shown.Month)
             {
                 button.SetResourceReference(ForegroundProperty, "TextSecondary");
             }
 
-            AutomationProperties.SetName(button, day.ToString("d MMMM yyyy dddd", WeekRange.Turkish));
+            AutomationProperties.SetName(button, day.ToString(L.T("d MMMM yyyy dddd"), L.Culture));
             button.Click += (_, _) =>
             {
                 Date = day;

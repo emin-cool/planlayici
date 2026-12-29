@@ -96,7 +96,7 @@ public sealed class DesktopViewModel : ObservableObject
 
     public bool CanTick => IsEditing || Settings.TicksWhenLocked;
 
-    public string LockHint => IsEditing ? "Kilitle (Esc)" : $"Kilitli. Düzenlemek için {Settings.Hotkey}";
+    public string LockHint => IsEditing ? L.T("Kilitle (Esc)") : L.F($"Kilitli. Düzenlemek için {Settings.Hotkey}");
 
     /// <summary>Boyut ve yer düzenleme; yalnız kilit açıkken.</summary>
     public bool IsResizing

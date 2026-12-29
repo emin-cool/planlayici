@@ -79,7 +79,7 @@ public sealed class SettingsViewModel : ObservableObject
         get => _startup is { IsEnabled: true };
         set
         {
-            Notice = _startup?.TrySet(value) == false ? "Windows bu ayarın değişmesine izin vermedi." : null;
+            Notice = _startup?.TrySet(value) == false ? L.T("Windows bu ayarın değişmesine izin vermedi.") : null;
             Raise();
         }
     }
@@ -120,7 +120,7 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     public string HotkeyText => IsCapturingHotkey
-        ? "Yeni kısayola bas…"
+        ? L.T("Yeni kısayola bas…")
         : _preferences.Current.Hotkey.Replace("+", " + ");
 
     /// <summary>Açıkken basılan tuşlar yeni kısayol olur.</summary>
@@ -156,7 +156,7 @@ public sealed class SettingsViewModel : ObservableObject
 
     public bool UsesImage => Background == PanelBackground.CustomImage;
 
-    public string ImageName => _draft.ImagePath is { } path ? Path.GetFileName(path) : "Uygulamanın görseli";
+    public string ImageName => _draft.ImagePath is { } path ? Path.GetFileName(path) : L.T("Uygulamanın görseli");
 
     public bool HasOwnImage => _draft.ImagePath is not null;
 
@@ -208,11 +208,11 @@ public sealed class SettingsViewModel : ObservableObject
         var next = new KeyCombination(modifiers, key);
         if (!next.IsUsable)
         {
-            HotkeyNotice = "Ctrl, Alt ya da Win ile birlikte bir harf, rakam veya F tuşu seç.";
+            HotkeyNotice = L.T("Ctrl, Alt ya da Win ile birlikte bir harf, rakam veya F tuşu seç.");
         }
         else if (!_tryHotkey(next))
         {
-            HotkeyNotice = $"{next.ToString().Replace("+", " + ")} başka bir uygulamada kullanılıyor. Başka bir kısayol dene.";
+            HotkeyNotice = L.F($"{next.ToString().Replace("+", " + ")} başka bir uygulamada kullanılıyor. Başka bir kısayol dene.");
         }
         else
         {
@@ -246,7 +246,7 @@ public sealed class SettingsViewModel : ObservableObject
     private void Save(Func<AppearanceSettings, AppearanceSettings> change) =>
         Notice = _preferences.Update(change)
             ? null
-            : "Ayar kaydedilemedi. Uygulama yeniden açılınca önceki ayar gelir.";
+            : L.T("Ayar kaydedilemedi. Uygulama yeniden açılınca önceki ayar gelir.");
 
     private void RefreshPreview()
     {

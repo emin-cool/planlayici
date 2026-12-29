@@ -2,32 +2,33 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Planlayici.App"
+             xmlns:vm="clr-namespace:Planlayici.App;assembly=Planlayici.ViewModels"
              Focusable="True" FocusVisualStyle="{x:Null}" IsTabStop="False">
     <!-- DataContext: TasksViewModel -->
     <DockPanel Margin="24,20,24,8">
         <local:TwoSidedPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-            <TextBlock Style="{StaticResource PageTitle}" VerticalAlignment="Center" Text="Yapılacaklar" />
+            <TextBlock Style="{StaticResource PageTitle}" VerticalAlignment="Center" Text="{local:Tr 'Yapılacaklar'}" />
             <StackPanel Orientation="Horizontal">
                 <Grid Width="280">
-                    <TextBox x:Name="SearchBox" Style="{StaticResource FieldTextBox}" Padding="10,7,36,7" Tag="Görev ara" MaxLength="200" ToolTip="Başlık, not ve alt görevlerde arar (Ctrl+F)" AutomationProperties.Name="Görev ara"
+                    <TextBox x:Name="SearchBox" Style="{StaticResource FieldTextBox}" Padding="10,7,36,7" Tag="{local:Tr 'Görev ara'}" MaxLength="200" ToolTip="{local:Tr 'Başlık, not ve alt görevlerde arar (Ctrl+F)'}" AutomationProperties.Name="{local:Tr 'Görev ara'}"
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
                     <TextBlock Style="{StaticResource Icon}" Margin="0,0,12,0" HorizontalAlignment="Right" FontSize="15" Foreground="{DynamicResource TextSecondary}" IsHitTestVisible="False" Text="&#xE721;" />
-                    <Button HorizontalAlignment="Right" Margin="0,0,1,0" MinHeight="34" MinWidth="34" Style="{StaticResource IconButton}" Background="{DynamicResource RaisedBackground}" BorderBrush="Transparent" FontSize="11" Content="&#xE8BB;" Command="{Binding ClearSearch}" ToolTip="Aramayı temizle" AutomationProperties.Name="Aramayı temizle"
+                    <Button HorizontalAlignment="Right" Margin="0,0,1,0" MinHeight="34" MinWidth="34" Style="{StaticResource IconButton}" Background="{DynamicResource RaisedBackground}" BorderBrush="Transparent" FontSize="11" Content="&#xE8BB;" Command="{Binding ClearSearch}" ToolTip="{local:Tr 'Aramayı temizle'}" AutomationProperties.Name="{local:Tr 'Aramayı temizle'}"
                             Visibility="{Binding IsSearching, Converter={StaticResource BoolToVisibility}}" />
                 </Grid>
-                <Button Style="{StaticResource AccentButton}" Margin="12,0,0,0" Content="+ Görev" Command="{Binding NewTask}" ToolTip="Yeni görev (Ctrl+N)" AutomationProperties.Name="Yeni görev" />
+                <Button Style="{StaticResource AccentButton}" Margin="12,0,0,0" Content="{local:Tr '+ Görev'}" Command="{Binding NewTask}" ToolTip="{local:Tr 'Yeni görev (Ctrl+N)'}" AutomationProperties.Name="{local:Tr 'Yeni görev'}" />
             </StackPanel>
         </local:TwoSidedPanel>
 
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
             <ComboBox Width="176" Style="{StaticResource FieldComboBox}" AutomationProperties.Name="Filtre"
-                      ItemsSource="{x:Static local:TasksViewModel.FilterChoices}" SelectedValuePath="Value" SelectedValue="{Binding Filter}" />
-            <ComboBox Width="176" Margin="8,0,0,0" Style="{StaticResource FieldComboBox}" AutomationProperties.Name="Sıralama"
-                      ItemsSource="{x:Static local:TasksViewModel.SortChoices}" SelectedValuePath="Value" SelectedValue="{Binding Sort}" />
+                      ItemsSource="{x:Static vm:TasksViewModel.FilterChoices}" SelectedValuePath="Value" SelectedValue="{Binding Filter}" />
+            <ComboBox Width="176" Margin="8,0,0,0" Style="{StaticResource FieldComboBox}" AutomationProperties.Name="{local:Tr 'Sıralama'}"
+                      ItemsSource="{x:Static vm:TasksViewModel.SortChoices}" SelectedValuePath="Value" SelectedValue="{Binding Sort}" />
         </StackPanel>
 
         <DockPanel DockPanel.Dock="Bottom" Height="40" Margin="0,4,0,0">
-            <Button DockPanel.Dock="Right" Style="{StaticResource PlainButton}" Foreground="{DynamicResource Accent}" Content="Geri al" Command="{Binding Undo}" ToolTip="Son değişikliği geri al (Ctrl+Z)"
+            <Button DockPanel.Dock="Right" Style="{StaticResource PlainButton}" Foreground="{DynamicResource Accent}" Content="{local:Tr 'Geri al'}" Command="{Binding Undo}" ToolTip="{local:Tr 'Son değişikliği geri al (Ctrl+Z)'}"
                     Visibility="{Binding CanUndo, Converter={StaticResource BoolToVisibility}}" />
             <TextBlock VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Text="{Binding Message}" ToolTip="{Binding Message}" AutomationProperties.LiveSetting="Polite" />
         </DockPanel>
@@ -42,7 +43,7 @@
                        Visibility="{Binding EmptyText, Converter={x:Static local:VisibleWhenSet.Instance}}" />
 
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                <ItemsControl x:Name="Rows" ItemsSource="{Binding Rows}" Focusable="False" AutomationProperties.Name="Görev listesi" PreviewKeyUp="OnRowKeyUp">
+                <ItemsControl x:Name="Rows" ItemsSource="{Binding Rows}" Focusable="False" AutomationProperties.Name="{local:Tr 'Görev listesi'}" PreviewKeyUp="OnRowKeyUp">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Border BorderBrush="{DynamicResource GridLine}" BorderThickness="0,0,0,1">

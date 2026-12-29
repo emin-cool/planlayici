@@ -43,7 +43,7 @@ public sealed class PlannerData
     public bool CanUndo => _undo.Count > 0;
 
     /// <summary>Diskteki son durumu okur; başka bir pencere de yazmış olabilir.</summary>
-    public void Reload() => Guard("Kayıtlar okunamadı.", () =>
+    public void Reload() => Guard(L.T("Kayıtlar okunamadı."), () =>
     {
         // Tek okuma işlemi: başka bir yazma sorguların arasına giremez.
         using var transaction = _connection.BeginTransaction(deferred: true);
@@ -106,7 +106,7 @@ public sealed class PlannerData
     internal T Read<T>(Func<SqliteTransaction, T> query)
     {
         var result = default(T)!;
-        Guard("Kayıtlar okunamadı.", () =>
+        Guard(L.T("Kayıtlar okunamadı."), () =>
         {
             using var transaction = _connection.BeginTransaction(deferred: true);
             result = query(transaction);
@@ -118,7 +118,7 @@ public sealed class PlannerData
     /// <summary>Geri alma geçmişine girmeden yazar; ilk örnek kayıtlar bunu kullanır.</summary>
     /// <param name="also">Aynı işlemde yazılacak ek bilgi.</param>
     internal void Write(ChangeSet change, Action<SqliteTransaction>? also = null) => Guard(
-        "Kayıt dosyasına erişilemedi. Değişiklik kaydedilmedi.",
+        L.T("Kayıt dosyasına erişilemedi. Değişiklik kaydedilmedi."),
         () =>
         {
             using var transaction = _connection.BeginTransaction(deferred: false);

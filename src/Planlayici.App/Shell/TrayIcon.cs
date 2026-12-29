@@ -1,3 +1,4 @@
+using Planlayici.Core;
 using System.Windows;
 using System.Windows.Forms;
 
@@ -24,12 +25,12 @@ internal sealed class TrayIcon : IDisposable
             return item;
         }
 
-        var first = Add("Aç", open);
+        var first = Add(L.T("Aç"), open);
         first.Font = new System.Drawing.Font(first.Font, System.Drawing.FontStyle.Bold);
-        _lock = Add("Düzenle", toggleLock);
-        _sync = Add("Eşitle", sync);
+        _lock = Add(L.T("Düzenle"), toggleLock);
+        _sync = Add(L.T("Eşitle"), sync);
         _menu.Items.Add(new ToolStripSeparator());
-        Add("Çıkış", exit);
+        Add(L.T("Çıkış"), exit);
 
         using var stream = System.Windows.Application.GetResourceStream(
             new Uri("pack://application:,,,/Planlayici.ico"))!.Stream;
@@ -54,9 +55,9 @@ internal sealed class TrayIcon : IDisposable
     public void ShowState(bool? isLocked, bool canSync)
     {
         _lock.Visible = isLocked is not null;
-        _lock.Text = isLocked == false ? "Kilitle" : "Düzenle";
+        _lock.Text = isLocked == false ? L.T("Kilitle") : L.T("Düzenle");
         _sync.Enabled = canSync;
-        _sync.ToolTipText = canSync ? "" : "Önce uygulamada Hesaplar sayfasından Google hesabını bağla.";
+        _sync.ToolTipText = canSync ? "" : L.T("Önce uygulamada Hesaplar sayfasından Google hesabını bağla.");
     }
 
     public void Notify(string title, string text, Action clicked)

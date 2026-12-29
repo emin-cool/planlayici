@@ -261,7 +261,7 @@ public sealed class CalendarSync : ServiceSync
         SyncLink link, Snapshot remote, Snapshot wanted, DateOnly date, CancellationToken cancel)
     {
         var instance = await FindOccurrenceAsync(link, remote, date, cancel)
-            ?? throw new GoogleApiException(HttpStatusCode.BadRequest, "seride bu tarih yok");
+            ?? throw new GoogleApiException(HttpStatusCode.BadRequest, L.T("seride bu tarih yok"));
         var prefix = EventMapping.Prefix(date);
         var body = EventMapping.ToRemote(wanted, prefix, ["title", "location", "note", "color", "time"], _viewer);
         body["status"] = "confirmed";
@@ -458,7 +458,7 @@ public sealed class CalendarSync : ServiceSync
                     _batch.Also(t =>
                     {
                         SyncTables.Dequeue(t, _sync.Service, id);
-                        _sync.Note(t, $"“{remote["title"]}” burada silinmişti, Google'da değiştirildiği için geri getirildi.");
+                        _sync.Note(t, L.F($"“{remote["title"]}” burada silinmişti, Google'da değiştirildiği için geri getirildi."));
                     });
                 }
 
@@ -507,7 +507,7 @@ public sealed class CalendarSync : ServiceSync
                 SyncTables.DropLink(t, _sync.Service, id);
                 if (isEdited)
                 {
-                    _sync.Note(t, $"“{local!.Root.Title}” Google'da silinmişti, burada değiştirildiği için yeniden eklendi.");
+                    _sync.Note(t, L.F($"“{local!.Root.Title}” Google'da silinmişti, burada değiştirildiği için yeniden eklendi."));
                 }
                 else
                 {
@@ -521,14 +521,14 @@ public sealed class CalendarSync : ServiceSync
             var title = item?.Text("summary") ?? EventMapping.UntitledText;
             if (link is null)
             {
-                _sync.Note(t, $"“{title}” gösterilemiyor: Google'daki tekrar kuralı desteklenmiyor.");
+                _sync.Note(t, L.F($"“{title}” gösterilemiyor: Google'daki tekrar kuralı desteklenmiyor."));
                 return;
             }
 
             SyncTables.DropLink(t, _sync.Service, link.LocalId);
             SyncTables.Dequeue(t, _sync.Service, link.LocalId);
             SyncTables.KeepLocal(t, _sync.Service, link.LocalId);
-            _sync.Note(t, $"“{title}” artık eşitlenmiyor: Google'daki yeni tekrar kuralı desteklenmiyor.");
+            _sync.Note(t, L.F($"“{title}” artık eşitlenmiyor: Google'daki yeni tekrar kuralı desteklenmiyor."));
         });
 
         private void SaveLink(SyncLink link) => _batch.Also(t => SyncTables.SaveLink(t, _sync.Service, link));
@@ -538,12 +538,12 @@ public sealed class CalendarSync : ServiceSync
             var field = key[(key.IndexOf('/') + 1)..];
             var name = field switch
             {
-                "title" => "başlık",
-                "location" => "yer",
-                "note" => "not",
-                "color" => "renk",
-                "time" => "zaman",
-                _ => "tekrar",
+                "title" => L.T("başlık"),
+                "location" => L.T("yer"),
+                "note" => L.T("not"),
+                "color" => L.T("renk"),
+                "time" => L.T("zaman"),
+                _ => L.T("tekrar"),
             };
             var shown = field switch
             {
@@ -551,8 +551,10 @@ public sealed class CalendarSync : ServiceSync
                 "title" or "location" or "note" when value is not null => value,
                 _ => null,
             };
-            return $"“{title}” iki yerde birden değişti; {(lostLocal ? "Google'daki" : "bu bilgisayardaki")} {name} kaldı."
-                + (shown is null ? "" : $" Diğeri: {shown}");
+            return (lostLocal
+                ? L.F($"“{title}” iki yerde birden değişti; Google'daki {name} kaldı.")
+                : L.F($"“{title}” iki yerde birden değişti; bu bilgisayardaki {name} kaldı."))
+                + (shown is null ? "" : L.F($" Diğeri: {shown}"));
         }
     }
 }

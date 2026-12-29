@@ -41,7 +41,7 @@ public sealed class TaskRowViewModel : ObservableObject
 
     public string Description => Detail.Length == 0 ? Title : $"{Title}, {Detail}";
 
-    public string DoneName => $"{Title}: tamamlandı";
+    public string DoneName => L.F($"{Title}: tamamlandı");
 
     public bool IsDone
     {
@@ -69,7 +69,7 @@ public sealed class TaskRowViewModel : ObservableObject
     /// <param name="hidesTitle">Gizlilik açıkken yalnız tarih ve öncelik görünür.</param>
     public void Show(PlannerTask task, CalendarEvent? nextBlock, DateOnly today, bool hidesTitle)
     {
-        Title = hidesTitle ? "Görev" : task.Title;
+        Title = hidesTitle ? L.T("Görev") : task.Title;
         IsOverdue = !task.IsDone && task.DueDate < today;
         Detail = string.Join(" · ", Details(task, nextBlock, today));
         Set(ref _isDone, task.IsDone, nameof(IsDone));
@@ -83,38 +83,38 @@ public sealed class TaskRowViewModel : ObservableObject
         {
             var day = (planned.DayNumber - today.DayNumber) switch
             {
-                0 => "bugün",
-                1 => "yarın",
-                _ => planned.ToString(planned.Year == today.Year ? "d MMM ddd" : "d MMM yyyy", WeekRange.Turkish),
+                0 => L.T("bugün"),
+                1 => L.T("yarın"),
+                _ => planned.ToString(planned.Year == today.Year ? L.T("d MMM ddd") : "d MMM yyyy", L.Culture),
             };
-            yield return $"Yapılacak: {day}";
+            yield return L.F($"Yapılacak: {day}");
         }
 
         if (task.DueDate is { } due)
         {
-            var text = due.ToString(due.Year == today.Year ? "d MMM ddd" : "d MMM yyyy", WeekRange.Turkish);
+            var text = due.ToString(due.Year == today.Year ? L.T("d MMM ddd") : "d MMM yyyy", L.Culture);
             yield return (due.DayNumber - today.DayNumber) switch
             {
-                < 0 when !task.IsDone => $"Gecikti: {text}",
-                0 => "Bugün",
-                1 => "Yarın",
+                < 0 when !task.IsDone => L.F($"Gecikti: {text}"),
+                0 => L.T("Bugün"),
+                1 => L.T("Yarın"),
                 _ => text,
             };
         }
 
         if (task.Priority != TaskPriority.Normal)
         {
-            yield return task.Priority == TaskPriority.High ? "Yüksek öncelik" : "Düşük öncelik";
+            yield return task.Priority == TaskPriority.High ? L.T("Yüksek öncelik") : L.T("Düşük öncelik");
         }
 
         if (task.Subtasks.Count > 0)
         {
-            yield return $"{task.Subtasks.Count(s => s.IsDone)}/{task.Subtasks.Count} alt görev";
+            yield return L.F($"{task.Subtasks.Count(s => s.IsDone)}/{task.Subtasks.Count} alt görev");
         }
 
         if (nextBlock is not null)
         {
-            yield return $"Takvimde {nextBlock.Start.ToString("d MMM HH:mm", WeekRange.Turkish)}";
+            yield return $"Takvimde {nextBlock.Start.ToString("d MMM HH:mm", L.Culture)}";
         }
     }
 }
@@ -168,18 +168,18 @@ public sealed class TasksViewModel : ObservableObject
 
     public static IReadOnlyList<Choice<TaskFilter>> FilterChoices { get; } =
     [
-        new(TaskFilter.All, "Tüm görevler"),
-        new(TaskFilter.Open, "Açık görevler"),
-        new(TaskFilter.Due, "Bugün ve geciken"),
-        new(TaskFilter.HighPriority, "Yüksek öncelik"),
-        new(TaskFilter.Done, "Tamamlananlar"),
+        new(TaskFilter.All, L.T("Tüm görevler")),
+        new(TaskFilter.Open, L.T("Açık görevler")),
+        new(TaskFilter.Due, L.T("Bugün ve geciken")),
+        new(TaskFilter.HighPriority, L.T("Yüksek öncelik")),
+        new(TaskFilter.Done, L.T("Tamamlananlar")),
     ];
 
     public static IReadOnlyList<Choice<TaskSort>> SortChoices { get; } =
     [
-        new(TaskSort.Added, "Son eklenen"),
-        new(TaskSort.DueDate, "Son tarihe göre"),
-        new(TaskSort.Priority, "Önceliğe göre"),
+        new(TaskSort.Added, L.T("Son eklenen")),
+        new(TaskSort.DueDate, L.T("Son tarihe göre")),
+        new(TaskSort.Priority, L.T("Önceliğe göre")),
     ];
 
     public ICommand NewTask { get; }
@@ -296,9 +296,9 @@ public sealed class TasksViewModel : ObservableObject
         }
 
         EmptyText = Rows.Count > 0 ? null
-            : _store.Tasks.Count == 0 ? "Henüz görev yok"
-            : IsSearching ? "Aramaya uyan görev yok"
-            : "Bu filtrede görev yok";
+            : _store.Tasks.Count == 0 ? L.T("Henüz görev yok")
+            : IsSearching ? L.T("Aramaya uyan görev yok")
+            : L.T("Bu filtrede görev yok");
         MarkSelected();
     }
 
@@ -411,9 +411,9 @@ public sealed class TasksViewModel : ObservableObject
             }
 
             Editor.TimeBlock = null;
-            result = $"{title} için {block.Summary} ayrıldı"
+            result = L.F($"{title} için {block.Summary} ayrıldı")
                 + (overlap is null ? "."
-                    : $"; {EventBlock.DescribeShort(HidesDetails ? overlap.Masked() : overlap)} ile çakışıyor.");
+                    : L.F($"; {EventText.DescribeShort(HidesDetails ? overlap.Masked() : overlap)} ile çakışıyor."));
         }
 
         if (block is null || then is not null)
@@ -470,18 +470,18 @@ public sealed class TasksViewModel : ObservableObject
         }
 
         _prompts.Ask(
-            "Göreve ayrılmış zaman var",
-            $"“{task.Title}” takvimde {linked} kayda bağlı. Takvimdeki zaman da silinsin mi?",
-            "Vazgeç",
-            ("Görevi ve zamanı sil", () => DeleteTask(withEvents: true)),
-            ("Yalnız görevi sil", () => DeleteTask(withEvents: false)));
+            L.T("Göreve ayrılmış zaman var"),
+            L.F($"“{task.Title}” takvimde {linked} kayda bağlı. Takvimdeki zaman da silinsin mi?"),
+            L.T("Vazgeç"),
+            (L.T("Görevi ve zamanı sil"), () => DeleteTask(withEvents: true)),
+            (L.T("Yalnız görevi sil"), () => DeleteTask(withEvents: false)));
     }
 
     private void SetDone(Guid id, bool isDone)
     {
         if (_store.Find(id) is { } task && task.IsDone != isDone && Try(() => _store.SetDone(id, isDone)))
         {
-            Message = $"{Shown(task.Title)} {(isDone ? "tamamlandı" : "yeniden açıldı")}.";
+            Message = $"{Shown(task.Title)} {(isDone ? L.T("tamamlandı") : L.T("yeniden açıldı"))}.";
         }
     }
 
@@ -490,7 +490,7 @@ public sealed class TasksViewModel : ObservableObject
         string? undone = null;
         if (Try(() => undone = _store.Undo()) && undone is not null)
         {
-            Message = HidesDetails ? "Son değişiklik geri alındı." : $"Geri alındı: {undone}.";
+            Message = HidesDetails ? L.T("Son değişiklik geri alındı.") : L.F($"Geri alındı: {undone}.");
         }
     }
 
@@ -522,7 +522,7 @@ public sealed class TasksViewModel : ObservableObject
 
     private IReadOnlyList<LinkedEvent> DescribeLinked(Guid taskId) => _calendar.LinkedTo(taskId)
         .Select(e => new LinkedEvent(
-            EventBlock.When(e), new RelayCommand(() => LeaveEditor(() => EventRequested?.Invoke(e)))))
+            EventText.When(e), new RelayCommand(() => LeaveEditor(() => EventRequested?.Invoke(e)))))
         .ToList();
 
     /// <summary>Değişiklik takvimden de gelmiş olabilir.</summary>
@@ -553,7 +553,7 @@ public sealed class TasksViewModel : ObservableObject
         }
     }
 
-    private string Shown(string title) => HidesDetails ? "Görev" : $"“{title.Trim()}”";
+    private string Shown(string title) => HidesDetails ? L.T("Görev") : $"“{title.Trim()}”";
 
     private void MarkSelected()
     {

@@ -49,7 +49,7 @@ public sealed record PanelLook(BitmapSource? Image, Color Darkest, Color Brighte
         {
             Notice = settings.ImagePath is null
                 ? null
-                : "Seçtiğin görsel açılamadı. Uygulamanın kendi görseli gösteriliyor.",
+                : L.T("Seçtiğin görsel açılamadı. Uygulamanın kendi görseli gösteriliyor."),
         };
         lock (CacheLock)
         {
