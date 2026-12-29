@@ -459,6 +459,87 @@ public sealed class CalendarSyncTests : SyncTestBase
     }
 
     [Fact]
+    public async Task Hatirlatma_iki_yone_de_gider()
+    {
+        Select();
+        var id = Guid.NewGuid();
+        Events.Add(id, new EventDraft { Title = "Dişçi", Start = At(30, 10), End = At(30, 11), ReminderMinutes = 5 });
+        await Sync();
+        var remote = Assert.Single(Google.LiveEvents);
+        Assert.Equal("""{"useDefault":false,"overrides":[{"method":"popup","minutes":5}]}""", remote["reminders"]!.ToJsonString());
+
+        Later();
+        Google.Edit(remote, "reminders", Reminders(("popup", 60), ("email", 1440)));
+        await Sync();
+        Assert.Equal(60, Item("Dişçi").ReminderMinutes);
+
+        // Google'da kurulan e-posta hatırlatması korunur.
+        Change(id, d => d with { ReminderMinutes = 10 });
+        await Sync();
+        Assert.Equal(Reminders(("popup", 10), ("email", 1440)).ToJsonString(), remote["reminders"]!.ToJsonString());
+
+        Change(id, d => d with { ReminderMinutes = null });
+        await Sync();
+        Assert.Equal(Reminders(("email", 1440)).ToJsonString(), remote["reminders"]!.ToJsonString());
+        Assert.Null(Item("Dişçi").ReminderMinutes);
+        Assert.Equal(0, Pending());
+    }
+
+    [Fact]
+    public async Task Hatirlatmasi_olmayan_kayit_Googledaki_varsayilani_degistirmez()
+    {
+        var (id, remote) = await Shared("Kahve");
+        Change(id, d => d with { Title = "Çay" });
+        await Sync();
+        Assert.True((bool)remote["reminders"]!["useDefault"]!);
+        Assert.Null(Item("Çay").ReminderMinutes);
+    }
+
+    [Fact]
+    public async Task Eski_surumde_kurulan_hatirlatma_bir_kez_gonderilir()
+    {
+        var (id, remote) = await Shared("Dişçi");
+        Change(id, d => d with { ReminderMinutes = 5 });
+        Data.ApplyRemote(new ChangeSet(), t => SyncTables.Dequeue(t, SyncServices.Calendar, id)); // 1.1.0 böyle bırakıyordu.
+        await Sync();
+        Assert.Equal(Reminders(("popup", 5)).ToJsonString(), remote["reminders"]!.ToJsonString());
+
+        Google.Log.Clear();
+        await Sync();
+        Assert.All(Google.Log, l => Assert.StartsWith("GET", l));
+    }
+
+    [Fact]
+    public async Task Serinin_hatirlatmasi_ve_degisen_ornegi_eslesir()
+    {
+        Select();
+        var id = Add("Ders", 28, 10, Repeat.Daily);
+        Change(id, d => d with { ReminderMinutes = 15 });
+        await Sync();
+        var series = Google.LiveEvents.Single();
+        Assert.Equal(Reminders(("popup", 15)).ToJsonString(), series["reminders"]!.ToJsonString());
+
+        Later();
+        Google.EditInstance((string)series["id"]!, "2026-12-30T10:00:00Z", i => i["reminders"] = Reminders(("popup", 60)));
+        await Sync();
+        Assert.Equal((15, 60, 15), (Occurrence(29).ReminderMinutes, Occurrence(30).ReminderMinutes, Occurrence(31).ReminderMinutes));
+
+        Events.Change(Occurrence(31), EventDraft.From(Occurrence(31)) with { ReminderMinutes = null }, EditScope.Occurrence);
+        await Sync();
+        var changed = Google.LiveEvents.Single(e => ((string)e["id"]!).EndsWith("20261231T100000Z", StringComparison.Ordinal));
+        Assert.Equal(Reminders().ToJsonString(), changed["reminders"]!.ToJsonString());
+        Assert.Null(Occurrence(31).ReminderMinutes);
+        Assert.Equal(15, Occurrence(29).ReminderMinutes);
+    }
+
+    private static JsonObject Reminders(params (string Method, int Minutes)[] overrides) => new()
+    {
+        ["useDefault"] = false,
+        ["overrides"] = new JsonArray(overrides
+            .Select(o => (JsonNode)new JsonObject { ["method"] = o.Method, ["minutes"] = o.Minutes }).ToArray()),
+    };
+
+    [Fact]
     public async Task Baska_takvim_secilince_eski_esler_birakilir_kayitlar_silinmez()
     {
         await Shared("Eski takvimde");

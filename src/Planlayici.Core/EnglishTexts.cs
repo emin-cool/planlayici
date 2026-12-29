@@ -335,6 +335,7 @@ internal static class EnglishTexts
         ["tamamlandı"] = "completed",
         ["tamamlanma"] = "completion",
         ["taşındı"] = "moved",
+        ["hatırlatma"] = "reminder",
         ["tekrar"] = "repeat",
         ["yapılacağı gün"] = "planned day",
         ["yarın"] = "tomorrow",

@@ -7,7 +7,7 @@ namespace Planlayici.Core;
 
 /// <summary>
 /// Yerel etkinlik bütünü ile Google Calendar kaydı arasındaki çeviri. Serinin değişen örnekleri
-/// "2027-01-05/title" gibi adlarla aynı görüntüde durur. Hatırlatıcı ve görev bağı yerelde kalır.
+/// "2027-01-05/title" gibi adlarla aynı görüntüde durur. Görev bağı yerelde kalır.
 /// </summary>
 internal static partial class EventMapping
 {
@@ -15,11 +15,15 @@ internal static partial class EventMapping
     public const string Changed = "changed";
     public static string UntitledText => L.T("(Başlıksız)");
     private const string ExcludedDates = "_exdates";
+
+    /// <summary>Google'daki e-posta hatırlatmaları; uygulamada karşılığı yok, yazarken geri konur.</summary>
+    private const string EmailReminders = "_emails";
+    private const int LongestReminder = 40320; // Google'ın sınırı: dört hafta.
     private const string DateText = "yyyy-MM-dd";
     private const string BasicDate = "yyyyMMdd";
     private const string BasicTime = "yyyyMMdd'T'HHmmss";
     private const string UtcText = "yyyy-MM-dd'T'HH:mm:ss'Z'";
-    private static readonly string[] OwnFields = ["title", "location", "note", "color", "time", "rule", "until"];
+    private static readonly string[] OwnFields = ["title", "location", "note", "color", "time", "rule", "until", EmailReminders];
 
     public static bool IsOwn(string key) => !key.Contains('/');
 
@@ -61,7 +65,7 @@ internal static partial class EventMapping
         return result;
     }
 
-    /// <summary>Görev bağı, hatırlatıcılar ve örneklerin kimlikleri eldeki kayıttan korunur.</summary>
+    /// <summary>Görev bağı ve örneklerin kimlikleri eldeki kayıttan korunur.</summary>
     public static EventAggregate ToLocal(Snapshot snapshot, EventAggregate? current, Guid id)
     {
         var rule = snapshot["rule"];
@@ -77,7 +81,6 @@ internal static partial class EventMapping
             Repeat = repeat,
             Rule = repeat == Repeat.Custom ? rule : null,
             RepeatUntil = repeat != Repeat.None && snapshot["until"] is { } until ? ParseDate(until) : null,
-            ReminderMinutes = current?.Root.ReminderMinutes,
             TaskId = current?.Root.TaskId,
         };
         if (repeat == Repeat.None)
@@ -95,7 +98,6 @@ internal static partial class EventMapping
                 return Read(snapshot, Prefix(date), known?.Id ?? Guid.NewGuid()) with
                 {
                     OccurrenceDate = date,
-                    ReminderMinutes = known is null ? root.ReminderMinutes : known.ReminderMinutes,
                 };
             }).ToList(),
         };
@@ -190,6 +192,22 @@ internal static partial class EventMapping
             };
         }
 
+        if (keys.Contains("reminder"))
+        {
+            var overrides = new JsonArray();
+            if (snapshot[prefix + "reminder"] is { } minutes)
+            {
+                overrides.Add(Reminder("popup", Math.Min(int.Parse(minutes, CultureInfo.InvariantCulture), LongestReminder)));
+            }
+
+            foreach (var email in (snapshot[prefix + EmailReminders] ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                overrides.Add(Reminder("email", int.Parse(email, CultureInfo.InvariantCulture)));
+            }
+
+            body["reminders"] = new JsonObject { ["useDefault"] = false, ["overrides"] = overrides };
+        }
+
         var timing = ParseTiming(snapshot[prefix + "time"]!);
         if (keys.Contains("time"))
         {
@@ -208,6 +226,8 @@ internal static partial class EventMapping
 
         return body;
 
+        static JsonNode Reminder(string method, int minutes) => new JsonObject { ["method"] = method, ["minutes"] = minutes };
+
         static JsonObject Day(DateOnly date) => new() { ["date"] = Format(date), ["dateTime"] = null, ["timeZone"] = null };
 
         JsonObject Moment(TimedSpan span, DateTime utc) => new()
@@ -217,6 +237,9 @@ internal static partial class EventMapping
             ["timeZone"] = span.TimeZoneId,
         };
     }
+
+    /// <summary>Hatırlatma yazılınca Google'daki e-posta hatırlatmaları silinmesin.</summary>
+    public static void KeepEmails(Snapshot target, Snapshot remote) => target[EmailReminders] = remote[EmailReminders];
 
     /// <summary>Kuralı değiştirmeden atlanan günlerden birini geri açar.</summary>
     /// <returns>Gün kuralın kendisinde atlanmamışsa null.</returns>
@@ -276,6 +299,7 @@ internal static partial class EventMapping
         target[prefix + "location"] = Clean(record.Location);
         target[prefix + "note"] = Clean(record.Note);
         target[prefix + "color"] = record.Color.ToString();
+        target[prefix + "reminder"] = record.ReminderMinutes?.ToString(CultureInfo.InvariantCulture);
         target[prefix + "time"] = record.Timing switch
         {
             AllDaySpan span => $"{Format(span.First)}|{Format(span.Last)}",
@@ -292,6 +316,7 @@ internal static partial class EventMapping
         Color = Enum.TryParse<EventColor>(snapshot[prefix + "color"], out var color) ? color : EventColor.Sage,
         Location = snapshot[prefix + "location"],
         Note = snapshot[prefix + "note"],
+        ReminderMinutes = snapshot[prefix + "reminder"] is { } minutes ? int.Parse(minutes, CultureInfo.InvariantCulture) : null,
     };
 
     private static bool ReadMaster(Snapshot target, JsonObject master, TimeZoneInfo viewer)
@@ -423,7 +448,35 @@ internal static partial class EventMapping
             "4" or "5" or "6" or "11" => EventColor.Sand,
             _ => EventColor.Sage,
         }).ToString();
+        ReadReminders(target, prefix, item);
         return true;
+    }
+
+    /// <summary>
+    /// Takvimin varsayılanı "hatırlatma yok" okunur; yoksa Google'daki her kayıt burada da bildirim verirdi.
+    /// Birden çok bildirimden başlangıca en yakını alınır.
+    /// </summary>
+    private static void ReadReminders(Snapshot target, string prefix, JsonObject item)
+    {
+        if (item["reminders"] is not JsonObject reminders)
+        {
+            if (prefix.Length > 0)
+            {
+                target[prefix + "reminder"] = target["reminder"];
+            }
+
+            return;
+        }
+
+        var overrides = (reminders["overrides"] as JsonArray ?? []).OfType<JsonObject>()
+            .Where(o => o["minutes"] is not null).ToLookup(o => o.Text("method"), o => (int)o["minutes"]!);
+        target[prefix + "reminder"] = overrides["popup"].Any()
+            ? overrides["popup"].Min().ToString(CultureInfo.InvariantCulture)
+            : null;
+        if (prefix.Length == 0 && overrides["email"].Any())
+        {
+            target[EmailReminders] = string.Join(',', overrides["email"]);
+        }
     }
 
     /// <summary>Google notları HTML taşıyabilir; etiketler ekranda görünmesin.</summary>

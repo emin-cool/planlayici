@@ -263,6 +263,7 @@ internal sealed class FakeGoogle(FixedClock clock) : HttpMessageHandler
         }
 
         body["status"] = "confirmed";
+        body["reminders"] ??= new JsonObject { ["useDefault"] = true };
         if (!IsValid(body) || id.Any(c => c is not ((>= 'a' and <= 'v') or (>= '0' and <= '9'))))
         {
             return Error(HttpStatusCode.BadRequest, "invalid");
@@ -419,7 +420,7 @@ internal sealed class FakeGoogle(FixedClock clock) : HttpMessageHandler
         string[] known =
         [
             "id", "status", "summary", "description", "location", "colorId", "start", "end", "recurrence", "recurringEventId",
-            "originalStartTime", "etag", "updated", "_v",
+            "originalStartTime", "etag", "updated", "reminders", "_v",
         ];
         if (Text(item, "status") == "cancelled")
         {
@@ -430,7 +431,10 @@ internal sealed class FakeGoogle(FixedClock clock) : HttpMessageHandler
             && item["start"] is JsonObject start && item["end"] is JsonObject end
             && (start["date"] is null) != (start["dateTime"] is null)
             && (start["date"] is null) == (end["date"] is null)
-            && (item["recurrence"] is null || start["date"] is not null || start["timeZone"] is not null);
+            && (item["recurrence"] is null || start["date"] is not null || start["timeZone"] is not null)
+            && (item["reminders"]?["overrides"] is not JsonArray overrides
+                || (overrides.Count <= 5 && !(bool)item["reminders"]!["useDefault"]!
+                    && overrides.All(o => (string?)o!["method"] is "popup" or "email" && (int)o["minutes"]! is >= 0 and <= 40320)));
     }
 
     /// <summary>JSON Merge Patch: null alanı siler.</summary>

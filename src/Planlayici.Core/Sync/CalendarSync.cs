@@ -40,6 +40,31 @@ public sealed class CalendarSync : ServiceSync
         }
 
         new Pull(this).Apply(items, isFull: cursor is null, last.Text("nextSyncToken"));
+        EnqueueUnsentReminders();
+    }
+
+    /// <summary>1.1.0 ve öncesi hatırlatmaları göndermiyordu; elde kalanlar bir kez sıraya alınır.</summary>
+    private void EnqueueUnsentReminders()
+    {
+        var withReminder = Data.Events
+            .Where(e => e.Root.ReminderMinutes is not null || e.Overrides.Any(o => o.ReminderMinutes is not null))
+            .ToDictionary(e => e.Root.Id);
+        if (withReminder.Count == 0)
+        {
+            return;
+        }
+
+        var (links, queue) = Data.Read(t => (SyncTables.Links(t, Service), SyncTables.Queue(t, Service)));
+        var queued = queue.Select(q => q.LocalId).ToHashSet();
+        var unsent = links
+            .Where(l => l.IsSent && !queued.Contains(l.LocalId) && withReminder.ContainsKey(l.LocalId))
+            .Where(l => Snapshot.Parse(l.Base) is { } last && EventMapping.FromLocal(withReminder[l.LocalId])
+                .ChangesFrom(last).Exists(k => k.EndsWith("reminder", StringComparison.Ordinal)))
+            .Select(l => l.LocalId).ToList();
+        if (unsent.Count > 0)
+        {
+            Save(t => unsent.ForEach(id => SyncTables.Enqueue(t, Service, id, Clock.GetUtcNow())));
+        }
     }
 
     internal override async Task PushAsync(QueueItem item, CancellationToken cancel)
@@ -145,7 +170,9 @@ public sealed class CalendarSync : ServiceSync
         link ??= new SyncLink(local.Root.Id, null, Guid.NewGuid().ToString("N"), false, null, null);
         SaveLink(link);
 
-        var body = EventMapping.ToRemote(sent, "", ["title", "location", "note", "color", "time", "rule"], _viewer);
+        // Hatırlatması olmayan yeni kayıtta takvimin kendi varsayılanı geçerli kalır.
+        string[] fields = ["title", "location", "note", "color", "time", "rule"];
+        var body = EventMapping.ToRemote(sent, "", sent["reminder"] is null ? fields : [.. fields, "reminder"], _viewer);
         DropNulls(body);
         body["id"] = link.RemoteId;
         JsonObject made;
@@ -179,6 +206,7 @@ public sealed class CalendarSync : ServiceSync
             return link;
         }
 
+        EventMapping.KeepEmails(sent, known);
         var body = EventMapping.ToRemote(sent, "", changed, _viewer);
         var made = await Api.SendAsync(HttpMethod.Patch, Url(link.RemoteId!), cancel, body, link.Etag);
 
@@ -263,7 +291,10 @@ public sealed class CalendarSync : ServiceSync
         var instance = await FindOccurrenceAsync(link, remote, date, cancel)
             ?? throw new GoogleApiException(HttpStatusCode.BadRequest, L.T("seride bu tarih yok"));
         var prefix = EventMapping.Prefix(date);
-        var body = EventMapping.ToRemote(wanted, prefix, ["title", "location", "note", "color", "time"], _viewer);
+        string[] fields = ["title", "location", "note", "color", "time"];
+        var before = remote[prefix + "state"] == EventMapping.Changed ? remote[prefix + "reminder"] : remote["reminder"];
+        var body = EventMapping.ToRemote(
+            wanted, prefix, wanted[prefix + "reminder"] == before ? fields : [.. fields, "reminder"], _viewer);
         body["status"] = "confirmed";
         var made = await Api.SendAsync(HttpMethod.Patch, Url(instance.Text("id")!), cancel, body);
         made["originalStartTime"] ??= instance["originalStartTime"]?.DeepClone();
@@ -543,6 +574,7 @@ public sealed class CalendarSync : ServiceSync
                 "note" => L.T("not"),
                 "color" => L.T("renk"),
                 "time" => L.T("zaman"),
+                "reminder" => L.T("hatırlatma"),
                 _ => L.T("tekrar"),
             };
             var shown = field switch
