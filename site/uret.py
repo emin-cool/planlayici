@@ -57,6 +57,16 @@ EN = dict(
          ("How well is it tested?", "More than 300 automated tests run on Windows and the shared parts run again on a Mac. Google sync has been tested against a simulated service, not yet with a real account, so try it on a spare calendar first."),
          ("Is there a phone app?", "Not today. With Google sync on, your events and tasks also appear in Google’s own phone apps.")],
     foot="Planlayıcı means “planner” in Turkish.", issues="Report a problem", licence="MIT licence",
+    policy="Privacy", policy_dir="privacy", policy_title="Planlayıcı: privacy", policy_desc="What Planlayıcı stores, where it stores it, and when it goes online.", back="Back to Planlayıcı",
+    policy_lead="Planlayıcı has no account, no server and no tracking. Last updated 29 December 2026.",
+    policy_body=[
+        ("What is stored, and where", "Your events, tasks and settings are kept on your own computer, together with the last 14 daily backups. The developer never receives them and can’t see them."),
+        ("If you connect Google", "Connecting is optional. The app then reads and changes the events in the Google calendar you choose and the tasks in the Google Tasks list you choose. It also reads the names of your calendars and lists so you can pick one. This data travels directly between your computer and Google and is used only to keep the two in step. It is not sold, shared with anyone else or used for ads."),
+        ("Your Google permission", "You sign in on Google’s own page, so the app never sees your password. The permission Google gives is encrypted and stored on your computer, with Windows data protection or a key in the macOS Keychain."),
+        ("Stopping and deleting", 'Disconnect in Accounts to delete the permission from your computer. You can also remove it at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Events and tasks already synced stay in both places until you delete them.'),
+        ("Checking for updates", "When you choose Check for updates, the app asks GitHub for the latest version number. Nothing about you or your records is included, but GitHub sees your IP address, as any website does."),
+        ("This website", 'This site uses no cookies and no analytics. It is hosted on GitHub Pages, and GitHub may log visitors’ IP addresses. See <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy statement</a>.'),
+        ("Questions", f'Ask on the <a href="{REPO}/issues">project page</a>. It is public, so leave out personal details.')],
 )
 TR = dict(
     lang="tr", locale="tr-TR", base="../", other="../", other_name="English", other_lang="en",
@@ -107,6 +117,16 @@ TR = dict(
          ("Ne kadar denendi?", "Windows’ta 300’den fazla otomatik test çalışır, ortak kısımlar Mac’te yeniden denenir. Google eşitlemesi gerçek hesapla değil, taklit bir servisle denendi; önce boş bir takvimle dene."),
          ("Telefon uygulaması var mı?", "Şimdilik yok. Google eşitlemesi açıksa etkinliklerin ve görevlerin Google’ın kendi telefon uygulamalarında da görünür.")],
     foot="Türkiye’den açık kaynaklı bir takvim.", issues="Sorun bildir", licence="MIT lisansı",
+    policy="Gizlilik", policy_dir="gizlilik", policy_title="Planlayıcı: gizlilik", policy_desc="Planlayıcı neyi, nerede saklar ve ne zaman internete bağlanır.", back="Planlayıcı’ya dön",
+    policy_lead="Planlayıcı’da hesap, sunucu ve izleme yoktur. Son güncelleme: 29 Aralık 2026.",
+    policy_body=[
+        ("Ne, nerede saklanır", "Etkinliklerin, görevlerin ve ayarların son 14 günlük yedekle birlikte kendi bilgisayarında durur. Geliştiriciye gönderilmez, geliştirici bunları göremez."),
+        ("Google’ı bağlarsan", "Bağlamak isteğe bağlıdır. Bağlarsan uygulama, seçtiğin Google takvimindeki etkinlikleri ve seçtiğin Google Tasks listesindeki görevleri okur ve değiştirir. Seçim yapabilmen için takvimlerinin ve listelerinin adlarını da okur. Bu veriler bilgisayarınla Google arasında doğrudan gider ve yalnız ikisini eşit tutmak için kullanılır. Satılmaz, başkasıyla paylaşılmaz, reklam için kullanılmaz."),
+        ("Google izni", "Girişi Google’ın kendi sayfasında yaparsın, uygulama şifreni görmez. Google’ın verdiği izin bilgisayarında şifreli saklanır; Windows’un veri koruması ya da macOS Anahtar Zinciri’ndeki bir anahtar kullanılır."),
+        ("Durdurmak ve silmek", 'Hesaplar sayfasında bağlantıyı kesersen izin bilgisayarından silinir. İzni <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a> adresinden de kaldırabilirsin. Eşitlenmiş etkinlikler ve görevler, sen silene kadar iki yerde de kalır.'),
+        ("Güncelleme denetimi", "Güncellemeleri denetle dediğinde uygulama GitHub’a son sürüm numarasını sorar. Sana ya da kayıtlarına ait bir bilgi göndermez; GitHub yalnız her site gibi IP adresini görür."),
+        ("Bu site", 'Bu sitede çerez ve ziyaretçi ölçümü yoktur. Site GitHub Pages’te durur, GitHub ziyaretçilerin IP adresini kaydedebilir. Ayrıntılar <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub’ın gizlilik bildiriminde</a>.'),
+        ("Sorular", f'<a href="{REPO}/issues">Proje sayfasında</a> sorabilirsin. Orası herkese açık, kişisel bilgi yazma.')],
 )
 SLOTS = [(0, 600, 660, "ada"), (1, 840, 900, "buz"), (2, 600, 660, "buz"), (2, 960, 1050, "ada"), (3, 720, 780, "kum"), (5, 540, 600, "ada"), (6, 1080, 1140, "kum")]
 THEMES = [("orman", "#9bdc8c"), ("gece", "#8fb6ff"), ("grafit", "#f0bd74"), ("erik", "#e2a3d0"), ("acik", "#2f7d4a")]
@@ -216,6 +236,7 @@ def page(t):
 <footer><div class="sar">
   <p>{t['foot']}</p>
   <a href="{REPO}">{t['source']}</a>
+  <a href="{t['policy_dir']}/">{t['policy']}</a>
   <a href="{REPO}/issues">{t['issues']}</a>
   <a href="{REPO}/blob/main/LICENSE">{t['licence']}</a>
 </div></footer>
@@ -226,10 +247,47 @@ def page(t):
 """
 
 
+def policy(t, o):
+    b = "../" + t["base"]
+    address = lambda x: f'{URL}{"/tr" if x["lang"] == "tr" else ""}/{x["policy_dir"]}/'
+    return f"""<!doctype html>
+<html lang="{t['lang']}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{t['policy_title']}</title>
+<meta name="description" content="{t['policy_desc']}">
+<meta name="theme-color" content="#f9c89b">
+<link rel="canonical" href="{address(t)}">
+<link rel="alternate" hreflang="{t['lang']}" href="{address(t)}">
+<link rel="alternate" hreflang="{o['lang']}" href="{address(o)}">
+<link rel="icon" type="image/png" href="{b}img/simge.png">
+<link rel="stylesheet" href="{b}stil.css">
+</head>
+<body>
+<a class="atla" href="#icerik">{t['skip']}</a>
+<header class="masaustu ilke"><nav class="sar ust">
+  <a class="ad" href="../"><img src="{b}img/simge.png" width="34" height="34" alt="">Planlayıcı</a>
+  <a href="{b}{'tr/' if o['lang'] == 'tr' else ''}{o['policy_dir']}/" lang="{o['lang']}" hreflang="{o['lang']}">{o['lang'] == 'tr' and 'Türkçe' or 'English'}</a>
+</nav></header>
+<main id="icerik"><section class="gizlilik"><div class="sar iki ustten">
+  <div><h1>{t['policy']}</h1><p class="giris">{t['policy_lead']}</p></div>
+  <dl>{''.join(f'<div><dt>{a}</dt><dd>{c}</dd></div>' for a, c in t['policy_body'])}</dl>
+</div></section></main>
+<footer><div class="sar"><p>{t['foot']}</p><a href="../">{t['back']}</a><a href="{REPO}">{t['source']}</a></div></footer>
+</body>
+</html>
+"""
+
+
+for t, o in ((EN, TR), (TR, EN)):
+    out = ROOT / "public" / ("tr" if t["lang"] == "tr" else "") / t["policy_dir"] / "index.html"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(policy(t, o), encoding="utf-8", newline="\n")
 for t in (EN, TR):
     out = ROOT / "public" / ("tr" if t["lang"] == "tr" else "") / "index.html"
     out.write_text(page(t), encoding="utf-8", newline="\n")
 (ROOT / "public/robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {URL}/sitemap.xml\n", encoding="utf-8")
 (ROOT / "public/sitemap.xml").write_text(
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-    + "".join(f"<url><loc>{URL}{p}</loc></url>" for p in ("/", "/tr/")) + "</urlset>\n", encoding="utf-8")
+    + "".join(f"<url><loc>{URL}{p}</loc></url>" for p in ("/", "/tr/", "/privacy/", "/tr/gizlilik/")) + "</urlset>\n", encoding="utf-8")
