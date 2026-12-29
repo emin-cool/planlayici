@@ -1,0 +1,270 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Sınıf adları Windows uygulamasının Theme.xaml dosyasındaki stil adlarıyla aynıdır. -->
+    <Style Selector="TextBlock.PageTitle">
+        <Setter Property="FontSize" Value="28" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.GroupTitle">
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.Body, TextBlock.Step">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="TextBlock.Step">
+        <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <Style Selector="TextBlock.FieldLabel">
+        <Setter Property="Margin" Value="0,12,0,4" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="TextBlock.Notice">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Foreground" Value="{DynamicResource NoticeText}" />
+        <Setter Property="IsVisible" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </Style>
+    <Style Selector="Path.Icon">
+        <Setter Property="Width" Value="18" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="Stroke" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="StrokeThickness" Value="1.5" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+        <Setter Property="StrokeJoin" Value="Round" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="MinWidth" Value="36" />
+        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="RenderTransform" Value="none" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ContentPresenter Background="{TemplateBinding Background}"
+                                  BorderBrush="{TemplateBinding BorderBrush}"
+                                  BorderThickness="{TemplateBinding BorderThickness}"
+                                  CornerRadius="{TemplateBinding CornerRadius}"
+                                  Padding="{TemplateBinding Padding}"
+                                  Content="{TemplateBinding Content}"
+                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                  Foreground="{TemplateBinding Foreground}"
+                                  HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button:pointerover">
+        <Setter Property="Background" Value="{DynamicResource RaisedBackground}" />
+    </Style>
+    <Style Selector="Button:pressed">
+        <Setter Property="Background" Value="{DynamicResource SelectedBackground}" />
+        <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <Style Selector="Button:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="Button.IconButton">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="ContentTemplate">
+            <DataTemplate>
+                <Path Classes="Icon" Data="{Binding}" />
+            </DataTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button.AccentButton, Button.MarkedDayButton">
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+        <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.AccentButton:pointerover, Button.MarkedDayButton:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+        <Setter Property="Opacity" Value="0.88" />
+    </Style>
+    <Style Selector="Button.PlainButton, Button.LinkButton, Button.MarkedDayButton">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="MinWidth" Value="28" />
+        <Setter Property="Padding" Value="6,0" />
+    </Style>
+    <Style Selector="Button.PlainButton, Button.LinkButton, Button.RowButton">
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.LinkButton">
+        <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="ContentTemplate">
+            <DataTemplate>
+                <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" />
+            </DataTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button.RowButton">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.RowButton:pointerover">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.FieldButton">
+        <Setter Property="Background" Value="{DynamicResource RaisedBackground}" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+    </Style>
+
+    <Style Selector="RadioButton">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+    </Style>
+    <Style Selector="RadioButton.Segment">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Kutu" Background="Transparent" CornerRadius="6" MinHeight="28" Padding="12,0">
+                    <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="RadioButton.NavigationItem">
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Kutu" Background="Transparent" CornerRadius="8" Padding="16,0">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Classes="Icon" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
+                        <ContentPresenter Margin="16,0,0,0" Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="RadioButton:pointerover /template/ Border#Kutu">
+        <Setter Property="Background" Value="{DynamicResource RaisedBackground}" />
+    </Style>
+    <Style Selector="RadioButton:checked /template/ Border#Kutu">
+        <Setter Property="Background" Value="{DynamicResource SelectedBackground}" />
+    </Style>
+    <Style Selector="RadioButton.ColorSwatch, RadioButton.ThemeSwatch">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <StackPanel Orientation="Horizontal" Background="Transparent">
+                    <Border Name="Halka" Width="36" Height="36" CornerRadius="18" BorderThickness="2" BorderBrush="Transparent">
+                        <Ellipse Width="24" Height="24" Fill="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Stroke="{DynamicResource ControlBorder}" StrokeThickness="1" />
+                    </Border>
+                    <ContentPresenter Margin="8,0,16,0" Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="RadioButton.ColorSwatch:pointerover /template/ Border#Halka, RadioButton.ThemeSwatch:pointerover /template/ Border#Halka">
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlBorder}" />
+    </Style>
+    <Style Selector="RadioButton.ColorSwatch:checked /template/ Border#Halka, RadioButton.ThemeSwatch:checked /template/ Border#Halka">
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    </Style>
+
+    <Style Selector="CheckBox">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <StackPanel Orientation="Horizontal" Background="Transparent">
+                    <Border Name="Kutu" Width="20" Height="20" CornerRadius="4" BorderThickness="1.6" BorderBrush="{DynamicResource TextSecondary}" VerticalAlignment="Center">
+                        <Path Name="Tik" Data="M3,8.2 L6.8,12 L13.4,4.8" Stroke="{DynamicResource OnAccent}" StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round" IsVisible="False" />
+                    </Border>
+                    <ContentPresenter Margin="10,0,0,0" Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="CheckBox.RoundCheckBox">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="MinWidth" Value="32" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Panel Background="Transparent">
+                    <Border Name="Kutu" Width="22" Height="22" CornerRadius="11" BorderThickness="1.6" BorderBrush="{DynamicResource TextPrimary}" />
+                    <Path Name="Tik" Width="22" Height="22" Data="M6,11.5 L9.7,15 L16,7.8" Stroke="{DynamicResource OnAccent}" StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round" IsVisible="False" />
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="CheckBox:pointerover /template/ Border#Kutu">
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="CheckBox:checked /template/ Border#Kutu">
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="CheckBox:checked /template/ Path#Tik">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+
+    <Style Selector="TextBox">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource Accent}" />
+        <Setter Property="SelectionForegroundBrush" Value="{DynamicResource OnAccent}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox[AcceptsReturn=True]">
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+    </Style>
+    <Style Selector="ComboBox">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+
+    <!-- Görev satırı -->
+    <Style Selector="Border.TaskRow">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="8,0,0,0" />
+    </Style>
+    <Style Selector="Border.TaskRow:pointerover">
+        <Setter Property="Background" Value="{DynamicResource RaisedBackground}" />
+    </Style>
+    <Style Selector="Border.TaskRow.selected">
+        <Setter Property="Background" Value="{DynamicResource SelectedBackground}" />
+    </Style>
+    <Style Selector="TextBlock.TaskDetail">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="TextBlock.TaskDetail.overdue">
+        <Setter Property="Foreground" Value="{DynamicResource NoticeText}" />
+    </Style>
+    <Style Selector="TextBlock.done">
+        <Setter Property="TextDecorations" Value="Strikethrough" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="TextBox.done">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+</Styles>

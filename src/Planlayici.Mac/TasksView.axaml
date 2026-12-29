@@ -1,0 +1,76 @@
+<UserControl x:Class="Planlayici.Mac.TasksView"
+             x:CompileBindings="False"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Planlayici.Mac"
+             xmlns:vm="clr-namespace:Planlayici.App;assembly=Planlayici.ViewModels"
+             Focusable="True" IsTabStop="False">
+    <!-- DataContext: TasksViewModel -->
+    <DockPanel Margin="24,20,24,8">
+        <local:TwoSidedPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <TextBlock Classes="PageTitle" VerticalAlignment="Center" Text="{local:Tr 'Yapılacaklar'}" />
+            <StackPanel Orientation="Horizontal">
+                <Grid Width="280">
+                    <TextBox x:Name="SearchBox" Classes="FieldTextBox" Padding="10,7,36,7" Watermark="{local:Tr 'Görev ara'}" MaxLength="200" ToolTip.Tip="{local:Tr 'Başlık, not ve alt görevlerde arar (⌘F)'}" AutomationProperties.Name="{local:Tr 'Görev ara'}"
+                             Text="{Binding SearchText}" />
+                    <Path Classes="Icon" Margin="0,0,12,0" HorizontalAlignment="Right" Stroke="{DynamicResource TextSecondary}" IsHitTestVisible="False" Data="{StaticResource IconSearch}" />
+                    <Button HorizontalAlignment="Right" Margin="0,0,1,0" MinHeight="34" MinWidth="34" Classes="IconButton" Background="{DynamicResource RaisedBackground}" BorderBrush="Transparent" Content="{StaticResource IconClose}" Command="{Binding ClearSearch}" ToolTip.Tip="{local:Tr 'Aramayı temizle'}" AutomationProperties.Name="{local:Tr 'Aramayı temizle'}"
+                            IsVisible="{Binding IsSearching}" />
+                </Grid>
+                <Button Classes="AccentButton" Margin="12,0,0,0" Content="{local:Tr '+ Görev'}" Command="{Binding NewTask}" ToolTip.Tip="{local:Tr 'Yeni görev (⌘N)'}" AutomationProperties.Name="{local:Tr 'Yeni görev'}" />
+            </StackPanel>
+        </local:TwoSidedPanel>
+
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
+            <ComboBox Width="176" Classes="FieldComboBox" AutomationProperties.Name="{local:Tr 'Filtre'}"
+                      ItemsSource="{x:Static vm:TasksViewModel.FilterChoices}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding Filter}" />
+            <ComboBox Width="176" Margin="8,0,0,0" Classes="FieldComboBox" AutomationProperties.Name="{local:Tr 'Sıralama'}"
+                      ItemsSource="{x:Static vm:TasksViewModel.SortChoices}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding Sort}" />
+        </StackPanel>
+
+        <DockPanel DockPanel.Dock="Bottom" Height="40" Margin="0,4,0,0">
+            <Button DockPanel.Dock="Right" Classes="PlainButton" Foreground="{DynamicResource Accent}" Content="{local:Tr 'Geri al'}" Command="{Binding Undo}" ToolTip.Tip="{local:Tr 'Son değişikliği geri al (⌘Z)'}"
+                    IsVisible="{Binding CanUndo}" />
+            <TextBlock VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Text="{Binding Message}" ToolTip.Tip="{Binding Message}" AutomationProperties.LiveSetting="Polite" />
+        </DockPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Text="{Binding EmptyText}"
+                       IsVisible="{Binding EmptyText, Converter={x:Static local:IsSet.Instance}}" />
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="Rows" ItemsSource="{Binding Rows}" Focusable="False" AutomationProperties.Name="{local:Tr 'Görev listesi'}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{DynamicResource GridLine}" BorderThickness="0,0,0,1">
+                                <Border Classes="TaskRow" Classes.selected="{Binding IsSelected}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox Classes="RoundCheckBox" IsChecked="{Binding IsDone}" AutomationProperties.Name="{Binding DoneName}" />
+                                        <Button Grid.Column="1" Classes="RowButton" MinHeight="56" Padding="12,6,12,6" Command="{Binding Open}" AutomationProperties.Name="{Binding Description}">
+                                            <StackPanel>
+                                                <TextBlock Classes.done="{Binding IsDone}" FontSize="16" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="TaskDetail" Classes.overdue="{Binding IsOverdue}" Margin="0,2,0,0" FontSize="13" Text="{Binding Detail}" ToolTip.Tip="{Binding Detail}" TextTrimming="CharacterEllipsis"
+                                                           IsVisible="{Binding Detail, Converter={x:Static local:IsSet.Instance}}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <local:TaskEditorView x:Name="EditorPanel" Grid.Column="1" Width="340" Margin="16,0,0,0" IsVisible="{Binding IsEditing}" />
+        </Grid>
+    </DockPanel>
+</UserControl>

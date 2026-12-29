@@ -1,0 +1,27 @@
+<UserControl x:Class="Planlayici.Mac.QuickAddView"
+             x:CompileBindings="False"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Planlayici.Mac"
+             Focusable="False" KeyboardNavigation.TabNavigation="Cycle"
+             IsVisible="{Binding IsOpen}">
+    <!-- DataContext: QuickAddViewModel. Tek satırdan etkinlik ya da görev. -->
+    <Grid Background="{DynamicResource Scrim}">
+        <Border Width="560" Margin="16" VerticalAlignment="Top" Padding="24" Background="{DynamicResource SideBackground}" BorderBrush="{DynamicResource ControlBorder}" BorderThickness="1" CornerRadius="12">
+            <Border.RenderTransform>
+                <TranslateTransform Y="96" />
+            </Border.RenderTransform>
+            <StackPanel>
+                <TextBox x:Name="Entry" Classes="FieldTextBox" FontSize="18" Padding="12,10" MaxLength="300" Watermark="{local:Tr 'Ne yapacaksın, ne zaman?'}" AutomationProperties.Name="{local:Tr 'Hızlı ekle'}"
+                         Text="{Binding Text}">
+                    </TextBox>
+                <TextBlock Margin="2,16,0,0" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{Binding Preview, Mode=OneWay}" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Margin="2,4,0,20" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Text="{Binding Detail, Mode=OneWay}" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Classes="OutlineButton" Content="{local:Tr 'Vazgeç'}" Command="{Binding Close}" />
+                    <Button Classes="AccentButton" Margin="8,0,0,0" MinWidth="96" Content="{local:Tr 'Ekle'}" Command="{Binding Submit}" IsEnabled="{Binding CanSubmit, Mode=OneWay}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

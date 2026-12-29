@@ -1,0 +1,55 @@
+<UserControl x:Class="Planlayici.Mac.SettingsView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Planlayici.Mac"
+             xmlns:vm="clr-namespace:Planlayici.App;assembly=Planlayici.ViewModels"
+             x:CompileBindings="False">
+    <!-- DataContext: MacSettingsViewModel -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="560" Margin="24,20,24,24" HorizontalAlignment="Left" MinWidth="480">
+            <TextBlock Classes="PageTitle" Margin="0,0,0,16" Text="{local:Tr 'Ayarlar'}" />
+            <TextBlock Classes="GroupTitle" Margin="0,0,0,8" Text="{local:Tr 'Görünüm'}" />
+            <ItemsControl ItemsSource="{Binding Themes.Options}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <RadioButton Classes="ThemeSwatch" GroupName="Tema" Tag="{Binding Accent}" Content="{Binding Name}" IsChecked="{Binding IsSelected}" AutomationProperties.Name="{Binding Name}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <CheckBox Margin="0,8,0,0" Content="{local:Tr 'Etkinlik ve görev metinlerini gizle'}" IsChecked="{Binding HidesDetails}" />
+
+            <StackPanel DataContext="{Binding Data}">
+                <TextBlock Classes="GroupTitle" Margin="0,24,0,8" Text="{local:Tr 'Uygulama ve kayıtlar'}" />
+                <DockPanel MinHeight="48">
+                    <ComboBox DockPanel.Dock="Right" Width="168" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr 'Dil'}"
+                              ItemsSource="{x:Static vm:DataViewModel.Languages}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding Language}" />
+                    <TextBlock VerticalAlignment="Center" Text="{local:Tr 'Dil'}" />
+                </DockPanel>
+                <TextBlock Classes="FieldLabel" Text="{local:Tr 'Yedek'}" />
+                <WrapPanel>
+                    <Button Margin="0,0,8,0" Content="{local:Tr 'Yedek al'}" Command="{Binding Backup}" />
+                    <Button Content="{local:Tr 'Yedekten geri yükle'}" Command="{Binding Restore}" />
+                </WrapPanel>
+                <TextBlock Classes="Body" Margin="0,8,0,0" FontSize="14" Text="{Binding BackupText}" />
+                <TextBlock Classes="FieldLabel" Text="{local:Tr 'Takvim dosyası (.ics)'}" />
+                <WrapPanel>
+                    <Button Margin="0,0,8,0" Content="{local:Tr 'İçe aktar'}" Command="{Binding Import}" />
+                    <Button Content="{local:Tr 'Dışa aktar'}" Command="{Binding Export}" />
+                </WrapPanel>
+                <TextBlock Classes="Body" Margin="0,8,0,0" FontSize="14" Text="{local:Tr 'Google, Outlook ve Apple takvimlerinin dosyaları okunur.'}" />
+                <TextBlock Classes="FieldLabel" Text="{Binding VersionText}" />
+                <WrapPanel>
+                    <Button Margin="0,0,8,0" Content="{local:Tr 'Güncellemeleri denetle'}" Command="{Binding CheckForUpdates}" />
+                    <Button Classes="AccentButton" Margin="0,0,8,0" Content="{local:Tr 'İndirme sayfasını aç'}" Command="{Binding OpenDownloads}" IsVisible="{Binding HasUpdate}" />
+                    <Button Classes="PlainButton" Foreground="{DynamicResource Accent}" Content="{local:Tr 'Kaynak kodu'}" Command="{Binding OpenSource}" />
+                </WrapPanel>
+                <TextBlock Classes="Notice" Margin="0,8,0,0" Text="{Binding Notice}" AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

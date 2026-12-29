@@ -241,7 +241,18 @@ public sealed class EventEditorViewModel : ObservableObject
     public int? Reminder
     {
         get => _reminder;
-        set => Change(ref _reminder, value);
+        set
+        {
+            Change(ref _reminder, value);
+            Raise(nameof(ReminderChoice));
+        }
+    }
+
+    /// <summary>"Yok" seçeneğinin değeri null'dur; değerle seçemeyen listeler seçeneğin kendisini bağlar.</summary>
+    public Choice<int?>? ReminderChoice
+    {
+        get => ReminderChoices.FirstOrDefault(c => c.Value == Reminder);
+        set => Reminder = value is null ? Reminder : value.Value;
     }
 
     /// <summary>Kaydetme denendiğinde ya da veri hatasında gösterilir.</summary>

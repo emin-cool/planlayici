@@ -30,7 +30,7 @@ public sealed class GoogleConnectionTests : SyncTestBase
 
     private string SecretFolder => Path.Combine(Database.Folder, "google");
 
-    private SecretStore Secrets => new(SecretFolder, new WindowsSecretProtector());
+    private SecretStore Secrets => new(SecretFolder, TestSecrets.Protector());
 
     [Fact]
     public async Task Giris_PKCE_ve_yerel_adresle_yapilir_sonra_takvim_secilir()

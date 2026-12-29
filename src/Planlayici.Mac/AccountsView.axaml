@@ -1,0 +1,89 @@
+<UserControl x:Class="Planlayici.Mac.AccountsView"
+             x:CompileBindings="False"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:Planlayici.Mac"
+             Focusable="False">
+    <!-- DataContext: AccountsViewModel -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel MaxWidth="720" Margin="24,20,24,24" HorizontalAlignment="Left">
+            <TextBlock Classes="PageTitle" Margin="0,0,0,8" Text="{local:Tr 'Hesaplar'}" />
+            <TextBlock Classes="Body" Margin="0,0,0,16" Text="{local:Tr 'Google hesabı isteğe bağlıdır; uygulama hesapsız da çalışır. Takvim ve görevler ayrı ayrı bağlanır.'}" />
+
+            <TextBlock Classes="Body" Foreground="{DynamicResource NoticeText}" Text="{local:Tr 'Demo profilinde Google bağlantısı kapalıdır. Hesabını bağlamak için uygulamayı normal profille aç.'}"
+                       IsVisible="{Binding IsDemo}" />
+
+            <StackPanel IsVisible="{Binding NeedsClient}">
+                <TextBlock Classes="GroupTitle" Margin="0,0,0,12" Text="{local:Tr 'Bir kez yapılacak hazırlık'}" />
+                <TextBlock Classes="Step" Text="{local:Tr '1.  Google Cloud\'da yeni bir proje aç. “Google Calendar API” ve “Google Tasks API” hizmetlerini etkinleştir.'}" />
+                <TextBlock Classes="Step" Text="{local:Tr '2.  “Google Auth Platform” bölümünde uygulamaya bir ad ver, “External” seç ve kendi adresini test kullanıcısı olarak ekle.'}" />
+                <TextBlock Classes="Step" Text="{local:Tr '3.  “Clients” bölümünde “Desktop app” türünde bir istemci oluştur ve JSON dosyasını indir.'}" />
+                <TextBlock Classes="Step" Text="{local:Tr '4.  İndirdiğin dosyayı aşağıda seç. İçeriği şifrelenerek yalnız bu bilgisayarda saklanır.'}" />
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <Button Classes="AccentButton" Content="{local:Tr 'İstemci dosyasını seç'}" Command="{Binding ChooseClient}" />
+                    <Button Classes="OutlineButton" Margin="12,0,0,0" Content="{local:Tr 'Google Cloud\'u aç'}" Command="{Binding OpenConsole}" />
+                </StackPanel>
+            </StackPanel>
+
+            <DockPanel IsVisible="{Binding HasClient}">
+                <Button DockPanel.Dock="Right" Classes="PlainButton" Foreground="{DynamicResource Accent}" Content="{local:Tr 'Dosyayı değiştir'}" Command="{Binding ChooseClient}"
+                        IsVisible="{Binding CanChangeClient}" />
+                <TextBlock Classes="Body" VerticalAlignment="Center" Text="{local:Tr 'Google istemci dosyası hazır.'}" />
+            </DockPanel>
+            <TextBlock Classes="Notice" Margin="0,12,0,0" Text="{Binding Problem}" AutomationProperties.LiveSetting="Assertive" />
+
+            <ItemsControl ItemsSource="{Binding Services}" Focusable="False"
+                          IsVisible="{Binding HasClient}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="0,20,0,0">
+                            <Border Height="1" Margin="0,0,0,20" Background="{DynamicResource GridLine}" />
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                                    <Button Classes="AccentButton" Content="{Binding ConnectText}" Command="{Binding Connect}" AutomationProperties.HelpText="{Binding Name}"
+                                            IsVisible="{Binding CanConnect}" />
+                                    <Button Classes="OutlineButton" Content="{local:Tr 'Girişi iptal et'}" Command="{Binding Cancel}" AutomationProperties.HelpText="{Binding Name}"
+                                            IsVisible="{Binding IsSigningIn}" />
+                                    <Button Classes="OutlineButton" Content="{local:Tr 'Şimdi eşitle'}" Command="{Binding Sync}" AutomationProperties.HelpText="{Binding Name}"
+                                            IsVisible="{Binding CanSync}" />
+                                    <Button Classes="OutlineButton" Margin="8,0,0,0" Content="{local:Tr 'Bağlantıyı kes'}" Command="{Binding Disconnect}" AutomationProperties.HelpText="{Binding Name}"
+                                            IsVisible="{Binding CanDisconnect}" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,16,0">
+                                    <TextBlock Classes="GroupTitle" Text="{Binding Name}" />
+                                    <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding StatusText}" AutomationProperties.LiveSetting="Polite" />
+                                </StackPanel>
+                            </DockPanel>
+                            <TextBlock Classes="Notice" Margin="0,8,0,0" Text="{Binding Problem}" AutomationProperties.LiveSetting="Assertive" />
+
+                            <StackPanel Margin="0,8,0,0" IsVisible="{Binding IsChoosing}">
+                                <TextBlock Classes="FieldLabel" Text="{Binding ResourceLabel}" />
+                                <ComboBox Classes="FieldComboBox" Width="320" HorizontalAlignment="Left" ItemsSource="{Binding Resources}" DisplayMemberBinding="{Binding Name}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{Binding ResourceLabel}" />
+                                <CheckBox Classes="FieldCheckBox" Margin="0,12,0,0" Content="{local:Tr 'Bu bilgisayardaki eski kayıtları da gönder'}" IsChecked="{Binding UploadsExisting}" />
+                                <TextBlock Classes="Body" Margin="0,4,0,12" FontSize="14" Text="{local:Tr 'Seçtiğin yerdeki Google kayıtları buraya alınır. Kutu boşsa yalnız bundan sonra eklediklerin Google\'a gider. İlk denemeyi ayrı bir test takvimi ve listesiyle yap.'}" />
+                                <Button Classes="AccentButton" HorizontalAlignment="Left" Content="{local:Tr 'Bunu eşitle'}" Command="{Binding UseSelected}" />
+                            </StackPanel>
+
+                            <DockPanel Margin="0,4,0,0" IsVisible="{Binding IsConnected}">
+                                <Button DockPanel.Dock="Right" Classes="PlainButton" Foreground="{DynamicResource Accent}" Content="{local:Tr 'Başkasını seç'}" Command="{Binding ChooseAgain}" AutomationProperties.HelpText="{Binding ResourceLabel}"
+                                        IsVisible="{Binding CanSync}" />
+                                <TextBlock Classes="Body" VerticalAlignment="Center" FontSize="14" Text="{Binding DetailText}" />
+                            </DockPanel>
+
+                            <StackPanel IsVisible="{Binding HasNotes}">
+                                <TextBlock Classes="FieldLabel" Text="{local:Tr 'Eşitleme notları'}" />
+                                <ItemsControl ItemsSource="{Binding Notes}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Margin="0,0,0,4" FontSize="14" TextWrapping="Wrap" Text="{Binding Mode=OneWay}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

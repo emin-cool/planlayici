@@ -8,6 +8,7 @@
     <InternalsVisibleTo Include="Planlayici.App" />
     <InternalsVisibleTo Include="Planlayici.Mac" />
     <InternalsVisibleTo Include="Planlayici.Tests" />
+    <InternalsVisibleTo Include="Planlayici.Mac.Tests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Planlayici.Core\Planlayici.Core.csproj" />

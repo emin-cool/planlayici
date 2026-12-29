@@ -1,0 +1,107 @@
+<UserControl x:Class="Planlayici.Mac.EventEditorView"
+             x:CompileBindings="False"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Planlayici.Mac"
+             xmlns:core="clr-namespace:Planlayici.Core;assembly=Planlayici.Core">
+    <!-- DataContext: CalendarViewModel. Alanlar Editor üzerinden bağlanır. -->
+    <Border Background="{DynamicResource SideBackground}" BorderBrush="{DynamicResource GridLine}" BorderThickness="1" CornerRadius="12">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="16,12,12,8">
+                <Button DockPanel.Dock="Right" Classes="IconButton" BorderBrush="Transparent" Content="{StaticResource IconClose}" Command="{Binding CloseEditor}" ToolTip.Tip="{local:Tr 'Kapat (Esc)'}" AutomationProperties.Name="{local:Tr 'Paneli kapat'}" />
+                <TextBlock VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold" Text="{Binding Editor.Heading}" />
+            </DockPanel>
+
+            <StackPanel DockPanel.Dock="Bottom" Margin="16,8,16,16">
+                <TextBlock Classes="Notice" Margin="0,0,0,8" Text="{Binding Editor.OverlapText}" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Classes="Notice" Margin="0,0,0,8" Text="{Binding Editor.Error}" AutomationProperties.LiveSetting="Assertive" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button Classes="IconButton" Content="{StaticResource IconTrash}" Command="{Binding Delete}" ToolTip.Tip="{local:Tr 'Sil'}" AutomationProperties.Name="{local:Tr 'Etkinliği sil'}"
+                            IsVisible="{Binding Editor.Item, Converter={x:Static local:IsSet.Instance}}" />
+                    <Button Grid.Column="2" Classes="OutlineButton" Margin="0,0,8,0" Content="{local:Tr 'Vazgeç'}" Command="{Binding CloseEditor}" />
+                    <Button Grid.Column="3" Classes="AccentButton" Content="{local:Tr 'Kaydet'}" Command="{Binding Save}" />
+                </Grid>
+            </StackPanel>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel Margin="16,0,16,8">
+                    <TextBox x:Name="TitleBox" Classes="FieldTextBox" Watermark="{local:Tr 'Başlık'}" MaxLength="200" AutomationProperties.Name="{local:Tr 'Başlık'}"
+                             Text="{Binding Editor.Title}" />
+
+                    <CheckBox Classes="FieldCheckBox" Margin="0,8,0,0" Content="{local:Tr 'Tam gün'}" IsChecked="{Binding Editor.IsAllDay}" />
+
+                    <Button Classes="LinkButton" Margin="0,4,0,0" Content="{Binding Editor.TaskText}" ToolTip.Tip="{local:Tr 'Görevi aç'}" AutomationProperties.HelpText="{local:Tr 'Görevi açar'}" Command="{Binding OpenTask}"
+                            IsVisible="{Binding Editor.TaskText, Converter={x:Static local:IsSet.Instance}}" />
+
+                    <TextBlock Classes="FieldLabel" Text="{local:Tr 'Başlangıç'}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <local:DateField Classes="FieldButton" Date="{Binding Editor.StartDate}" AutomationProperties.Name="{local:Tr 'Başlangıç tarihi'}" />
+                        <local:TimeBox Grid.Column="1" Width="96" Margin="8,0,0,0" AutomationProperties.Name="{local:Tr 'Başlangıç saati'}"
+                                       Text="{Binding Editor.StartTime}"
+                                       IsVisible="{Binding Editor.HasTime}" />
+                    </Grid>
+
+                    <TextBlock Classes="FieldLabel" Text="{local:Tr 'Bitiş'}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <local:DateField Classes="FieldButton" Date="{Binding Editor.EndDate}" AutomationProperties.Name="{local:Tr 'Bitiş tarihi'}" />
+                        <local:TimeBox Grid.Column="1" Width="96" Margin="8,0,0,0" AutomationProperties.Name="{local:Tr 'Bitiş saati'}"
+                                       Text="{Binding Editor.EndTime}"
+                                       IsVisible="{Binding Editor.HasTime}" />
+                    </Grid>
+
+                    <StackPanel IsVisible="{Binding Editor.CanRepeat}">
+                        <TextBlock Classes="FieldLabel" Text="{local:Tr 'Tekrar'}" />
+                        <ComboBox Classes="FieldComboBox" AutomationProperties.Name="{local:Tr 'Tekrar'}"
+                                  ItemsSource="{Binding Editor.RepeatChoices}"
+                                  SelectedValueBinding="{Binding Value}" SelectedValue="{Binding Editor.Repeat}" />
+                        <Grid Margin="0,8,0,0" IsVisible="{Binding Editor.IsRepeating}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <CheckBox Classes="FieldCheckBox" Content="{local:Tr 'Son gün'}" IsChecked="{Binding Editor.HasRepeatEnd}" />
+                            <local:DateField Grid.Column="1" Classes="FieldButton" Margin="12,0,0,0" Date="{Binding Editor.RepeatEnd}" AutomationProperties.Name="{local:Tr 'Tekrarın son günü'}"
+                                             IsVisible="{Binding Editor.HasRepeatEnd}" />
+                        </Grid>
+                    </StackPanel>
+                    <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource TextSecondary}" Text="{local:Tr 'Tekrarlayan serinin ayrı değiştirilmiş örneği.'}"
+                               IsVisible="{Binding Editor.IsException}" />
+
+                    <TextBlock Classes="FieldLabel" Text="{local:Tr 'Hatırlatıcı'}" />
+                    <ComboBox Classes="FieldComboBox" AutomationProperties.Name="{local:Tr 'Hatırlatıcı'}"
+                              ItemsSource="{Binding Editor.ReminderChoices}" SelectedItem="{Binding Editor.ReminderChoice}" />
+
+                    <TextBlock Classes="FieldLabel" Text="{local:Tr 'Renk'}" />
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Classes="ColorSwatch" Tag="{DynamicResource SageStrip}" ToolTip.Tip="{local:Tr 'Yeşil'}" AutomationProperties.Name="{local:Tr 'Yeşil'}"
+                                     IsChecked="{Binding Editor.Color, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static core:EventColor.Sage}}" />
+                        <RadioButton Classes="ColorSwatch" Tag="{DynamicResource IceStrip}" ToolTip.Tip="{local:Tr 'Mavi'}" AutomationProperties.Name="{local:Tr 'Mavi'}"
+                                     IsChecked="{Binding Editor.Color, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static core:EventColor.Ice}}" />
+                        <RadioButton Classes="ColorSwatch" Tag="{DynamicResource SandStrip}" ToolTip.Tip="{local:Tr 'Kum'}" AutomationProperties.Name="{local:Tr 'Kum'}"
+                                     IsChecked="{Binding Editor.Color, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static core:EventColor.Sand}}" />
+                    </StackPanel>
+
+                    <TextBox Classes="FieldTextBox" Margin="0,16,0,0" Watermark="{local:Tr 'Yer'}" MaxLength="200" AutomationProperties.Name="{local:Tr 'Yer'}"
+                             Text="{Binding Editor.Location}" />
+                    <TextBox Classes="FieldTextBox" Margin="0,8,0,0" Watermark="{local:Tr 'Not ekle'}" MaxLength="4000" AutomationProperties.Name="{local:Tr 'Not'}"
+                             MinHeight="88" MaxHeight="200" AcceptsReturn="True" TextWrapping="Wrap"
+                             Text="{Binding Editor.Note}" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</UserControl>

@@ -1,0 +1,125 @@
+<UserControl x:Class="Planlayici.Mac.TaskEditorView"
+             x:CompileBindings="False"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Planlayici.Mac"
+             xmlns:vm="clr-namespace:Planlayici.App;assembly=Planlayici.ViewModels">
+    <!-- DataContext: TasksViewModel. Alanlar Editor üzerinden bağlanır. -->
+    <Border Background="{DynamicResource SideBackground}" BorderBrush="{DynamicResource GridLine}" BorderThickness="1" CornerRadius="12">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="16,12,12,4">
+                <Button DockPanel.Dock="Right" Classes="IconButton" BorderBrush="Transparent" Content="{StaticResource IconClose}" Command="{Binding CloseEditor}" ToolTip.Tip="{local:Tr 'Kapat (Esc)'}" AutomationProperties.Name="{local:Tr 'Paneli kapat'}" />
+                <TextBlock VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold" Text="{Binding Editor.Heading}" />
+            </DockPanel>
+
+            <StackPanel DockPanel.Dock="Bottom" Margin="16,8,16,16">
+                <Button Classes="OutlineButton" Margin="0,0,0,12" Content="{local:Tr 'Takvimde zaman ayır'}" Command="{Binding PlanTime}"
+                        IsVisible="{Binding Editor.IsNotPlanning}" />
+                <TextBlock Classes="Notice" Margin="0,0,0,8" Text="{Binding Editor.TimeBlock.OverlapText}" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Classes="Notice" Margin="0,0,0,8" Text="{Binding Editor.TimeBlock.Error}" AutomationProperties.LiveSetting="Assertive" />
+                <TextBlock Classes="Notice" Margin="0,0,0,8" Text="{Binding Editor.Error}" AutomationProperties.LiveSetting="Assertive" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid IsVisible="{Binding Editor.IsNotPlanning}">
+                        <Button Classes="IconButton" Content="{StaticResource IconTrash}" Command="{Binding Delete}" ToolTip.Tip="{local:Tr 'Sil'}" AutomationProperties.Name="{local:Tr 'Görevi sil'}"
+                                IsVisible="{Binding Editor.Item, Converter={x:Static local:IsSet.Instance}}" />
+                    </Grid>
+                    <Button Grid.Column="2" Classes="OutlineButton" Margin="0,0,8,0" Content="{local:Tr 'Vazgeç'}" Command="{Binding Cancel}" />
+                    <Button Grid.Column="3" Classes="AccentButton" Content="{Binding Editor.SaveText}" Command="{Binding Save}" />
+                </Grid>
+            </StackPanel>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel Margin="16,4,16,8">
+                    <TextBox x:Name="TitleBox" Classes="FieldTextBox" Watermark="{local:Tr 'Başlık'}" MaxLength="200" AutomationProperties.Name="{local:Tr 'Başlık'}"
+                             Text="{Binding Editor.Title}" />
+
+                    <!-- Zaman ayırırken yalnız başlık ve zaman alanları kalır; küçük pencerede de sığar. -->
+                    <StackPanel IsVisible="{Binding Editor.IsNotPlanning}">
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="144" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition MinHeight="36" />
+                                <RowDefinition MinHeight="44" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox Classes="FieldCheckBox" Content="{local:Tr 'Yapılacağı gün'}" ToolTip.Tip="{local:Tr 'Üzerinde çalışacağın gün. Google Tasks\'ta görevin tarihi olarak görünür.'}" IsChecked="{Binding Editor.HasPlannedDate}" />
+                            <local:DateField Grid.Column="1" Classes="FieldButton" Date="{Binding Editor.PlannedDate}" AutomationProperties.Name="{local:Tr 'Yapılacağı gün'}"
+                                             IsVisible="{Binding Editor.HasPlannedDate}" />
+                            <CheckBox Grid.Row="1" Margin="0,8,0,0" Classes="FieldCheckBox" Content="{local:Tr 'Son tarih'}" IsChecked="{Binding Editor.HasDueDate}" />
+                            <local:DateField Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" Classes="FieldButton" Date="{Binding Editor.DueDate}" AutomationProperties.Name="{local:Tr 'Son tarih'}"
+                                             IsVisible="{Binding Editor.HasDueDate}" />
+                            <TextBlock Grid.Row="2" Margin="0,8,0,0" VerticalAlignment="Center" Text="{local:Tr 'Öncelik'}" />
+                            <ComboBox Grid.Row="2" Grid.Column="1" Margin="0,8,0,0" Classes="FieldComboBox" AutomationProperties.Name="{local:Tr 'Öncelik'}"
+                                      ItemsSource="{x:Static vm:TaskEditorViewModel.PriorityChoices}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding Editor.Priority}" />
+                        </Grid>
+
+                        <TextBlock Classes="FieldLabel" Text="{local:Tr 'Alt görevler'}" />
+                        <ItemsControl ItemsSource="{Binding Editor.Subtasks}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox Classes="RoundCheckBox" Margin="-5,0,3,0" IsChecked="{Binding IsDone}" AutomationProperties.Name="{Binding Title}" />
+                                        <TextBox Classes.done="{Binding IsDone}" Grid.Column="1" Classes="FieldTextBox" MaxLength="200" AutomationProperties.Name="{local:Tr 'Alt görev'}"
+                                                 Text="{Binding Title}" />
+                                        <Button Grid.Column="2" Classes="IconButton" BorderBrush="Transparent" Content="{StaticResource IconClose}" Command="{Binding Remove}" ToolTip.Tip="{local:Tr 'Alt görevi sil'}" AutomationProperties.Name="{Binding RemoveName}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="NewSubtaskBox" Classes="FieldTextBox" Watermark="{local:Tr 'Alt görev ekle'}" MaxLength="200" AutomationProperties.Name="{local:Tr 'Alt görev ekle'}"
+                                     Text="{Binding Editor.NewSubtask}" />
+                            <Button Grid.Column="1" Classes="IconButton" BorderBrush="Transparent" Content="{StaticResource IconPlus}" Command="{Binding Editor.AddSubtask}" ToolTip.Tip="{local:Tr 'Ekle (Enter)'}" AutomationProperties.Name="{local:Tr 'Alt görevi ekle'}" />
+                        </Grid>
+
+                        <TextBox Classes="FieldTextBox" Margin="0,16,0,0" Watermark="{local:Tr 'Not ekle'}" MaxLength="4000" AutomationProperties.Name="{local:Tr 'Not'}"
+                                 MinHeight="88" MaxHeight="200" AcceptsReturn="True" TextWrapping="Wrap"
+                                 Text="{Binding Editor.Note}" />
+                    </StackPanel>
+
+                    <TextBlock Classes="FieldLabel" Margin="0,16,0,4" Text="{local:Tr 'Takvimde ayrılan zaman'}"
+                               IsVisible="{Binding Editor.HasTimeSection}" />
+                    <ItemsControl ItemsSource="{Binding Editor.LinkedEvents}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Classes="LinkButton" Margin="-6,0,0,4" Content="{Binding Text}" Command="{Binding Open}" ToolTip.Tip="{local:Tr 'Takvimde aç'}" AutomationProperties.HelpText="{local:Tr 'Takvimde açar'}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel x:Name="PlanFields" IsVisible="{Binding Editor.IsPlanning}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <local:DateField x:Name="PlanDate" Classes="FieldButton" Date="{Binding Editor.TimeBlock.Date}" AutomationProperties.Name="{local:Tr 'Ayrılacak tarih'}" />
+                            <local:TimeBox Grid.Column="1" Width="96" Margin="8,0,0,0" AutomationProperties.Name="{local:Tr 'Ayrılacak saat'}"
+                                           Text="{Binding Editor.TimeBlock.StartTime}" />
+                        </Grid>
+                        <ComboBox Margin="0,8,0,0" Classes="FieldComboBox" AutomationProperties.Name="{local:Tr 'Süre'}"
+                                  ItemsSource="{x:Static vm:TimeBlockViewModel.LengthChoices}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding Editor.TimeBlock.Length}" />
+                        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource TextSecondary}" Text="{Binding Editor.TimeBlock.Summary}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</UserControl>

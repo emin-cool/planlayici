@@ -459,5 +459,10 @@ internal static class EnglishTexts
         ["Şimdi yeniden aç"] = "Restart now",
         ["Şu anki kayıtların yerine yedektekiler gelir. Şu anki dosya silinmez, yedek klasöründe kalır. Uygulama yeniden açılır."] = "The backup replaces your current data. The current file is not deleted; it stays in the backup folder. The app restarts.",
         ["%{0}"] = "{0}%",
+        ["Tek satırdan etkinlik ya da görev ekle (⌘K)"] = "Add an event or task from one line (⌘K)",
+        ["Yeni etkinlik (⌘N)"] = "New event (⌘N)",
+        ["Yeni görev (⌘N)"] = "New task (⌘N)",
+        ["Başlık, not ve alt görevlerde arar (⌘F)"] = "Searches titles, notes and subtasks (⌘F)",
+        ["Son değişikliği geri al (⌘Z)"] = "Undo the last change (⌘Z)",
     };
 }

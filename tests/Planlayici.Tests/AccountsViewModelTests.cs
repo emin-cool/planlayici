@@ -45,7 +45,7 @@ public sealed class AccountsViewModelTests : SyncTestBase
     [Fact]
     public async Task Panel_yalniz_gercek_baglantiyi_yazar_ve_kesmeden_once_sorulur()
     {
-        new SecretStore(Folder, new WindowsSecretProtector()).SaveClient(new OAuthClient("a", "b"));
+        new SecretStore(Folder, TestSecrets.Protector()).SaveClient(new OAuthClient("a", "b"));
         Google.GrantedScopes = "https://www.googleapis.com/auth/tasks";
         var accounts = Create();
         var tasks = accounts.Services[1];
@@ -87,7 +87,7 @@ public sealed class AccountsViewModelTests : SyncTestBase
 
     private AccountsViewModel Create()
     {
-        var secrets = new SecretStore(Folder, new WindowsSecretProtector());
+        var secrets = new SecretStore(Folder, TestSecrets.Protector());
         GoogleConnection Connect(string service) => new(service, Data, secrets, new HttpClient(Google), url => _ = Task.Run(async () =>
         {
             var query = HttpUtility.ParseQueryString(url.Query);

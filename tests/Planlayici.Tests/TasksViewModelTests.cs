@@ -326,7 +326,7 @@ public sealed class TasksViewModelTests : IDisposable
             new TasksViewModel(new TaskStore(data), events, _clock, prompts),
             prompts,
             new AccountsViewModel(prompts),
-            TestSettings.Create(new SettingsStore(Path.Combine(_database.Folder, "ayarlar.json"))),
+            prompts, // Ayar sayfası bu testlerde kullanılmaz.
             isDemo: false));
     }
 
