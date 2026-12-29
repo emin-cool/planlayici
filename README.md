@@ -42,6 +42,18 @@ There is no account, no server and no tracking. The app goes online only when yo
 - connect Google: it talks to Google directly from your computer. Permissions are encrypted with Windows DPAPI or a key in the macOS Keychain.
 - press **Check for updates**: it reads the latest version number from GitHub.
 
+Read the full [privacy policy](https://emin-cool.github.io/planlayici/privacy/).
+
+## Code signing policy
+
+Releases are not signed yet. We plan to use free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+- **Committers and reviewers:** [emin-cool](https://github.com/emin-cool)
+- **Approvers:** [emin-cool](https://github.com/emin-cool)
+- **Builds:** GitHub Actions builds every release from a version tag, using [release.yml](.github/workflows/release.yml). Pull requests from other people are reviewed before they are merged, and each release needs an approver before it is signed.
+- **Privacy:** this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. See the [privacy policy](https://emin-cool.github.io/planlayici/privacy/) for the Google and GitHub connections you can choose to use.
+- **Uninstall:** Windows Settings → Apps → Installed apps → Planlayıcı. On a Mac, move the app to the Bin. Your records stay until you delete them.
+
 ## Build from source
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).

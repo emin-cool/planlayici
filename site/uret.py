@@ -57,11 +57,12 @@ EN = dict(
          ("How well is it tested?", "More than 300 automated tests run on Windows and the shared parts run again on a Mac. Google sync has been tested against a simulated service, not yet with a real account, so try it on a spare calendar first."),
          ("Is there a phone app?", "Not today. With Google sync on, your events and tasks also appear in Google’s own phone apps.")],
     foot="Planlayıcı means “planner” in Turkish.", issues="Report a problem", licence="MIT licence",
+    sign="Code signing policy", sign_path="#code-signing-policy",
     policy="Privacy", policy_dir="privacy", policy_title="Planlayıcı: privacy", policy_desc="What Planlayıcı stores, where it stores it, and when it goes online.", back="Back to Planlayıcı",
     policy_lead="Planlayıcı has no account, no server and no tracking. Last updated 29 December 2026.",
     policy_body=[
         ("What is stored, and where", "Your events, tasks and settings are kept on your own computer, together with the last 14 daily backups. The developer never receives them and can’t see them."),
-        ("If you connect Google", "Connecting is optional. The app then reads and changes the events in the Google calendar you choose and the tasks in the Google Tasks list you choose. It also reads the names of your calendars and lists so you can pick one. This data travels directly between your computer and Google and is used only to keep the two in step. It is not sold, shared with anyone else or used for ads."),
+        ("If you connect Google", "Connecting is optional. The app then reads and changes the events in the Google calendar you choose and the tasks in the Google Tasks list you choose. It also reads the names of your calendars and lists so you can pick one. This data travels directly between your computer and Google and is used only to keep the two in step. It is not sold, shared with anyone else or used for ads. Google handles its side under <a href='https://policies.google.com/privacy'>its own privacy policy</a>."),
         ("Your Google permission", "You sign in on Google’s own page, so the app never sees your password. The permission Google gives is encrypted and stored on your computer, with Windows data protection or a key in the macOS Keychain."),
         ("Stopping and deleting", 'Disconnect in Accounts to delete the permission from your computer. You can also remove it at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Events and tasks already synced stay in both places until you delete them.'),
         ("Checking for updates", "When you choose Check for updates, the app asks GitHub for the latest version number. Nothing about you or your records is included, but GitHub sees your IP address, as any website does."),
@@ -117,11 +118,12 @@ TR = dict(
          ("Ne kadar denendi?", "Windows’ta 300’den fazla otomatik test çalışır, ortak kısımlar Mac’te yeniden denenir. Google eşitlemesi gerçek hesapla değil, taklit bir servisle denendi; önce boş bir takvimle dene."),
          ("Telefon uygulaması var mı?", "Şimdilik yok. Google eşitlemesi açıksa etkinliklerin ve görevlerin Google’ın kendi telefon uygulamalarında da görünür.")],
     foot="Türkiye’den açık kaynaklı bir takvim.", issues="Sorun bildir", licence="MIT lisansı",
+    sign="Kod imzalama politikası", sign_path="/blob/main/README.tr.md#kod-imzalama-politikası-code-signing-policy",
     policy="Gizlilik", policy_dir="gizlilik", policy_title="Planlayıcı: gizlilik", policy_desc="Planlayıcı neyi, nerede saklar ve ne zaman internete bağlanır.", back="Planlayıcı’ya dön",
     policy_lead="Planlayıcı’da hesap, sunucu ve izleme yoktur. Son güncelleme: 29 Aralık 2026.",
     policy_body=[
         ("Ne, nerede saklanır", "Etkinliklerin, görevlerin ve ayarların son 14 günlük yedekle birlikte kendi bilgisayarında durur. Geliştiriciye gönderilmez, geliştirici bunları göremez."),
-        ("Google’ı bağlarsan", "Bağlamak isteğe bağlıdır. Bağlarsan uygulama, seçtiğin Google takvimindeki etkinlikleri ve seçtiğin Google Tasks listesindeki görevleri okur ve değiştirir. Seçim yapabilmen için takvimlerinin ve listelerinin adlarını da okur. Bu veriler bilgisayarınla Google arasında doğrudan gider ve yalnız ikisini eşit tutmak için kullanılır. Satılmaz, başkasıyla paylaşılmaz, reklam için kullanılmaz."),
+        ("Google’ı bağlarsan", "Bağlamak isteğe bağlıdır. Bağlarsan uygulama, seçtiğin Google takvimindeki etkinlikleri ve seçtiğin Google Tasks listesindeki görevleri okur ve değiştirir. Seçim yapabilmen için takvimlerinin ve listelerinin adlarını da okur. Bu veriler bilgisayarınla Google arasında doğrudan gider ve yalnız ikisini eşit tutmak için kullanılır. Satılmaz, başkasıyla paylaşılmaz, reklam için kullanılmaz. Google kendi tarafında <a href='https://policies.google.com/privacy'>kendi gizlilik politikasını</a> uygular."),
         ("Google izni", "Girişi Google’ın kendi sayfasında yaparsın, uygulama şifreni görmez. Google’ın verdiği izin bilgisayarında şifreli saklanır; Windows’un veri koruması ya da macOS Anahtar Zinciri’ndeki bir anahtar kullanılır."),
         ("Durdurmak ve silmek", 'Hesaplar sayfasında bağlantıyı kesersen izin bilgisayarından silinir. İzni <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a> adresinden de kaldırabilirsin. Eşitlenmiş etkinlikler ve görevler, sen silene kadar iki yerde de kalır.'),
         ("Güncelleme denetimi", "Güncellemeleri denetle dediğinde uygulama GitHub’a son sürüm numarasını sorar. Sana ya da kayıtlarına ait bir bilgi göndermez; GitHub yalnız her site gibi IP adresini görür."),
@@ -237,6 +239,7 @@ def page(t):
   <p>{t['foot']}</p>
   <a href="{REPO}">{t['source']}</a>
   <a href="{t['policy_dir']}/">{t['policy']}</a>
+  <a href="{REPO}{t['sign_path']}">{t['sign']}</a>
   <a href="{REPO}/issues">{t['issues']}</a>
   <a href="{REPO}/blob/main/LICENSE">{t['licence']}</a>
 </div></footer>

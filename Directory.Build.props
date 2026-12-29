@@ -7,5 +7,9 @@
     <NeutralLanguage>tr-TR</NeutralLanguage>
     <InvariantGlobalization>false</InvariantGlobalization>
     <Version>1.1.0</Version>
+    <Product>Planlayıcı</Product>
+    <Company>Planlayıcı</Company>
+    <Copyright>© 2026 emin-cool, MIT</Copyright>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 </Project>

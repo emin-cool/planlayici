@@ -42,6 +42,17 @@ Hesap, sunucu ve izleme yok. Uygulama yalnız sen istediğinde internete çıkar
 - Google'ı bağlarsan bilgisayarından doğrudan Google ile konuşur. İzinler Windows DPAPI ya da macOS Anahtar Zinciri'ndeki bir anahtarla şifrelenir.
 - **Güncellemeleri denetle** dersen GitHub'dan son sürüm numarasını okur.
 
+Ayrıntılar [gizlilik sayfasında](https://emin-cool.github.io/planlayici/tr/gizlilik/).
+
+## Kod imzalama politikası (Code signing policy)
+
+Sürümler henüz imzalı değil. [SignPath.io](https://about.signpath.io/)'nun ücretsiz kod imzalama hizmetini ve [SignPath Foundation](https://signpath.org/) sertifikasını kullanmayı planlıyoruz.
+
+- **Geliştiren, inceleyen ve onaylayan:** [emin-cool](https://github.com/emin-cool)
+- **Derleme:** Her sürümü GitHub Actions, sürüm etiketinden [release.yml](.github/workflows/release.yml) ile üretir. Başkalarından gelen değişiklikler incelenmeden birleştirilmez, her sürüm imzadan önce elle onaylanır.
+- **Gizlilik:** Uygulama, kullanan ya da kuran kişi istemedikçe başka sistemlere bilgi göndermez.
+- **Kaldırma:** Windows Ayarlar → Uygulamalar → Yüklü uygulamalar → Planlayıcı. Mac'te uygulamayı Çöp Sepeti'ne taşı. Kayıtların sen silene kadar kalır.
+
 ## Kaynaktan derle
 
 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) gerekir.
