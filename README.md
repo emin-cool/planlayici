@@ -2,7 +2,7 @@
 
 Your week and your to-do list, side by side, on your own computer. Free and open source, for Windows and Mac, in Turkish and English.
 
-[Türkçe](README.tr.md)
+[Website](https://emin-cool.github.io/planlayici/) · [Türkçe](README.tr.md)
 
 ![The calendar and task list sitting on the Windows desktop](docs/goruntuler/desktop-en.png)
 

@@ -124,6 +124,22 @@ public sealed class MacWindowTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Ilk_acilista_karsilama_bir_kez_gorunur()
+    {
+        Open("acik", isDemo: false);
+        var preferences = new Preferences(new SettingsStore(Path.Combine(_file.Folder, "ayar.json")));
+        _main.Welcome(preferences, null);
+        Assert.True(_main.Prompts.IsOpen);
+        Shoot("karsilama");
+        _window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        Settle();
+        Assert.False(_main.Prompts.IsOpen);
+
+        _main.Welcome(preferences, null);
+        Assert.False(_main.Prompts.IsOpen);
+    }
+
+    [AvaloniaFact]
     public void Tarih_alani_acilir_ve_gun_secilir()
     {
         Open();
@@ -161,7 +177,7 @@ public sealed class MacWindowTests : IDisposable
         }
     }
 
-    private void Open(string theme = "orman")
+    private void Open(string theme = "orman", bool isDemo = true)
     {
         var data = _file.Open(_clock);
         var profile = PlannerProfile.FromArguments(["--demo"], DateOnly.FromDateTime(_clock.Now.DateTime));
@@ -179,7 +195,7 @@ public sealed class MacWindowTests : IDisposable
             new MacSettingsViewModel(preferences, new ThemePicker(settings), new DataViewModel(
                 data, events, new Backups(_file.Path), preferences, prompts, new FilePicker(() => _window), _clock,
                 new UpdateCheck(new HttpClient(), new Version(1, 1, 0)), _ => { }, _ => { })),
-            isDemo: true,
+            isDemo,
             _clock);
         _window = new MainWindow(_main);
         _window.Show();

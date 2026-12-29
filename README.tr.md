@@ -2,7 +2,7 @@
 
 Haftan ve yapılacakların yan yana, kendi bilgisayarında. Windows ve Mac için ücretsiz ve açık kaynaklı; Türkçe ve İngilizce.
 
-[English](README.md)
+[Web sitesi](https://emin-cool.github.io/planlayici/tr/) · [English](README.md)
 
 ![Takvim ve görev listesi Windows masaüstünde](docs/goruntuler/masaustu-tr.png)
 
