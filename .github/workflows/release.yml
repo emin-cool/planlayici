@@ -1,0 +1,89 @@
+# v1.2.3 etiketi gönderilince paketleri üretir, dener ve sürüm sayfasına koyar.
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Etiket sürümle aynı mı
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: test "$GITHUB_REF_NAME" = "v$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)"
+      - name: Derle, dene, paketle
+        shell: powershell
+        run: .\tools\paketle.ps1 -KendiKendineYeten
+      - name: Kurulum programı
+        shell: powershell
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y; if ($LASTEXITCODE) { exit 1 } }
+          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          & $iscc "/DSurum=$version" kurulum\Planlayici.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Copy-Item dagitim\Planlayici-win-x64.zip dagitim\Planlayici-Windows.zip
+      - name: Kur, aç, kaldır
+        shell: powershell
+        run: .\tools\kurucu-dogrula.ps1 -Kurucu dagitim\Planlayici-Windows.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dagitim/Planlayici-Windows.exe
+            dagitim/Planlayici-Windows.zip
+          if-no-files-found: error
+  mac:
+    strategy:
+      matrix:
+        include:
+          - { arch: arm64, os: macos-latest }
+          - { arch: x64, os: macos-15-intel }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests/Planlayici.Mac.Tests -c Release --nologo -v q
+      - run: bash tools/paketle-mac.sh ${{ matrix.arch }}
+      - name: DMG'den aç
+        run: bash tools/mac-dogrula.sh dagitim/*.dmg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-${{ matrix.arch }}
+          path: dagitim/*.dmg
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-ekran-${{ matrix.arch }}
+          path: dagitim/*.png
+          if-no-files-found: ignore
+  publish:
+    if: github.ref_type == 'tag'
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: paket
+          pattern: '{windows,mac-arm64,mac-x64}'
+          merge-multiple: true
+      - run: |
+          cd paket
+          sha256sum * | tee SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" * --verify-tag --title "Planlayıcı ${GITHUB_REF_NAME#v}" --notes-file ../docs/surum-notlari.md
+        env:
+          GH_TOKEN: ${{ github.token }}

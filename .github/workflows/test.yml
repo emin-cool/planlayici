@@ -1,0 +1,35 @@
+name: Test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test Planlayici.slnx -c Release --nologo -v q
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests/Planlayici.Mac.Tests -c Release --nologo -v q
+        env:
+          PLANLAYICI_GORUNTU: ${{ github.workspace }}/goruntu
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-goruntu
+          path: goruntu
+          if-no-files-found: ignore
