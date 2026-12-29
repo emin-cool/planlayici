@@ -1,0 +1,112 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Planlayici.Core;
+
+public enum PanelBackground
+{
+    /// <summary>Panel kendi görselini çizer; sistemin duvar kâğıdı değişmez.</summary>
+    CustomImage,
+
+    /// <summary>Panel yarı saydamdır, arkasında o anki Windows arka planı görünür.</summary>
+    Windows,
+}
+
+/// <summary>Panel boşsa varsayılan yerleşim, ImagePath boşsa uygulamayla gelen görsel kullanılır.</summary>
+public sealed record AppearanceSettings(string? Theme = null, PanelBounds? Panel = null)
+{
+    public const string DefaultHotkey = "Ctrl+Alt+C";
+
+    public bool ShowPanel { get; init; } = true;
+
+    public bool TicksWhenLocked { get; init; } = true;
+
+    public string Hotkey { get; init; } = DefaultHotkey;
+
+    public PanelBackground Background { get; init; } = PanelBackground.CustomImage;
+
+    public string? ImagePath { get; init; }
+
+    /// <summary>0–100. En yüksek değer bile metni okunur bırakır; gerçek saydamlık temaya göre hesaplanır.</summary>
+    public double Transparency { get; init; } = 70;
+
+    /// <summary>0–100; yalnız özel görselde.</summary>
+    public double Blur { get; init; } = 24;
+
+    /// <summary>Etkinlik ve görev metinlerini gizler.</summary>
+    public bool HidesDetails { get; init; }
+
+    /// <summary>Panelin ekranı; boşsa ya da o ekran takılı değilse ana ekran.</summary>
+    public string? Monitor { get; init; }
+
+    /// <summary>"Uygulama tepside çalışmaya devam ediyor" bilgisi bir kez verilir.</summary>
+    public bool TrayHintShown { get; init; }
+}
+
+/// <summary>
+/// Görünüm tercihleri. Takvim verisi içermez; bu yüzden demo ve normal açılış aynı dosyayı kullanır.
+/// </summary>
+public sealed class SettingsStore(string path)
+{
+    /// <summary>Testlerin kullanıcının tercihlerine dokunmaması için başka bir dosya gösterir.</summary>
+    public const string PathArgument = "--ayar-dosyasi";
+
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    public static SettingsStore FromArguments(IReadOnlyList<string> arguments)
+    {
+        for (var i = 0; i < arguments.Count - 1; i++)
+        {
+            if (string.Equals(arguments[i], PathArgument, StringComparison.OrdinalIgnoreCase))
+            {
+                return new SettingsStore(arguments[i + 1]);
+            }
+        }
+
+        return new SettingsStore(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Planlayici", "gorunum.json"));
+    }
+
+    /// <summary>Dosya yoksa ya da bozuksa varsayılanlarla açılır; uygulama bu yüzden durmaz.</summary>
+    public AppearanceSettings Load()
+    {
+        try
+        {
+            var settings = JsonSerializer.Deserialize<AppearanceSettings>(File.ReadAllText(path), Options);
+            return settings is null ? new AppearanceSettings() : settings with
+            {
+                Hotkey = settings.Hotkey ?? AppearanceSettings.DefaultHotkey,
+                Transparency = Math.Clamp(settings.Transparency, 0, 100),
+                Blur = Math.Clamp(settings.Blur, 0, 100),
+            };
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return new AppearanceSettings();
+        }
+    }
+
+    /// <summary>
+    /// Yalnız verilen alanı değiştirir; diğer uygulamanın yazdığı tercih korunur.
+    /// Kaydedilemezse false döner.
+    /// </summary>
+    public bool Update(Func<AppearanceSettings, AppearanceSettings> change)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+            var temporary = path + ".yeni";
+            File.WriteAllText(temporary, JsonSerializer.Serialize(change(Load()), Options));
+            File.Move(temporary, path, overwrite: true);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+}

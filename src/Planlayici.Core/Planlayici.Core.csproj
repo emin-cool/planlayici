@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Motor Windows'un kendi winsqlite3.dll dosyasıdır; ayrı SQLite ikilisi taşınmaz. -->
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.16" />
+    <PackageReference Include="SQLitePCLRaw.bundle_winsqlite3" Version="2.1.11" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Planlayici.Tests" />
+  </ItemGroup>
+</Project>

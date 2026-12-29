@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Planlayici.Core/Planlayici.Core.csproj" />
+    <Project Path="src/Planlayici.App/Planlayici.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Planlayici.Tests/Planlayici.Tests.csproj" />
+  </Folder>
+</Solution>

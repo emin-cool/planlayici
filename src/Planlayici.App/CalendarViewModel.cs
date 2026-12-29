@@ -1,0 +1,509 @@
+using System.Windows.Input;
+using Planlayici.Core;
+
+namespace Planlayici.App;
+
+public enum CalendarMode
+{
+    Day,
+    Week,
+    Month,
+}
+
+/// <summary>Takvim sayfası: gezinti, ayrıntı paneli, kaydetme, sorular ve geri alma.</summary>
+public sealed class CalendarViewModel : ObservableObject
+{
+    private readonly CalendarStore _store;
+    private readonly TimeProvider _clock;
+    private readonly PromptHost _prompts;
+    private CalendarMode _mode = CalendarMode.Week;
+    private DateOnly _today;
+    private DateOnly _date;
+    private IReadOnlyList<CalendarEvent> _events = [];
+    private EventEditorViewModel? _editor;
+    private IReadOnlyList<CalendarEvent> _items = [];
+    private bool _hidesDetails;
+    private string? _message;
+
+    public CalendarViewModel(CalendarStore store, TimeProvider clock, PromptHost prompts)
+    {
+        _store = store;
+        _clock = clock;
+        _prompts = prompts;
+        _today = _date = ReadToday();
+
+        Previous = new RelayCommand(() => Step(-1));
+        Next = new RelayCommand(() => Step(1));
+        GoToToday = new RelayCommand(() =>
+        {
+            RefreshToday();
+            Date = Today;
+        });
+        NewEvent = new RelayCommand(AddAtDefaultTime);
+        Save = new RelayCommand(() => SaveEditor(null));
+        Delete = new RelayCommand(DeleteEdited);
+        CloseEditor = new RelayCommand(() => LeaveEditor(null));
+        Undo = new RelayCommand(() => LeaveEditor(UndoLast));
+        OpenTask = new RelayCommand(() =>
+        {
+            if (Editor?.Task is { } task)
+            {
+                LeaveEditor(() => TaskRequested?.Invoke(task.Id));
+            }
+        });
+        _store.Changed += ShowChanges;
+        ShowEvents();
+    }
+
+    /// <summary>Etkinliğin bağlı olduğu görev görev sayfasında açılsın.</summary>
+    public event Action<Guid>? TaskRequested;
+
+    public ICommand Previous { get; }
+    public ICommand Next { get; }
+    public ICommand GoToToday { get; }
+    public ICommand NewEvent { get; }
+    public ICommand Save { get; }
+    public ICommand Delete { get; }
+    public ICommand CloseEditor { get; }
+    public ICommand Undo { get; }
+    public ICommand OpenTask { get; }
+
+    public CalendarMode Mode
+    {
+        get => _mode;
+        set
+        {
+            if (Set(ref _mode, value))
+            {
+                RaiseRange();
+            }
+        }
+    }
+
+    public bool ShowsHours => Mode != CalendarMode.Month;
+
+    public bool ShowsMonth => Mode == CalendarMode.Month;
+
+    public DateOnly Today
+    {
+        get => _today;
+        private set => Set(ref _today, value);
+    }
+
+    /// <summary>Bakılan gün; hafta ve ay bu günü içerir.</summary>
+    public DateOnly Date
+    {
+        get => _date;
+        private set
+        {
+            if (Set(ref _date, value))
+            {
+                RaiseRange();
+            }
+        }
+    }
+
+    public IReadOnlyList<DateOnly> Days => Mode switch
+    {
+        CalendarMode.Day => [Date],
+        CalendarMode.Week => WeekRange.Containing(Date).Days,
+        _ => MonthGrid.Days(Date),
+    };
+
+    public string RangeTitle => Mode switch
+    {
+        CalendarMode.Day => Date.ToString("d MMMM dddd", WeekRange.Turkish),
+        CalendarMode.Week => WeekRange.Containing(Date).ShortTitle,
+        _ => Date.ToString("MMMM", WeekRange.Turkish),
+    };
+
+    public string YearTitle => Mode == CalendarMode.Week
+        ? WeekRange.Containing(Date).YearTitle
+        : Date.Year.ToString(WeekRange.Turkish);
+
+    public string PreviousName => $"Önceki {RangeName}";
+
+    public string NextName => $"Sonraki {RangeName}";
+
+    /// <summary>Gizlilik: metinler maskelenir, zaman ve renk kalır. Açılan etkinliğin ayrıntısı görünür.</summary>
+    public bool HidesDetails
+    {
+        get => _hidesDetails;
+        set
+        {
+            if (Set(ref _hidesDetails, value))
+            {
+                _message = null;
+                ShowEvents();
+            }
+        }
+    }
+
+    /// <summary>Görünen günlerdeki etkinlikler.</summary>
+    public IReadOnlyList<CalendarEvent> Events
+    {
+        get => _events;
+        private set
+        {
+            // Değişmeyen liste yeniden çizilmez; klavye odağı ve sürükleme yerinde kalır.
+            if (!_events.SequenceEqual(value))
+            {
+                _events = value;
+                Raise();
+            }
+        }
+    }
+
+    public EventEditorViewModel? Editor
+    {
+        get => _editor;
+        private set
+        {
+            if (Set(ref _editor, value))
+            {
+                Raise(nameof(IsEditing));
+                Raise(nameof(Selected));
+            }
+        }
+    }
+
+    public bool IsEditing => Editor is not null;
+
+    public CalendarEvent? Selected => Editor?.Item;
+
+    public bool HasUnsavedChanges => Editor is { IsDirty: true };
+
+    /// <summary>Son işlemin sonucu; yoksa boş aralık bilgisi.</summary>
+    public string? Message => _message ?? (Events.Count > 0 ? null : $"Bu {RangeName} kayıt yok");
+
+    public bool CanUndo => _store.CanUndo;
+
+    private string RangeName => Mode switch
+    {
+        CalendarMode.Day => "gün",
+        CalendarMode.Week => "hafta",
+        _ => "ay",
+    };
+
+    /// <summary>Gece yarısı ve saat dilimi değişikliğini yakalar; bakılan aralık değişmez.</summary>
+    public void RefreshToday()
+    {
+        Today = ReadToday();
+        ShowEvents();
+    }
+
+    /// <summary>Pencere öne gelince başka bir pencerenin yazdıkları da görünsün.</summary>
+    public void Reload()
+    {
+        if (Try(_store.Reload))
+        {
+            RefreshToday();
+        }
+    }
+
+    public void ShowDay(DateOnly day)
+    {
+        _mode = CalendarMode.Day;
+        _date = day;
+        Raise(nameof(Mode));
+        Raise(nameof(Date));
+        RaiseRange();
+    }
+
+    public void Open(CalendarEvent item)
+    {
+        if (item.IsSameAs(Selected))
+        {
+            return;
+        }
+
+        LeaveEditor(() =>
+        {
+            if (Find(item) is { } current)
+            {
+                Editor = new EventEditorViewModel(
+                    EventDraft.From(current),
+                    current,
+                    draft => Shown(_store.FindOverlap(draft, current, EditScope.Occurrence)))
+                {
+                    Task = _store.TaskOf(current),
+                };
+            }
+        });
+    }
+
+    /// <summary>Etkinliğin gününe gider ve ayrıntısını açar.</summary>
+    public void Reveal(CalendarEvent item) => LeaveEditor(() =>
+    {
+        Date = DateOnly.FromDateTime(item.Start);
+        Open(item);
+    });
+
+    public void Add(DateTime start, DateTime end) => LeaveEditor(() =>
+        Editor = new EventEditorViewModel(
+            new EventDraft { Title = "", Start = start, End = end },
+            null,
+            draft => Shown(_store.FindOverlap(draft, null, EditScope.Series))));
+
+    /// <summary>Sürükleme ve boyutlandırmanın sonucu.</summary>
+    public void Move(CalendarEvent item, DateTime start, DateTime end)
+    {
+        if ((item.Start, item.End) == (start, end))
+        {
+            return;
+        }
+
+        LeaveEditor(() =>
+        {
+            // Açık değişiklikler az önce kaydedilmiş olabilir; eski başlığı geri yazma.
+            if (Find(item) is not { } current)
+            {
+                return;
+            }
+
+            var draft = EventDraft.From(current) with { Start = start, End = end };
+            ChooseScope(
+                current,
+                "Tekrarlayan etkinliği taşı",
+                "Yalnız bu etkinlik mi, serinin tamamı mı değişsin?",
+                scope => Commit(current, draft, scope, "taşındı"));
+        });
+    }
+
+    /// <summary>
+    /// Açık paneli kapatır, sonra <paramref name="then"/> çalışır. Kaydedilmemiş değişiklik varsa önce sorar.
+    /// </summary>
+    public void LeaveEditor(Action? then)
+    {
+        if (!HasUnsavedChanges)
+        {
+            Editor = null;
+            then?.Invoke();
+            return;
+        }
+
+        _prompts.AskUnsaved(() => SaveEditor(then), () =>
+        {
+            Editor = null;
+            then?.Invoke();
+        });
+    }
+
+    /// <summary>Esc ayrıntı panelini kapatır. Kapatacak bir şey yoksa false.</summary>
+    public bool HandleEscape()
+    {
+        if (IsEditing)
+        {
+            LeaveEditor(null);
+            return true;
+        }
+
+        return false;
+    }
+
+    private void SaveEditor(Action? then)
+    {
+        if (Editor is not { } editor || editor.Read() is not { } draft)
+        {
+            return;
+        }
+
+        if (editor.Item is not { } item)
+        {
+            var overlap = _store.FindOverlap(draft, null, EditScope.Series);
+            if (Try(() => _store.Add(editor.NewId, draft)))
+            {
+                Finish(draft.Title, "eklendi", overlap);
+                then?.Invoke();
+            }
+
+            return;
+        }
+
+        if (!editor.IsDirty)
+        {
+            Editor = null;
+            then?.Invoke();
+            return;
+        }
+
+        void CommitWith(EditScope scope)
+        {
+            if (Commit(item, draft, scope, "kaydedildi"))
+            {
+                then?.Invoke();
+            }
+        }
+
+        if (item.Repeat != Repeat.None && editor.ChangesRepeat)
+        {
+            _prompts.Ask(
+                "Bütün seri değişecek",
+                "Tekrar ayarı tek bir etkinlik için değiştirilemez.",
+                "Vazgeç",
+                ("Seriyi değiştir", () => CommitWith(EditScope.Series)));
+        }
+        else
+        {
+            ChooseScope(
+                item,
+                "Tekrarlayan etkinliği kaydet",
+                "Yalnız bu etkinlik mi, serinin tamamı mı değişsin?",
+                CommitWith);
+        }
+    }
+
+    private void DeleteEdited()
+    {
+        if (Selected is not { } item)
+        {
+            return;
+        }
+
+        ChooseScope(
+            item,
+            "Tekrarlayan etkinliği sil",
+            "Yalnız bu etkinlik mi, serinin tamamı mı silinsin?",
+            scope =>
+            {
+                if (Try(() => _store.Delete(item, scope)))
+                {
+                    Finish(item.Title, scope == EditScope.Series ? "serisi silindi" : "silindi", null);
+                }
+            });
+    }
+
+    private void UndoLast()
+    {
+        string? undone = null;
+        if (Try(() => undone = _store.Undo()) && undone is not null)
+        {
+            Report(HidesDetails ? "Son değişiklik geri alındı." : $"Geri alındı: {undone}.");
+        }
+    }
+
+    /// <summary>Değişiklik görev sayfasından da gelmiş olabilir; açık panel eski kaydı göstermesin.</summary>
+    private void ShowChanges()
+    {
+        _message = null;
+        ShowEvents();
+        Raise(nameof(CanUndo));
+        if (Editor is { IsDirty: false, Item: { } item } && Find(item) != item)
+        {
+            Editor = null;
+        }
+    }
+
+    private bool Commit(CalendarEvent item, EventDraft draft, EditScope scope, string done)
+    {
+        var overlap = _store.FindOverlap(draft, item, scope);
+        if (!Try(() => _store.Change(item, draft, scope)))
+        {
+            return false;
+        }
+
+        Finish(draft.Title, done, overlap);
+        return true;
+    }
+
+    private void Finish(string title, string done, CalendarEvent? overlap)
+    {
+        Editor = null;
+        var text = $"{(HidesDetails ? "Etkinlik" : $"“{title.Trim()}”")} {done}";
+        Report(Shown(overlap) is not { } other ? $"{text}." : $"{text}; {EventBlock.DescribeShort(other)} ile çakışıyor.");
+    }
+
+    private void Report(string message)
+    {
+        _message = message;
+        ShowEvents();
+        Raise(nameof(CanUndo));
+    }
+
+    /// <summary>Veri hatasını kullanıcıya gösterir; yazılan alanlar kaybolmaz.</summary>
+    private bool Try(Action action)
+    {
+        try
+        {
+            action();
+            return true;
+        }
+        catch (PlannerDataException e)
+        {
+            if (Editor is { } editor)
+            {
+                editor.Error = e.Message;
+            }
+
+            Report(e.Message);
+            return false;
+        }
+    }
+
+    private void ChooseScope(CalendarEvent item, string title, string detail, Action<EditScope> action)
+    {
+        if (item.Repeat == Repeat.None)
+        {
+            action(EditScope.Occurrence);
+            return;
+        }
+
+        _prompts.Ask(
+            title,
+            detail,
+            "Vazgeç",
+            ("Yalnız bu etkinlik", () => action(EditScope.Occurrence)),
+            ("Tüm seri", () => action(EditScope.Series)));
+    }
+
+    private CalendarEvent? Find(CalendarEvent item) => _items.FirstOrDefault(item.IsSameAs);
+
+    private void AddAtDefaultTime()
+    {
+        var start = Date.ToDateTime(new TimeOnly(9, 0));
+        if (Days.Contains(Today))
+        {
+            // Bugün görünüyorsa sıradaki yarım saat.
+            var now = _clock.GetLocalNow().DateTime;
+            start = now.Date.AddMinutes((Math.Floor(now.TimeOfDay.TotalMinutes / 30) + 1) * 30);
+        }
+
+        Add(start, start.AddHours(1));
+    }
+
+    private void Step(int direction) => Date = Mode switch
+    {
+        CalendarMode.Day => Date.AddDays(direction),
+        CalendarMode.Week => Date.AddDays(7 * direction),
+        _ => new DateOnly(Date.Year, Date.Month, 1).AddMonths(direction),
+    };
+
+    private void RaiseRange()
+    {
+        _message = null;
+        ShowEvents();
+        Raise(nameof(Days));
+        Raise(nameof(RangeTitle));
+        Raise(nameof(YearTitle));
+        Raise(nameof(PreviousName));
+        Raise(nameof(NextName));
+        Raise(nameof(ShowsHours));
+        Raise(nameof(ShowsMonth));
+    }
+
+    private void ShowEvents()
+    {
+        var days = Days;
+        _items = _store.Between(days[0], days[^1].AddDays(1));
+        Events = HidesDetails ? _items.Select(e => e.Masked()).ToList() : _items;
+        Raise(nameof(Message));
+    }
+
+    private CalendarEvent? Shown(CalendarEvent? item) => HidesDetails ? item?.Masked() : item;
+
+    private DateOnly ReadToday()
+    {
+        TimeZoneInfo.ClearCachedData();
+        return DateOnly.FromDateTime(_clock.GetLocalNow().DateTime);
+    }
+}

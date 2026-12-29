@@ -1,0 +1,97 @@
+<Window x:Class="Planlayici.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Planlayici.App"
+        Title="{Binding WindowTitle, Mode=OneTime}"
+        Width="1280" Height="800"
+        MinWidth="800" MinHeight="440"
+        Icon="pack://application:,,,/Planlayici.ico"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource AppBackground}"
+        Foreground="{DynamicResource TextPrimary}"
+        FontFamily="{StaticResource UiFont}"
+        FontSize="15"
+        Language="tr-TR"
+        TextOptions.TextFormattingMode="Ideal"
+        UseLayoutRounding="True">
+    <Window.InputBindings>
+        <KeyBinding Modifiers="Ctrl" Key="N" Command="{Binding New}" />
+    </Window.InputBindings>
+    <Grid>
+    <Grid IsEnabled="{Binding Prompts.IsClosed}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="232" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Background="{DynamicResource SideBackground}" BorderBrush="{DynamicResource GridLine}" BorderThickness="0,0,1,0" Padding="16,24">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Margin="16,0,0,20" FontFamily="{StaticResource TitleFont}" FontSize="22" FontWeight="SemiBold" Text="Planlayıcı" />
+                <StackPanel DockPanel.Dock="Bottom">
+                    <TextBlock Margin="16,0,0,12" Foreground="{DynamicResource TextSecondary}" FontSize="14" Text="Demo profili" ToolTip="Örnek etkinlikler ve görevler ayrı bir dosyada tutulur, kendi kayıtlarına karışmaz."
+                               Visibility="{Binding IsDemo, Converter={StaticResource BoolToVisibility}, Mode=OneTime}" />
+                    <Separator Margin="0,0,0,12" Background="{DynamicResource GridLine}" />
+                    <RadioButton Style="{StaticResource NavigationItem}" GroupName="Menu" Margin="0" Tag="&#xE77B;" Content="Hesaplar" IsChecked="{Binding IsAccounts}" />
+                    <TextBlock Margin="48,0,0,12" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Text="{Binding Accounts.Summary, Mode=OneWay}" />
+                    <RadioButton Style="{StaticResource NavigationItem}" GroupName="Menu" Margin="0" Tag="&#xE713;" Content="Ayarlar" IsChecked="{Binding IsSettings}" />
+                </StackPanel>
+                <StackPanel>
+                    <RadioButton Style="{StaticResource NavigationItem}" GroupName="Menu" Tag="&#xE787;" Content="Takvim" IsChecked="{Binding IsCalendar}" />
+                    <RadioButton Style="{StaticResource NavigationItem}" GroupName="Menu" Tag="&#xE930;" Content="Yapılacaklar" IsChecked="{Binding IsTasks}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <DockPanel x:Name="CalendarPage" Grid.Column="1" Margin="24,20,16,8" DataContext="{Binding Calendar}"
+                   Visibility="{Binding DataContext.IsCalendar, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}">
+            <local:TwoSidedPanel DockPanel.Dock="Top" Margin="0,0,8,12">
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource IconButton}" Content="&#xE76B;" Command="{Binding Previous}" ToolTip="{Binding PreviousName}" AutomationProperties.Name="{Binding PreviousName}" />
+                    <TextBlock Style="{StaticResource PageTitle}" Margin="16,0,0,0" VerticalAlignment="Center" Text="{Binding RangeTitle}" />
+                    <TextBlock Margin="12,5,16,0" VerticalAlignment="Center" FontSize="16" Foreground="{DynamicResource TextSecondary}" Text="{Binding YearTitle}" />
+                    <Button Style="{StaticResource IconButton}" Content="&#xE76C;" Command="{Binding Next}" ToolTip="{Binding NextName}" AutomationProperties.Name="{Binding NextName}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Border BorderBrush="{DynamicResource ControlBorder}" BorderThickness="1" CornerRadius="8" Padding="3">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Style="{StaticResource Segment}" GroupName="Gorunum" Content="Gün" IsChecked="{Binding Mode, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static local:CalendarMode.Day}}" />
+                            <RadioButton Style="{StaticResource Segment}" GroupName="Gorunum" Content="Hafta" IsChecked="{Binding Mode, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static local:CalendarMode.Week}}" />
+                            <RadioButton Style="{StaticResource Segment}" GroupName="Gorunum" Content="Ay" IsChecked="{Binding Mode, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static local:CalendarMode.Month}}" />
+                        </StackPanel>
+                    </Border>
+                    <Button Style="{StaticResource OutlineButton}" Margin="12,0,0,0" Content="Bugün" Command="{Binding GoToToday}" />
+                    <Button Style="{StaticResource AccentButton}" Margin="12,0,0,0" Content="+ Etkinlik" Command="{Binding NewEvent}" ToolTip="Yeni etkinlik (Ctrl+N)" AutomationProperties.Name="Yeni etkinlik" />
+                </StackPanel>
+            </local:TwoSidedPanel>
+
+            <DockPanel DockPanel.Dock="Bottom" Height="40" Margin="0,4,8,0">
+                <Button DockPanel.Dock="Right" Style="{StaticResource PlainButton}" Foreground="{DynamicResource Accent}" Content="Geri al" Command="{Binding Undo}" ToolTip="Son değişikliği geri al (Ctrl+Z)"
+                        Visibility="{Binding CanUndo, Converter={StaticResource BoolToVisibility}}" />
+                <TextBlock VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Text="{Binding Message}" ToolTip="{Binding Message}" AutomationProperties.LiveSetting="Polite" />
+            </DockPanel>
+
+            <!-- Dar pencerede ayrıntı paneli takvimin üstüne biner; yeri kod belirler. -->
+            <Grid>
+                <Grid x:Name="Views">
+                    <local:WeekView x:Name="Hours" IsInteractive="True" Days="{Binding Days}" Today="{Binding Today}" Events="{Binding Events}" Selected="{Binding Selected}"
+                                    Visibility="{Binding ShowsHours, Converter={StaticResource BoolToVisibility}}" />
+                    <local:MonthView x:Name="Month" Days="{Binding Days}" Date="{Binding Date}" Today="{Binding Today}" Events="{Binding Events}" Selected="{Binding Selected}" Margin="0,0,8,0"
+                                     Visibility="{Binding ShowsMonth, Converter={StaticResource BoolToVisibility}}" />
+                </Grid>
+                <local:EventEditorView x:Name="EditorPanel" Width="340" Margin="0,0,8,0" HorizontalAlignment="Right" Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}" />
+            </Grid>
+        </DockPanel>
+
+        <local:TasksView x:Name="TasksPage" AutomationProperties.Name="Yapılacaklar" Grid.Column="1" DataContext="{Binding Tasks}"
+                         Visibility="{Binding DataContext.IsTasks, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
+
+        <local:AccountsView Grid.Column="1" DataContext="{Binding Accounts}"
+                            Visibility="{Binding DataContext.IsAccounts, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
+
+        <local:SettingsView Grid.Column="1" DataContext="{Binding Settings}"
+                            Visibility="{Binding DataContext.IsSettings, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
+    </Grid>
+
+    <local:PromptView x:Name="PromptLayer" DataContext="{Binding Prompts}" />
+    </Grid>
+</Window>

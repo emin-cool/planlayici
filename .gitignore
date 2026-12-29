@@ -1,0 +1,26 @@
+**/bin/
+**/obj/
+.vs/
+*.user
+*.db*
+*.sqlite*
+.env*
+**/credentials*.json
+**/client_secret*.json
+**/token*.json
+secrets/
+artifacts/
+
+# Paketler GitHub Releases'ta durur
+dagitim/
+
+# Yerel çalışma notları
+/CLAUDE.md
+/BASLA.html
+/prompts/
+/refs/
+/docs/DURUM.md
+/docs/KABUL.md
+/docs/URUN.md
+/docs/GOOGLE.md
+/docs/ELLE-KONTROL.md

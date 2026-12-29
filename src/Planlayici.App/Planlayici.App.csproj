@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- Yalnız tepsi simgesi ve ekran listesi için. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Planlayici.ico</ApplicationIcon>
+    <!-- Yüksek DPI bildirimi app.manifest içinde; uygulama WPF'tir. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Planlayici.ico" />
+    <Content Include="..\..\assets\gol.png" Link="assets\gol.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Planlayici.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Planlayici.Core\Planlayici.Core.csproj" />
+  </ItemGroup>
+</Project>

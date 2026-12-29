@@ -1,0 +1,109 @@
+<UserControl x:Class="Planlayici.App.EventEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Planlayici.App"
+             xmlns:core="clr-namespace:Planlayici.Core;assembly=Planlayici.Core">
+    <!-- DataContext: CalendarViewModel. Alanlar Editor üzerinden bağlanır. -->
+    <UserControl.InputBindings>
+        <KeyBinding Modifiers="Ctrl" Key="S" Command="{Binding Save}" />
+    </UserControl.InputBindings>
+    <Border Background="{DynamicResource SideBackground}" BorderBrush="{DynamicResource GridLine}" BorderThickness="1" CornerRadius="12">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="16,12,12,8">
+                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" BorderBrush="Transparent" Content="&#xE8BB;" Command="{Binding CloseEditor}" ToolTip="Kapat (Esc)" AutomationProperties.Name="Paneli kapat" />
+                <TextBlock VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold" Text="{Binding Editor.Heading}" />
+            </DockPanel>
+
+            <StackPanel DockPanel.Dock="Bottom" Margin="16,8,16,16">
+                <TextBlock Style="{StaticResource Notice}" Margin="0,0,0,8" Text="{Binding Editor.OverlapText}" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Style="{StaticResource Notice}" Margin="0,0,0,8" Text="{Binding Editor.Error}" AutomationProperties.LiveSetting="Assertive" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button Style="{StaticResource IconButton}" Content="&#xE74D;" Command="{Binding Delete}" ToolTip="Sil" AutomationProperties.Name="Etkinliği sil"
+                            Visibility="{Binding Editor.Item, Converter={x:Static local:VisibleWhenSet.Instance}}" />
+                    <Button Grid.Column="2" Style="{StaticResource OutlineButton}" Margin="0,0,8,0" Content="Vazgeç" Command="{Binding CloseEditor}" />
+                    <Button Grid.Column="3" Style="{StaticResource AccentButton}" Content="Kaydet" Command="{Binding Save}" />
+                </Grid>
+            </StackPanel>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel Margin="16,0,16,8">
+                    <TextBox x:Name="TitleBox" Style="{StaticResource FieldTextBox}" Tag="Başlık" MaxLength="200" AutomationProperties.Name="Başlık"
+                             Text="{Binding Editor.Title, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <CheckBox Style="{StaticResource FieldCheckBox}" Margin="0,8,0,0" Content="Tam gün" IsChecked="{Binding Editor.IsAllDay}" />
+
+                    <Button Style="{StaticResource LinkButton}" Margin="0,4,0,0" Content="{Binding Editor.TaskText}" ToolTip="Görevi aç" AutomationProperties.HelpText="Görevi açar" Command="{Binding OpenTask}"
+                            Visibility="{Binding Editor.TaskText, Converter={x:Static local:VisibleWhenSet.Instance}}" />
+
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Başlangıç" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <local:DateField Style="{StaticResource FieldButton}" Date="{Binding Editor.StartDate}" AutomationProperties.Name="Başlangıç tarihi" />
+                        <local:TimeBox Grid.Column="1" Width="96" Margin="8,0,0,0" AutomationProperties.Name="Başlangıç saati"
+                                       Text="{Binding Editor.StartTime, UpdateSourceTrigger=PropertyChanged}"
+                                       Visibility="{Binding Editor.HasTime, Converter={StaticResource BoolToVisibility}}" />
+                    </Grid>
+
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Bitiş" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <local:DateField Style="{StaticResource FieldButton}" Date="{Binding Editor.EndDate}" AutomationProperties.Name="Bitiş tarihi" />
+                        <local:TimeBox Grid.Column="1" Width="96" Margin="8,0,0,0" AutomationProperties.Name="Bitiş saati"
+                                       Text="{Binding Editor.EndTime, UpdateSourceTrigger=PropertyChanged}"
+                                       Visibility="{Binding Editor.HasTime, Converter={StaticResource BoolToVisibility}}" />
+                    </Grid>
+
+                    <StackPanel Visibility="{Binding Editor.CanRepeat, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Tekrar" />
+                        <ComboBox Style="{StaticResource FieldComboBox}" AutomationProperties.Name="Tekrar"
+                                  ItemsSource="{Binding Editor.RepeatChoices}"
+                                  SelectedValuePath="Value" SelectedValue="{Binding Editor.Repeat}" />
+                        <Grid Margin="0,8,0,0" Visibility="{Binding Editor.IsRepeating, Converter={StaticResource BoolToVisibility}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <CheckBox Style="{StaticResource FieldCheckBox}" Content="Son gün" IsChecked="{Binding Editor.HasRepeatEnd}" />
+                            <local:DateField Grid.Column="1" Style="{StaticResource FieldButton}" Margin="12,0,0,0" Date="{Binding Editor.RepeatEnd}" AutomationProperties.Name="Tekrarın son günü"
+                                             Visibility="{Binding Editor.HasRepeatEnd, Converter={StaticResource BoolToVisibility}}" />
+                        </Grid>
+                    </StackPanel>
+                    <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource TextSecondary}" Text="Tekrarlayan serinin ayrı değiştirilmiş örneği."
+                               Visibility="{Binding Editor.IsException, Converter={StaticResource BoolToVisibility}}" />
+
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Hatırlatıcı" />
+                    <ComboBox Style="{StaticResource FieldComboBox}" AutomationProperties.Name="Hatırlatıcı"
+                              ItemsSource="{Binding Editor.ReminderChoices}" SelectedValuePath="Value" SelectedValue="{Binding Editor.Reminder}" />
+
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Renk" />
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Style="{StaticResource ColorSwatch}" Tag="{DynamicResource SageStrip}" ToolTip="Yeşil" AutomationProperties.Name="Yeşil"
+                                     IsChecked="{Binding Editor.Color, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static core:EventColor.Sage}}" />
+                        <RadioButton Style="{StaticResource ColorSwatch}" Tag="{DynamicResource IceStrip}" ToolTip="Mavi" AutomationProperties.Name="Mavi"
+                                     IsChecked="{Binding Editor.Color, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static core:EventColor.Ice}}" />
+                        <RadioButton Style="{StaticResource ColorSwatch}" Tag="{DynamicResource SandStrip}" ToolTip="Kum" AutomationProperties.Name="Kum"
+                                     IsChecked="{Binding Editor.Color, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static core:EventColor.Sand}}" />
+                    </StackPanel>
+
+                    <TextBox Style="{StaticResource FieldTextBox}" Margin="0,16,0,0" Tag="Yer" MaxLength="200" AutomationProperties.Name="Yer"
+                             Text="{Binding Editor.Location, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Style="{StaticResource FieldTextBox}" Margin="0,8,0,0" Tag="Not ekle" MaxLength="4000" AutomationProperties.Name="Not"
+                             MinHeight="88" MaxHeight="200" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+                             Text="{Binding Editor.Note, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</UserControl>

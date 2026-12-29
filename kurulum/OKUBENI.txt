@@ -1,0 +1,12 @@
+﻿PLANLAYICI
+
+Kurmak:      ZIP dosyasının tamamını bir klasöre çıkar, Kur.cmd dosyasını çift tıkla.
+Açmak:       Başlat menüsüne "Planlayıcı" yaz.
+Güncellemek: Yeni ZIP'teki Kur.cmd dosyasını çalıştır. Kayıtların korunur.
+Kaldırmak:   Başlat menüsünde "Planlayıcı'yı kaldır". Kayıtların silinmez.
+Kapatmak:    Pencereyi kapatınca uygulama tepside (saatin yanında) çalışmayı sürdürür.
+             Tam kapatmak için tepsi simgesine sağ tıkla, Çıkış'ı seç.
+
+Kayıtların: %LocalAppData%\Planlayici
+
+Bu paket dijital olarak imzalanmamıştır. Windows ilk açılışta "bilinmeyen yayımcı" uyarısı gösterebilir.

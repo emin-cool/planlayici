@@ -1,0 +1,153 @@
+<UserControl x:Class="Planlayici.App.PanelView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Planlayici.App"
+             Focusable="False" Foreground="{DynamicResource TextPrimary}" FontFamily="{StaticResource UiFont}" FontSize="15">
+    <!-- DataContext: DesktopViewModel. Masaüstü penceresi ve ayarlardaki önizleme aynı görünümü kullanır. -->
+    <Grid>
+        <Border CornerRadius="12" Background="{Binding ImageBrush}" />
+        <Border CornerRadius="12" Background="{Binding TintBrush}" />
+        <Border CornerRadius="12" BorderThickness="2">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="BorderBrush" Value="Transparent" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                            <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+        </Border>
+
+        <DockPanel Margin="26,18,26,14">
+            <!-- Alt satır: kilitliyken yalnız bağlı hesaplar, düzenlerken son işlem ve geri alma. -->
+            <Grid DockPanel.Dock="Bottom" MinHeight="24" Margin="0,8,0,0">
+                <TextBlock VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Text="{Binding SyncText}"
+                           Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibility}}" />
+                <DockPanel Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource PlainButton}" Foreground="{DynamicResource Accent}" Content="Geri al" Command="{Binding Calendar.Undo}" ToolTip="Son değişikliği geri al (Ctrl+Z)"
+                            Visibility="{Binding Calendar.CanUndo, Converter={StaticResource BoolToVisibility}}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="74*" />
+                            <ColumnDefinition Width="26*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Text="{Binding Calendar.Message}" ToolTip="{Binding Calendar.Message}" AutomationProperties.LiveSetting="Polite" />
+                        <TextBlock Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Text="{Binding Tasks.Message}" ToolTip="{Binding Tasks.Message}" AutomationProperties.LiveSetting="Polite" />
+                    </Grid>
+                </DockPanel>
+            </Grid>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="74*" />
+                    <ColumnDefinition Width="26*" />
+                </Grid.ColumnDefinitions>
+
+                <DockPanel Margin="0,0,20,0">
+                    <DockPanel x:Name="Header" DockPanel.Dock="Top" Height="48" Margin="0,0,0,8" Background="Transparent">
+                        <Button x:Name="LockButton" DockPanel.Dock="Right" ToolTip="{Binding LockHint}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
+                                    <Setter Property="Content" Value="&#xE72E;" />
+                                    <Setter Property="FontSize" Value="18" />
+                                    <Setter Property="BorderBrush" Value="Transparent" />
+                                    <Setter Property="AutomationProperties.Name" Value="Düzenlemeyi aç" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                                            <Setter Property="Content" Value="&#xE785;" />
+                                            <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+                                            <Setter Property="AutomationProperties.Name" Value="Kilitle" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,8,0" Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}">
+                            <Button Style="{StaticResource IconButton}" Content="&#xE76B;" Command="{Binding Calendar.Previous}" ToolTip="Önceki hafta" AutomationProperties.Name="Önceki hafta" />
+                            <Button Style="{StaticResource OutlineButton}" Margin="4,0" Padding="10,0" Content="Bugün" Command="{Binding Calendar.GoToToday}" />
+                            <Button Style="{StaticResource IconButton}" Content="&#xE76C;" Command="{Binding Calendar.Next}" ToolTip="Sonraki hafta" AutomationProperties.Name="Sonraki hafta" />
+                            <Button Style="{StaticResource AccentButton}" Margin="8,0,0,0" Padding="12,0" Content="+ Etkinlik" Command="{Binding Calendar.NewEvent}" AutomationProperties.Name="Yeni etkinlik" />
+                        </StackPanel>
+                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource PageTitle}" VerticalAlignment="Center" Text="{Binding Calendar.RangeTitle}" />
+                        <TextBlock Margin="14,5,0,0" VerticalAlignment="Center" FontSize="17" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Text="{Binding Calendar.YearTitle}" />
+                    </DockPanel>
+
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8" Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Margin="0,0,20,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" Text="Düzenleme açık" />
+                        <Button x:Name="ResizeButton" Style="{StaticResource OutlineButton}" Margin="0,2,16,2" Content="Boyutu düzenle" Command="{Binding ToggleResize}" />
+                        <ItemsControl Margin="0,0,16,0" ItemsSource="{Binding Themes.Options}" Focusable="False" AutomationProperties.Name="Tema">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <RadioButton Style="{StaticResource ThemeSwatch}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Style="{StaticResource OutlineButton}" Margin="0,2" Content="Ayarlar" Command="{Binding OpenSettings}" />
+                    </WrapPanel>
+
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Notice}" Margin="0,0,0,8" Text="{Binding Notice}" />
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Notice}" Margin="0,0,0,8" Text="{Binding LookNotice}" />
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Notice}" Margin="0,0,0,8" Text="{Binding LayerNotice}" />
+                    <local:WeekView x:Name="Week" FitToHeight="True" ClickCreates="True" IsInteractive="{Binding IsEditing}"
+                                    Days="{Binding Calendar.Days}" Today="{Binding Calendar.Today}" Events="{Binding Calendar.Events}" Selected="{Binding Calendar.Selected}" />
+                </DockPanel>
+
+                <Border Grid.Column="1" BorderBrush="{DynamicResource GridLine}" BorderThickness="1,0,0,0" Padding="20,0,0,0">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Height="48" Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Padding="10,0" VerticalAlignment="Center" Content="+ Görev" Command="{Binding Tasks.NewTask}" AutomationProperties.Name="Yeni görev"
+                                    Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock VerticalAlignment="Center" FontFamily="{StaticResource TitleFont}" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="Yapılacaklar" ToolTip="Yapılacaklar" />
+                        </DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Text="{Binding Tasks.EmptyText}"
+                                   Visibility="{Binding Tasks.EmptyText, Converter={x:Static local:VisibleWhenSet.Instance}}" />
+                        <ScrollViewer x:Name="TaskScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+                            <ItemsControl x:Name="TaskItems" ItemsSource="{Binding Tasks.Rows}" Focusable="False" AutomationProperties.Name="Yapılacaklar">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="Body" CornerRadius="8" MinHeight="42">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <!-- Yalnız kutu tamamlar; satır düzenlerken ayrıntıyı açar. -->
+                                                <CheckBox Style="{StaticResource RoundCheckBox}" IsChecked="{Binding IsDone}" ToolTip="{Binding Description}" AutomationProperties.Name="{Binding DoneName}"
+                                                          IsEnabled="{Binding DataContext.CanTick, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                                <Button Grid.Column="1" Style="{StaticResource RowButton}" MinHeight="42" Padding="12,0,4,0" Command="{Binding Open}" ToolTip="{Binding Description}" AutomationProperties.Name="{Binding Description}"
+                                                        IsEnabled="{Binding DataContext.IsEditing, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                                    <TextBlock x:Name="Title" FontSize="16" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsDone}" Value="True">
+                                                <Setter TargetName="Title" Property="TextDecorations" Value="Strikethrough" />
+                                                <Setter TargetName="Title" Property="Foreground" Value="{DynamicResource TextSecondary}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                <Setter TargetName="Body" Property="Background" Value="{DynamicResource SelectedBackground}" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+
+                <local:EventEditorView x:Name="EventEditor" DataContext="{Binding Calendar}" Width="340" Margin="0,0,20,0" HorizontalAlignment="Right"
+                                       Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}" />
+                <local:TaskEditorView x:Name="TaskEditor" Grid.ColumnSpan="2" DataContext="{Binding Tasks}" Width="340" HorizontalAlignment="Right"
+                                      Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}" />
+            </Grid>
+        </DockPanel>
+    </Grid>
+</UserControl>
