@@ -68,19 +68,13 @@ public sealed partial record QuickEntry(string Title)
             repeat = Repeat.Weekly;
         }
 
-        // Saat aralığı: "saat 9-11", "15:00–16:30", "3-4pm". Yalın "5-6" metindir.
-        if (Take(@"(?:saat|at|from)\s+(\d{1,2})(?:[:.](\d{2}))?\s*(?:-|–|to)\s*(\d{1,2})(?:[:.](\d{2}))?(am|pm)?(?:'\p{L}+)?(?=\s)", m => Valid(m, 1, 5) && Valid(m, 3, 5))
-            is { } range)
+        // Saat aralığı: "saat 9-11", "15:00–16:30", "6pm-8pm", "3-4pm". Yalın "5-6" metindir.
+        if (Take(
+            @"(saat\s+|at\s+|from\s+)?(\d{1,2})(?:[:.](\d{2}))?\s?(am|pm)?\s*(?:-|–|to)\s*(\d{1,2})(?:[:.](\d{2}))?\s?(am|pm)?(?:'\p{L}+)?(?=\s)",
+            m => (m.Groups[1].Success || m.Groups[7].Success || (m.Groups[3].Success && m.Groups[6].Success && m.Value.Contains(':')))
+                && Range(m) is not null) is { } between)
         {
-            (start, end) = (Time(range, 1, 5), Time(range, 3, 5));
-        }
-        else if (Take(@"(\d{1,2}):(\d{2})\s*(?:-|–|to)\s*(\d{1,2}):(\d{2})()(?:'\p{L}+)?(?=\s)", m => Valid(m, 1, 5) && Valid(m, 3, 5)) is { } exact)
-        {
-            (start, end) = (Time(exact, 1, 5), Time(exact, 3, 5));
-        }
-        else if (Take(@"(\d{1,2})(?::(\d{2}))?\s*(?:-|–|to)\s*(\d{1,2})(?::(\d{2}))?\s?(am|pm)(?=\s)", m => Valid(m, 1, 5) && Valid(m, 3, 5)) is { } noon)
-        {
-            (start, end) = (Time(noon, 1, 5), Time(noon, 3, 5));
+            (start, end) = Range(between)!.Value;
         }
         else if (Take(@"(?:saat|at)\s+(\d{1,2})(?:[:.](\d{2}))?\s?(am|pm)?(?:'\p{L}+)?(?=\s)", m => Valid(m, 1, 3)) is { } said)
         {
@@ -211,6 +205,24 @@ public sealed partial record QuickEntry(string Title)
         PlannedDate = Date,
         Priority = IsImportant ? TaskPriority.High : TaskPriority.Normal,
     };
+
+    /// <summary>"3-4pm" ikisi de öğleden sonradır, "11-1pm" sabah başlar.</summary>
+    private static (TimeOnly Start, TimeOnly End)? Range(Match match)
+    {
+        if (Time(match, 5, 7) is not { } end)
+        {
+            return null;
+        }
+
+        var start = Time(match, 2, 4);
+        if (!match.Groups[4].Success && match.Groups[7].Success
+            && Time(match, 2, 7) is { } sameHalf && (start is null || sameHalf < end))
+        {
+            start = sameHalf;
+        }
+
+        return start is { } from ? (from, end) : null;
+    }
 
     private static bool Valid(Match match, int hourGroup, int suffixGroup) => Time(match, hourGroup, suffixGroup) is not null;
 

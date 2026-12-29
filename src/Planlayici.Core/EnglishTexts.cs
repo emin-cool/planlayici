@@ -458,5 +458,6 @@ internal static class EnglishTexts
         ["İçe aktar"] = "Import",
         ["Şimdi yeniden aç"] = "Restart now",
         ["Şu anki kayıtların yerine yedektekiler gelir. Şu anki dosya silinmez, yedek klasöründe kalır. Uygulama yeniden açılır."] = "The backup replaces your current data. The current file is not deleted; it stays in the backup folder. The app restarts.",
+        ["%{0}"] = "{0}%",
     };
 }

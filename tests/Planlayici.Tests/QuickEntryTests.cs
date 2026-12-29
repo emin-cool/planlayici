@@ -21,6 +21,9 @@ public sealed class QuickEntryTests
     [InlineData("tomorrow at 3pm dentist", "Dentist", "2026-12-31 15:00", "2026-12-31 16:00")]
     [InlineData("lunch friday 12-1pm", "Lunch", "2027-01-01 12:00", "2027-01-01 13:00")]
     [InlineData("standup on jan 5 at 9:15 for 15 min", "Standup", "2027-01-05 09:15", "2027-01-05 09:30")]
+    [InlineData("friday 6pm-8pm dinner", "Dinner", "2027-01-01 18:00", "2027-01-01 20:00")]
+    [InlineData("tomorrow 11-1pm workshop", "Workshop", "2026-12-31 11:00", "2026-12-31 13:00")]
+    [InlineData("meeting tomorrow from 9 to 10:30", "Meeting", "2026-12-31 09:00", "2026-12-31 10:30")]
     public void Saat_varsa_etkinlik(string text, string title, string start, string end)
     {
         var entry = QuickEntry.Parse(text, Now)!;

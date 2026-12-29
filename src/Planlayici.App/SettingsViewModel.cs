@@ -177,9 +177,9 @@ public sealed class SettingsViewModel : ObservableObject
         set => ChangeDraft(d => d with { Blur = Math.Round(value) });
     }
 
-    public string TransparencyText => $"%{Transparency:0}";
+    public string TransparencyText => L.F($"%{(int)Transparency}");
 
-    public string BlurText => $"%{Blur:0}";
+    public string BlurText => L.F($"%{(int)Blur}");
 
     public bool IsDirty => ApplyDraft(_preferences.Current) != _preferences.Current;
 
