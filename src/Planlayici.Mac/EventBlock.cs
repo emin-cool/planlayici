@@ -37,6 +37,9 @@ internal sealed class EventBlock : Border
             Margin = new Thickness(8, 0, 4, 0),
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
+
+            // Saat ızgarasında uzun başlık alt satırlara iner; tek satırlık şeritlerde kısalır.
+            TextWrapping = placement is null ? TextWrapping.NoWrap : TextWrapping.Wrap,
         }.Use(TextBlock.ForegroundProperty, "TextPrimary");
         _text.Inlines!.Add(new Run(item.Title));
 

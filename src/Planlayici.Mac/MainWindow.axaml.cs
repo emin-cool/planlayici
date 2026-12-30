@@ -32,6 +32,14 @@ public partial class MainWindow : Window
         Month.EventMoved += calendar.Move;
         Month.RangeRequested += calendar.Add;
         Month.DayRequested += calendar.ShowDay;
+        Hours.CopyRequested += calendar.Copy;
+        Hours.ColorRequested += calendar.Recolor;
+        Hours.PasteRequested += calendar.Paste;
+        Hours.CanPaste = () => calendar.CanPaste;
+        Month.CopyRequested += calendar.Copy;
+        Month.ColorRequested += calendar.Recolor;
+        Month.PasteRequested += calendar.PasteOn;
+        Month.CanPaste = () => calendar.CanPaste;
 
         Activated += (_, _) => _main.Reload();
         CalendarPage.SizeChanged += (_, _) => PlaceEditor();

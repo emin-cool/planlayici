@@ -11,6 +11,9 @@ public sealed class CalendarStore(PlannerData data, TimeProvider clock)
 
     public bool CanUndo => data.CanUndo;
 
+    /// <summary>Yapıştırılmayı bekleyen etkinlik; masaüstü paneli ile pencere arasında ortaktır, kaydedilmez.</summary>
+    public CalendarEvent? Copied { get; set; }
+
     private TimeZoneInfo Zone => clock.LocalTimeZone;
 
     public void Reload() => data.Reload();

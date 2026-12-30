@@ -111,6 +111,22 @@ public sealed class MacWindowTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Sag_tikla_kopyalanir_ve_bos_saate_yapistirilir()
+    {
+        Open();
+        var block = _window.GetVisualDescendants().OfType<EventBlock>().First(b => b.Placement is { ColumnCount: 1 });
+        ChooseFromMenu(block.TranslatePoint(new Point(20, 10), _window)!.Value, "Kopyala");
+        ChooseFromMenu(PointInHours(6, 9 * 60 + 40), "Yapıştır");
+
+        Assert.Contains(Calendar.Events, e => e.Title == block.Event.Title && e.Start == new DateTime(2027, 1, 3, 9, 30, 0));
+        Shoot("yapistirildi");
+
+        var pasted = Calendar.Events.Single(e => e.Start == new DateTime(2027, 1, 3, 9, 30, 0));
+        ChooseFromMenu(PointInHours(6, 9 * 60 + 45), pasted.Color == EventColor.Sand ? "Mavi" : "Kum");
+        Assert.NotEqual(pasted.Color, Calendar.Events.Single(pasted.IsSameAs).Color);
+    }
+
+    [AvaloniaFact]
     public void Kaydedilmemis_degisiklik_varken_pencere_kapanmaz_sorar()
     {
         Open();
@@ -229,6 +245,23 @@ public sealed class MacWindowTests : IDisposable
         return hours.TranslatePoint(
             new Point(WeekHoursPanel.GutterWidth + (day + 0.5) * width, WeekHoursPanel.VerticalInset + minute / 60.0 * hours.HourHeight), _window)!.Value;
     }
+
+    private void ChooseFromMenu(Point at, string command)
+    {
+        _window.MouseDown(at, MouseButton.Right);
+        _window.MouseUp(at, MouseButton.Right);
+        Settle();
+        var item = _window.GetLogicalDescendants().Concat(Hosts().SelectMany(h => h.GetVisualDescendants()))
+            .OfType<MenuItem>().Single(i => Equals(i.Header, L.T(command)));
+        Assert.True(item.IsEffectivelyEnabled);
+        Shoot($"menu-{command}");
+        item.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+        Settle();
+        _window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        Settle();
+    }
+
+    private IEnumerable<Visual> Hosts() => _window.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.OverlayPopupHost>();
 
     private void Click(Point at)
     {

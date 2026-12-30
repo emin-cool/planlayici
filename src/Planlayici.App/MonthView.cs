@@ -51,12 +51,19 @@ public sealed class MonthView : Grid
         _cells.MouseMove += Drag;
         _cells.MouseLeftButtonUp += Release;
         _cells.LostMouseCapture += (_, _) => CancelDrag();
+        _cells.ContextMenuOpening += OpenMenu;
     }
 
     public event Action<CalendarEvent>? EventActivated;
     public event Action<CalendarEvent, DateTime, DateTime>? EventMoved;
     public event Action<DateTime, DateTime>? RangeRequested;
     public event Action<DateOnly>? DayRequested;
+    public event Action<CalendarEvent>? CopyRequested;
+    public event Action<CalendarEvent, EventColor>? ColorRequested;
+    public event Action<DateOnly>? PasteRequested;
+
+    /// <summary>Sağ tık menüsü açılırken sorulur: kopyalanmış etkinlik var mı?</summary>
+    public Func<bool>? CanPaste { get; set; }
 
     public IReadOnlyList<DateOnly>? Days
     {
@@ -255,6 +262,21 @@ public sealed class MonthView : Grid
         else
         {
             EventActivated?.Invoke(block.Event);
+        }
+    }
+
+    private void OpenMenu(object sender, ContextMenuEventArgs e)
+    {
+        e.Handled = true;
+        if (_pressed is null)
+        {
+            DateOnly? day = e.CursorLeft >= 0 && CellAt(Mouse.GetPosition(_cells)) is { } cell ? Days![cell] : null;
+            EventMenu.Open(
+                WeekView.FindBlock(e.OriginalSource),
+                CanPaste?.Invoke() == true,
+                item => CopyRequested?.Invoke(item),
+                (item, color) => ColorRequested?.Invoke(item, color),
+                day is { } on ? () => PasteRequested?.Invoke(on) : null);
         }
     }
 

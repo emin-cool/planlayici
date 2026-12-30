@@ -16,10 +16,15 @@ public enum PanelBackground
 public sealed record AppearanceSettings(string? Theme = null, PanelBounds? Panel = null)
 {
     public const string DefaultHotkey = "Ctrl+Alt+C";
+    public const double SmallestText = 80;
+    public const double LargestText = 150;
 
     public bool ShowPanel { get; init; } = true;
 
     public bool TicksWhenLocked { get; init; } = true;
+
+    /// <summary>Panelde içinde bulunulan haftanın geçen günleri yer tutmaz.</summary>
+    public bool HidesPastDays { get; init; }
 
     public string Hotkey { get; init; } = DefaultHotkey;
 
@@ -32,6 +37,9 @@ public sealed record AppearanceSettings(string? Theme = null, PanelBounds? Panel
 
     /// <summary>0–100; yalnız özel görselde.</summary>
     public double Blur { get; init; } = 24;
+
+    /// <summary>Paneldeki takvim ve görev yazılarının yüzde olarak boyutu.</summary>
+    public double TextSize { get; init; } = 100;
 
     /// <summary>Etkinlik ve görev metinlerini gizler.</summary>
     public bool HidesDetails { get; init; }
@@ -88,6 +96,7 @@ public sealed class SettingsStore(string path)
                 Hotkey = settings.Hotkey ?? AppearanceSettings.DefaultHotkey,
                 Transparency = Math.Clamp(settings.Transparency, 0, 100),
                 Blur = Math.Clamp(settings.Blur, 0, 100),
+                TextSize = Math.Clamp(settings.TextSize, AppearanceSettings.SmallestText, AppearanceSettings.LargestText),
             };
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)

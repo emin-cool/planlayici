@@ -32,6 +32,7 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource GroupTitle}" Text="{local:Tr 'Masaüstü'}" />
                     <CheckBox Style="{StaticResource SwitchCheckBox}" Content="{local:Tr 'Masaüstünde göster'}" IsChecked="{Binding ShowPanel}" />
+                    <CheckBox Style="{StaticResource SwitchCheckBox}" Content="{local:Tr 'Geçmiş günleri gizle'}" ToolTip="{local:Tr 'Bu haftanın geçen günleri masaüstünde yer tutmaz, kalan günler genişler.'}" IsChecked="{Binding HidesPastDays}" />
                     <CheckBox Style="{StaticResource SwitchCheckBox}" Content="{local:Tr 'Görevler kilitliyken işaretlenebilsin'}" IsChecked="{Binding TicksWhenLocked}" />
                     <CheckBox Style="{StaticResource SwitchCheckBox}" Content="{local:Tr 'Etkinlik ve görev metinlerini gizle'}" ToolTip="{local:Tr 'Takvimde ve listelerde başlıkların yerine “Etkinlik” ve “Görev” yazar. Bildirimler de gizlenir.'}" IsChecked="{Binding HidesDetails}" />
                     <CheckBox Style="{StaticResource SwitchCheckBox}" Content="{local:Tr 'Windows ile başlat'}" ToolTip="{local:Tr 'Oturum açılınca masaüstü paneli ve tepsi simgesi hazır olur.'}" IsChecked="{Binding StartsWithWindows}"
@@ -64,6 +65,13 @@
                     </WrapPanel>
                     <TextBlock Style="{StaticResource Notice}" Margin="0,4,0,0" Text="{local:Tr 'Tema kaydedilemedi. Uygulama yeniden açılınca önceki tema gelir.'}"
                                Visibility="{Binding Themes.SaveFailed, Converter={StaticResource BoolToVisibility}}" />
+
+                    <DockPanel Margin="0,12,0,0">
+                        <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource TextSecondary}" Text="{Binding TextSizeText}" />
+                        <TextBlock Text="{local:Tr 'Masaüstündeki yazı boyutu'}" />
+                    </DockPanel>
+                    <Slider Style="{StaticResource FieldSlider}" Minimum="{x:Static core:AppearanceSettings.SmallestText}" Maximum="{x:Static core:AppearanceSettings.LargestText}" SmallChange="5" TickFrequency="5" IsSnapToTickEnabled="True"
+                            Value="{Binding TextSize, Delay=80}" AutomationProperties.Name="{local:Tr 'Masaüstündeki yazı boyutu'}" />
 
                     <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Tr 'Panelin arka planı'}" />
                     <DockPanel>

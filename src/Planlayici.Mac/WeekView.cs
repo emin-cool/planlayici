@@ -54,18 +54,23 @@ public sealed class WeekView : Grid
             var position = e.GetPosition(_hours);
             if (EventBlock.Find(e.Source) is null && _hours.DayIndexAt(position.X) is { } day)
             {
-                // Tıklanan yarım saatten başlayan bir saat.
-                var minute = Math.Floor(_hours.MinuteAt(position.Y) / 30) * 30;
-                var (start, end) = EventDrag.Range(_hours.Days[day], minute, minute + 60);
+                var (start, end) = HourAt(day, position.Y);
                 RangeRequested?.Invoke(start, end);
             }
         };
+        ContextRequested += OpenMenu;
     }
 
     public event Action<CalendarEvent>? EventActivated;
     public event Action<CalendarEvent, DateTime, DateTime>? EventMoved;
     public event Action<DateTime, DateTime>? RangeRequested;
     public event Action<DateOnly>? DayRequested;
+    public event Action<CalendarEvent>? CopyRequested;
+    public event Action<CalendarEvent, EventColor>? ColorRequested;
+    public event Action<DateTime>? PasteRequested;
+
+    /// <summary>Sağ tık menüsü açılırken sorulur: kopyalanmış etkinlik var mı?</summary>
+    public Func<bool>? CanPaste { get; set; }
 
     private enum DragKind
     {
@@ -304,6 +309,36 @@ public sealed class WeekView : Grid
         {
             EventActivated?.Invoke(clicked);
         }
+    }
+
+    /// <summary>Tıklanan yarım saatten başlayan bir saat.</summary>
+    private (DateTime Start, DateTime End) HourAt(int dayIndex, double y)
+    {
+        var minute = Math.Floor(_hours.MinuteAt(y) / 30) * 30;
+        return EventDrag.Range(_hours.Days[dayIndex], minute, minute + 60);
+    }
+
+    /// <summary>Etkinlikte "Kopyala" ve renkler, saat ızgarasında "Yapıştır".</summary>
+    private void OpenMenu(object? sender, ContextRequestedEventArgs e)
+    {
+        e.Handled = true;
+        if (_drag is not null)
+        {
+            return;
+        }
+
+        // Klavyeden açılınca konum yoktur; yalnız odaktaki etkinlik kopyalanır.
+        DateTime? start = e.TryGetPosition(_scroll, out var shown) && new Rect(_scroll.Bounds.Size).Contains(shown)
+            && e.TryGetPosition(_hours, out var position) && _hours.DayIndexAt(position.X) is { } day
+            ? HourAt(day, position.Y).Start
+            : null;
+        EventMenu.Open(
+            this,
+            EventBlock.Find(e.Source),
+            CanPaste?.Invoke() == true,
+            item => CopyRequested?.Invoke(item),
+            (item, color) => ColorRequested?.Invoke(item, color),
+            start is { } at ? () => PasteRequested?.Invoke(at) : null);
     }
 
     /// <summary>Kutunun üst ve alt kenarı süreyi değiştirir; gece yarısında kesilen kenar değiştirmez.</summary>

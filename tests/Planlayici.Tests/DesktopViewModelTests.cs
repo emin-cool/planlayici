@@ -208,6 +208,97 @@ public sealed class DesktopViewModelTests : IDisposable
         Assert.Equal("Tahlil sonucu", _panel.Tasks.Rows[0].Title);
     }
 
+    [Fact]
+    public void Gecmis_gunler_ayari_yalniz_bu_haftayi_kisaltir()
+    {
+        _events.Add(Guid.NewGuid(), Draft("Dünkü", Noon.AddDays(-1)));
+        _events.Add(Guid.NewGuid(), Draft("Bugünkü", Noon));
+        Assert.Equal((7, "28 Ara – 3 Oca"), (_panel.Calendar.Days.Count, _panel.Calendar.RangeTitle));
+
+        _panel.Settings = _panel.Settings with { HidesPastDays = true };
+        Assert.Equal((5, new DateOnly(2026, 12, 30)), (_panel.Calendar.Days.Count, _panel.Calendar.Days[0]));
+        Assert.Equal(("30 Ara – 3 Oca", "2026 / 2027"), (_panel.Calendar.RangeTitle, _panel.Calendar.YearTitle));
+        Assert.Equal("Bugünkü", Assert.Single(_panel.Calendar.Events).Title);
+        Assert.Equal(7, _windowCalendar.Days.Count); // Uygulama penceresi değişmez.
+
+        _panel.Calendar.Previous.Execute(null);
+        Assert.Equal(7, _panel.Calendar.Days.Count);
+        _panel.Calendar.Next.Execute(null);
+        Assert.Equal(5, _panel.Calendar.Days.Count);
+        _panel.Calendar.Next.Execute(null);
+        Assert.Equal((7, "4 – 10 Oca"), (_panel.Calendar.Days.Count, _panel.Calendar.RangeTitle));
+
+        _panel.Settings = _panel.Settings with { HidesPastDays = false };
+        _panel.Calendar.GoToToday.Execute(null);
+        Assert.Equal((7, 2), (_panel.Calendar.Days.Count, _panel.Calendar.Events.Count));
+    }
+
+    [Fact]
+    public void Gece_yarisi_dun_de_gizlenir_ve_pazar_tek_gun_kalir()
+    {
+        _panel.Settings = _panel.Settings with { HidesPastDays = true };
+        _panel.ToggleLock();
+
+        _clock.Now = _clock.Now.AddDays(1);
+        _panel.Calendar.RefreshToday();
+        Assert.Equal((4, new DateOnly(2026, 12, 31)), (_panel.Calendar.Days.Count, _panel.Calendar.Days[0]));
+
+        _clock.Now = _clock.Now.AddDays(3);
+        _panel.Calendar.RefreshToday();
+        Assert.Equal(new DateOnly(2027, 1, 3), Assert.Single(_panel.Calendar.Days));
+        Assert.Equal(("3 Oca", "2027"), (_panel.Calendar.RangeTitle, _panel.Calendar.YearTitle));
+
+        _clock.Now = _clock.Now.AddDays(1);
+        _panel.Calendar.GoToToday.Execute(null);
+        Assert.Equal((7, new DateOnly(2027, 1, 4)), (_panel.Calendar.Days.Count, _panel.Calendar.Days[0]));
+    }
+
+    [Fact]
+    public void Gizli_gundeki_etkinlige_gidilince_butun_hafta_gorunur()
+    {
+        _events.Add(Guid.NewGuid(), Draft("Dünkü", Noon.AddDays(-1)));
+        _panel.Settings = _panel.Settings with { HidesPastDays = true };
+        _panel.ToggleLock();
+
+        _panel.Calendar.Reveal(Assert.Single(_windowCalendar.Events));
+        Assert.Equal(7, _panel.Calendar.Days.Count);
+        Assert.Equal("Dünkü", _panel.Calendar.Editor!.Title);
+
+        _panel.ToggleLock();
+        Assert.Equal(5, _panel.Calendar.Days.Count);
+    }
+
+    [Fact]
+    public void Pencerede_kopyalanan_panelde_yapistirilir_ve_metin_maskelenmez()
+    {
+        _events.Add(Guid.NewGuid(), Draft("Doktor", Noon));
+        _panel.Settings = _panel.Settings with { HidesDetails = true };
+        Assert.False(_panel.Calendar.CanPaste);
+
+        _panel.ToggleLock();
+        _panel.Calendar.Copy(Assert.Single(_panel.Calendar.Events));
+        Assert.DoesNotContain("Doktor", _panel.Calendar.Message);
+        Assert.True(_windowCalendar.CanPaste);
+
+        _windowCalendar.Paste(Noon.AddDays(1));
+        Assert.Equal(["Doktor", "Doktor"], _windowCalendar.Events.Select(e => e.Title));
+        Assert.Equal(2, _panel.Calendar.Events.Count);
+    }
+
+    [Theory]
+    [InlineData(125, 1.25)]
+    [InlineData(0, 0.8)] // Elle bozulmuş dosya yazıyı yok etmez.
+    [InlineData(900, 1.5)]
+    public void Yazi_boyutu_panele_sinirlar_icinde_uygulanir(double saved, double scale)
+    {
+        var store = new SettingsStore(Path.Combine(_database.Folder, "boyut.json"));
+        store.Update(s => s with { TextSize = saved });
+        _panel.Settings = store.Load();
+        Assert.Equal(scale, _panel.TextScale.Value.M11);
+    }
+
+    private static EventDraft Draft(string title, DateTime start) => new() { Title = title, Start = start, End = start.AddHours(1) };
+
     private void Choose(string option) =>
         _panel.Prompts.Current!.Options.Single(o => o.Text == option).Command.Execute(null);
 }

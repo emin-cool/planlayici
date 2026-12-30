@@ -23,6 +23,7 @@ public sealed class CalendarViewModel : ObservableObject
     private EventEditorViewModel? _editor;
     private IReadOnlyList<CalendarEvent> _items = [];
     private bool _hidesDetails;
+    private bool _hidesPastDays;
     private string? _message;
 
     public CalendarViewModel(CalendarStore store, TimeProvider clock, PromptHost prompts)
@@ -106,19 +107,19 @@ public sealed class CalendarViewModel : ObservableObject
     public IReadOnlyList<DateOnly> Days => Mode switch
     {
         CalendarMode.Day => [Date],
-        CalendarMode.Week => WeekRange.Containing(Date).Days,
+        CalendarMode.Week => WeekRange.Containing(Date).Days.Where(d => d >= FirstWeekDay).ToArray(),
         _ => MonthGrid.Days(Date),
     };
 
     public string RangeTitle => Mode switch
     {
         CalendarMode.Day => Date.ToString(L.T("d MMMM dddd"), L.Culture),
-        CalendarMode.Week => WeekRange.Containing(Date).ShortTitle,
+        CalendarMode.Week => WeekRange.Containing(Date).ShortTitleFrom(FirstWeekDay),
         _ => Date.ToString("MMMM", L.Culture),
     };
 
     public string YearTitle => Mode == CalendarMode.Week
-        ? WeekRange.Containing(Date).YearTitle
+        ? WeekRange.Containing(Date).YearTitleFrom(FirstWeekDay)
         : Date.Year.ToString(L.Culture);
 
     public string PreviousName => L.F($"Önceki {RangeName}");
@@ -135,6 +136,22 @@ public sealed class CalendarViewModel : ObservableObject
             {
                 _message = null;
                 ShowEvents();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Haftada bugünden önceki günler yer tutmaz. Önceki haftalar ve özellikle açılan geçmiş bir gün
+    /// yine bütün haftayla görünür.
+    /// </summary>
+    public bool HidesPastDays
+    {
+        get => _hidesPastDays;
+        set
+        {
+            if (Set(ref _hidesPastDays, value))
+            {
+                RaiseRange();
             }
         }
     }
@@ -174,9 +191,24 @@ public sealed class CalendarViewModel : ObservableObject
     public bool HasUnsavedChanges => Editor is { IsDirty: true };
 
     /// <summary>Son işlemin sonucu; yoksa boş aralık bilgisi.</summary>
-    public string? Message => _message ?? (Events.Count > 0 ? null : L.F($"Bu {RangeName} kayıt yok"));
+    public string? Message => _message
+        ?? (Events.Count > 0 ? null
+            : Mode == CalendarMode.Week && Days.Count < 7 ? L.T("Kalan günlerde kayıt yok")
+            : L.F($"Bu {RangeName} kayıt yok"));
 
     public bool CanUndo => _store.CanUndo;
+
+    /// <summary>Hafta görünümünün ilk sütunu: pazartesi ya da geçen günler gizliyse bugün.</summary>
+    private DateOnly FirstWeekDay
+    {
+        get
+        {
+            var week = WeekRange.Containing(Date);
+            return HidesPastDays && week.Contains(Today) && Date >= Today ? Today : week.Monday;
+        }
+    }
+
+    public bool CanPaste => _store.Copied is not null;
 
     private string RangeName => Mode switch
     {
@@ -188,8 +220,22 @@ public sealed class CalendarViewModel : ObservableObject
     /// <summary>Gece yarısı ve saat dilimi değişikliğini yakalar; bakılan aralık değişmez.</summary>
     public void RefreshToday()
     {
+        var before = Today;
         Today = ReadToday();
-        ShowEvents();
+        if (!HidesPastDays || before == Today)
+        {
+            ShowEvents();
+            return;
+        }
+
+        // Dün de artık geçen gün: bugüne bakılıyorsa aynı haftada yeni güne geçilir.
+        if (_date == before && WeekRange.Containing(before).Contains(Today))
+        {
+            _date = Today;
+            Raise(nameof(Date));
+        }
+
+        RaiseRange();
     }
 
     /// <summary>Pencere öne gelince başka bir pencerenin yazdıkları da görünsün.</summary>
@@ -282,6 +328,74 @@ public sealed class CalendarViewModel : ObservableObject
                 L.T("Yalnız bu etkinlik mi, serinin tamamı mı değişsin?"),
                 scope => Commit(current, draft, scope, L.T("taşındı")));
         });
+    }
+
+    /// <summary>Ayrıntı açılmadan renk değiştirir; tekrarlayan etkinlikte kapsamı sorar.</summary>
+    public void Recolor(CalendarEvent item, EventColor color) => LeaveEditor(() =>
+    {
+        if (Find(item) is not { } current || current.Color == color)
+        {
+            return;
+        }
+
+        var draft = EventDraft.From(current) with { Color = color };
+        ChooseScope(
+            current,
+            L.T("Tekrarlayan etkinliğin rengi"),
+            L.T("Yalnız bu etkinlik mi, serinin tamamı mı değişsin?"),
+            scope =>
+            {
+                if (Try(() => _store.Change(current, draft, scope)))
+                {
+                    Finish(current.Title, L.T("yeni renginde"), null);
+                }
+            });
+    });
+
+    public void Copy(CalendarEvent item)
+    {
+        // Ekrandaki kayıt maskeli olabilir; gerçeği kopyalanır.
+        if (Find(item) is { } current)
+        {
+            _store.Copied = current;
+            Report($"{Named(current.Title)} {L.T("kopyalandı. Yapıştırmak için boş bir yere sağ tıkla.")}");
+        }
+    }
+
+    /// <summary>
+    /// Kopyayı verilen saate ekler; süresi, rengi, yeri, notu ve hatırlatması aynı kalır.
+    /// Seriden kopyalanan tek etkinliktir, görev bağı da taşınmaz.
+    /// </summary>
+    public void Paste(DateTime start) => LeaveEditor(() =>
+    {
+        if (_store.Copied is not { } copied)
+        {
+            return;
+        }
+
+        start = copied.IsAllDay ? start.Date : start;
+        var draft = EventDraft.From(copied) with
+        {
+            Start = start,
+            End = start + (copied.End - copied.Start),
+            Repeat = Repeat.None,
+            RepeatUntil = null,
+            Rule = null,
+        };
+        var overlap = _store.FindOverlap(draft, null, EditScope.Series);
+        if (Try(() => _store.Add(Guid.NewGuid(), draft)))
+        {
+            Finish(draft.Title, L.T("yapıştırıldı"), overlap);
+        }
+    });
+
+    /// <summary>Ay görünümünde saat seçilmez; etkinliğin kendi saati kalır.</summary>
+    public void PasteOn(DateOnly day)
+    {
+        if (_store.Copied is { } copied)
+        {
+            Paste(day.ToDateTime(TimeOnly.FromDateTime(copied.Start)));
+        }
     }
 
     /// <summary>
@@ -423,9 +537,11 @@ public sealed class CalendarViewModel : ObservableObject
     private void Finish(string title, string done, CalendarEvent? overlap)
     {
         Editor = null;
-        var text = $"{(HidesDetails ? L.T("Etkinlik") : $"“{title.Trim()}”")} {done}";
+        var text = $"{Named(title)} {done}";
         Report(Shown(overlap) is not { } other ? $"{text}." : L.F($"{text}; {EventText.DescribeShort(other)} ile çakışıyor."));
     }
+
+    private string Named(string title) => HidesDetails ? L.T("Etkinlik") : $"“{title.Trim()}”";
 
     private void Report(string message)
     {

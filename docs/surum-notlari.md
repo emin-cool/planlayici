@@ -1,8 +1,9 @@
 **English** · [Türkçe](#türkçe)
 
-- Reminders now sync with Google Calendar in both directions. Before, a reminder set in Planlayıcı stayed on your computer and Google showed its own default, usually 30 minutes. Reminders you already set are sent on the first sync.
-- Email reminders you set in Google Calendar are kept.
-- If you add an event without a reminder, Google still uses your calendar's default.
+- **Right-click menu.** Right-click an event to copy it or change its colour, then right-click an empty spot to paste. Works in day, week and month view, on Windows and Mac.
+- **Hide past days (Windows).** A new setting starts this week on the desktop from today, so the remaining days get wider. It is off by default.
+- **Text size on the desktop (Windows).** Set it between 80% and 150% in Settings.
+- **Long titles wrap.** They continue on the next line inside the event instead of being cut off.
 
 **Updating.** Download and run the new file. Your events, tasks and Google connection stay in place.
 
@@ -12,9 +13,10 @@
 
 ## Türkçe
 
-- Hatırlatmalar artık Google Takvim ile iki yönde eşitleniyor. Önceden Planlayıcı'da kurduğun hatırlatma bilgisayarında kalıyor, Google kendi varsayılanını (genelde 30 dakika) gösteriyordu. Daha önce kurdukların ilk eşitlemede gönderilir.
-- Google Takvim'de kurduğun e-posta hatırlatmaları korunur.
-- Hatırlatma seçmeden eklediğin etkinlikte Google yine takviminin varsayılanını kullanır.
+- **Sağ tık menüsü.** Etkinliğe sağ tıklayıp kopyala ya da rengini değiştir, sonra boş bir yere sağ tıklayıp yapıştır. Gün, hafta ve ay görünümünde, Windows'ta ve Mac'te çalışır.
+- **Geçmiş günleri gizle (Windows).** Yeni ayar masaüstündeki bu haftayı bugünden başlatır, kalan günler genişler. Başta kapalıdır.
+- **Masaüstündeki yazı boyutu (Windows).** Ayarlar'dan %80 ile %150 arasında seçilir.
+- **Uzun başlıklar alt satıra iner.** Artık kesilmek yerine etkinliğin içinde devam eder.
 
 **Güncelleme.** Yeni dosyayı indirip çalıştır. Etkinliklerin, görevlerin ve Google bağlantın yerinde kalır.
 

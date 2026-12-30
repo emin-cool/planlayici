@@ -21,7 +21,7 @@ public sealed class SettingsTests : IDisposable
     {
         var settings = Store.Load();
 
-        Assert.True(settings is { ShowPanel: true, TicksWhenLocked: true, HidesDetails: false });
+        Assert.True(settings is { ShowPanel: true, TicksWhenLocked: true, HidesDetails: false, HidesPastDays: false });
         Assert.Equal((PanelBackground.CustomImage, "Ctrl+Alt+C"), (settings.Background, settings.Hotkey));
         Assert.Null(settings.ImagePath);
     }
@@ -34,6 +34,8 @@ public sealed class SettingsTests : IDisposable
         settings.ShowPanel = false;
         settings.TicksWhenLocked = false;
         settings.HidesDetails = true;
+        settings.HidesPastDays = true;
+        settings.TextSize = 125;
         settings.StartsWithWindows = true;
         settings.ChooseImage.Execute(null);
         settings.Transparency = 40;
@@ -49,6 +51,8 @@ public sealed class SettingsTests : IDisposable
                 ShowPanel = false,
                 TicksWhenLocked = false,
                 HidesDetails = true,
+                HidesPastDays = true,
+                TextSize = 125,
                 ImagePath = @"C:\resim\deniz.jpg",
                 Transparency = 40,
                 Blur = 80,

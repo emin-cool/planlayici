@@ -282,6 +282,84 @@ public sealed class CalendarViewModelTests : IDisposable
         Assert.Equal((start, end), (calendar.Editor!.StartTime, calendar.Editor.EndTime));
     }
 
+    [Fact]
+    public void Kopyalanan_etkinlik_ayrintisiyla_yapistirilir_ve_geri_alinir()
+    {
+        var calendar = Open();
+        calendar.Paste(new DateTime(2026, 12, 31, 9, 0, 0));
+        Assert.Empty(calendar.Events);
+
+        var draft = new EventDraft
+        {
+            Title = "Kimya",
+            Start = new DateTime(2026, 12, 30, 13, 30, 0),
+            End = new DateTime(2026, 12, 30, 15, 15, 0),
+            Color = EventColor.Sand,
+            Location = "B-204",
+            Note = "Defter",
+            ReminderMinutes = 5,
+        };
+        calendar.AddNow(draft);
+        calendar.Copy(Assert.Single(calendar.Events));
+        Assert.Equal("“Kimya” kopyalandı. Yapıştırmak için boş bir yere sağ tıkla.", calendar.Message);
+
+        calendar.Paste(new DateTime(2027, 1, 1, 10, 0, 0));
+        Assert.Equal("“Kimya” yapıştırıldı.", calendar.Message);
+        var copy = Assert.Single(calendar.Events, e => e.Start.Day == 1);
+        Assert.Equal(
+            draft with { Start = new DateTime(2027, 1, 1, 10, 0, 0), End = new DateTime(2027, 1, 1, 11, 45, 0) }, EventDraft.From(copy));
+
+        calendar.PasteOn(new DateOnly(2027, 1, 2));
+        Assert.Equal(new DateTime(2027, 1, 2, 13, 30, 0), calendar.Events[^1].Start);
+
+        calendar.Undo.Execute(null);
+        calendar.Undo.Execute(null);
+        Assert.Equal(draft, EventDraft.From(Assert.Single(calendar.Events)));
+    }
+
+    [Fact]
+    public void Renk_ayrinti_acilmadan_degisir_ve_seride_kapsam_sorulur()
+    {
+        var calendar = OpenWith(Repeat.Daily);
+        calendar.Recolor(calendar.Events[0], EventColor.Sage);
+        Assert.False(_prompts.IsOpen); // Zaten o renkte.
+
+        calendar.Recolor(calendar.Events[1], EventColor.Sand);
+        Choose("Yalnız bu etkinlik");
+        Assert.Equal((EventColor.Sage, EventColor.Sand, "“Ders” yeni renginde."), (calendar.Events[0].Color, calendar.Events[1].Color, calendar.Message));
+        Assert.False(calendar.IsEditing);
+
+        calendar.Undo.Execute(null);
+        calendar.Recolor(calendar.Events[0], EventColor.Ice);
+        Choose("Tüm seri");
+        Assert.All(calendar.Events, e => Assert.Equal(EventColor.Ice, e.Color));
+    }
+
+    [Fact]
+    public void Seriden_yalniz_tiklanan_gun_kopyalanir()
+    {
+        var calendar = OpenWith(Repeat.Weekly);
+        calendar.Copy(Assert.Single(calendar.Events));
+        calendar.Paste(new DateTime(2026, 12, 31, 10, 0, 0));
+
+        Assert.Equal([Repeat.Weekly, Repeat.None], calendar.Events.Select(e => e.Repeat));
+        calendar.Next.Execute(null);
+        Assert.Single(calendar.Events);
+    }
+
+    [Fact]
+    public void Tam_gun_kaydi_saate_yapistirilsa_da_tam_gun_kalir()
+    {
+        var calendar = Open();
+        var day = new DateTime(2026, 12, 29);
+        calendar.AddNow(new EventDraft { Title = "Gezi", Start = day, End = day.AddDays(2), IsAllDay = true });
+        calendar.Copy(Assert.Single(calendar.Events));
+        calendar.Paste(new DateTime(2027, 1, 1, 15, 30, 0));
+
+        var copy = calendar.Events.Single(e => e.Start != day);
+        Assert.Equal((true, new DateTime(2027, 1, 1), new DateTime(2027, 1, 3)), (copy.IsAllDay, copy.Start, copy.End));
+    }
+
     private void Choose(string option) =>
         _prompts.Current!.Options.Single(o => o.Text == option).Command.Execute(null);
 

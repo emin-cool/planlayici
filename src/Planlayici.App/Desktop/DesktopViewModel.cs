@@ -32,7 +32,7 @@ public sealed class DesktopViewModel : ObservableObject
         Themes = themes;
         _settings = settings;
         _look = PanelLook.From(settings);
-        ApplyPrivacy();
+        ApplyContent();
 
         ToggleResize = new RelayCommand(() => IsResizing = IsEditing && !IsResizing);
         OpenSettings = new RelayCommand(() => SettingsRequested?.Invoke());
@@ -67,8 +67,9 @@ public sealed class DesktopViewModel : ObservableObject
             if (Set(ref _settings, value))
             {
                 _look = PanelLook.From(value);
-                ApplyPrivacy();
+                ApplyContent();
                 Raise(nameof(LookNotice));
+                Raise(nameof(TextScale));
                 Raise(nameof(CanTick));
                 Raise(nameof(LockHint));
                 RaiseBrushes();
@@ -120,6 +121,17 @@ public sealed class DesktopViewModel : ObservableObject
     }
 
     public string? LookNotice => _look.Notice;
+
+    /// <summary>Takvim ile görev listesi aynı alana, bu ölçekte çizilir; saat ve gün sütunları yine sığar.</summary>
+    public Transform TextScale
+    {
+        get
+        {
+            var scale = new ScaleTransform(Settings.TextSize / 100, Settings.TextSize / 100);
+            scale.Freeze();
+            return scale;
+        }
+    }
 
     /// <summary>Yalnız gerçekten bağlı hesaplar; bağlantı yoksa boş.</summary>
     public string? SyncText
@@ -219,7 +231,11 @@ public sealed class DesktopViewModel : ObservableObject
         }
     }
 
-    private void ApplyPrivacy() => Calendar.HidesDetails = Tasks.HidesDetails = Settings.HidesDetails;
+    private void ApplyContent()
+    {
+        Calendar.HidesDetails = Tasks.HidesDetails = Settings.HidesDetails;
+        Calendar.HidesPastDays = Settings.HidesPastDays;
+    }
 
     private void RaiseBrushes()
     {

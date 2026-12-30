@@ -95,7 +95,7 @@
                     <TextBlock DockPanel.Dock="Top" Style="{StaticResource Notice}" Margin="0,0,0,8" Text="{Binding Notice}" />
                     <TextBlock DockPanel.Dock="Top" Style="{StaticResource Notice}" Margin="0,0,0,8" Text="{Binding LookNotice}" />
                     <TextBlock DockPanel.Dock="Top" Style="{StaticResource Notice}" Margin="0,0,0,8" Text="{Binding LayerNotice}" />
-                    <local:WeekView x:Name="Week" FitToHeight="True" ClickCreates="True" IsInteractive="{Binding IsEditing}"
+                    <local:WeekView x:Name="Week" LayoutTransform="{Binding TextScale}" FitToHeight="True" ClickCreates="True" IsInteractive="{Binding IsEditing}"
                                     Days="{Binding Calendar.Days}" Today="{Binding Calendar.Today}" Events="{Binding Calendar.Events}" Selected="{Binding Calendar.Selected}" />
                 </DockPanel>
 
@@ -108,7 +108,7 @@
                         </DockPanel>
                         <TextBlock DockPanel.Dock="Top" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Text="{Binding Tasks.EmptyText}"
                                    Visibility="{Binding Tasks.EmptyText, Converter={x:Static local:VisibleWhenSet.Instance}}" />
-                        <ScrollViewer x:Name="TaskScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <ScrollViewer x:Name="TaskScroll" LayoutTransform="{Binding TextScale}" VerticalScrollBarVisibility="Auto" Focusable="False">
                             <ItemsControl x:Name="TaskItems" ItemsSource="{Binding Tasks.Rows}" Focusable="False" AutomationProperties.Name="{local:Tr 'Yapılacaklar'}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>

@@ -28,7 +28,7 @@ The Mac version is new and is marked beta. It has everything below except the de
 - **On your desktop (Windows).** The week and today's tasks sit on the wallpaper, under your windows. Lock it and clicks pass through; press Ctrl+Alt+C to edit.
 - **One line to add.** Type `friday 6pm-8pm dinner` or `yarın 15:00 diş hekimi`. You see what will be added before you save.
 - **Tasks that get a time slot.** Give a task an hour in the calendar. The two stay linked.
-- **Day, week and month.** Drag to move, pull an edge to change the length, repeat events, get reminders.
+- **Day, week and month.** Drag to move, pull an edge to change the length, repeat events, get reminders. Right-click to copy, paste or change the colour.
 - **Google Calendar and Google Tasks, if you want them.** Two-way sync, optional. It currently needs [your own Google client file](docs/GOOGLE-BAGLAMA.md) (guide in Turkish).
 - **Your data stays yours.** One file on your computer, a daily backup kept for 14 days, `.ics` import and export.
 - Five themes, a private mode that hides names, and undo for every change.

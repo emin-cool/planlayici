@@ -101,6 +101,12 @@ public sealed class SettingsViewModel : ObservableObject
         set => Save(s => s with { TicksWhenLocked = value });
     }
 
+    public bool HidesPastDays
+    {
+        get => _preferences.Current.HidesPastDays;
+        set => Save(s => s with { HidesPastDays = value });
+    }
+
     public bool HidesDetails
     {
         get => _preferences.Current.HidesDetails;
@@ -176,6 +182,22 @@ public sealed class SettingsViewModel : ObservableObject
         get => _draft.Blur;
         set => ChangeDraft(d => d with { Blur = Math.Round(value) });
     }
+
+    /// <summary>Yüzde; diğer sürgülerden farklı olarak hemen masaüstüne geçer.</summary>
+    public double TextSize
+    {
+        get => _preferences.Current.TextSize;
+        set
+        {
+            var next = Math.Round(value);
+            if (next != TextSize)
+            {
+                Save(s => s with { TextSize = next });
+            }
+        }
+    }
+
+    public string TextSizeText => L.F($"%{(int)TextSize}");
 
     public string TransparencyText => L.F($"%{(int)Transparency}");
 

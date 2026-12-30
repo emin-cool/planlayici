@@ -86,12 +86,16 @@ public sealed class WeekView : Grid
         _hours.MouseMove += Drag;
         _hours.MouseLeftButtonUp += Release;
         _hours.LostMouseCapture += (_, _) => CancelDrag();
+        ContextMenuOpening += OpenMenu;
     }
 
     public event Action<CalendarEvent>? EventActivated;
     public event Action<CalendarEvent, DateTime, DateTime>? EventMoved;
     public event Action<DateTime, DateTime>? RangeRequested;
     public event Action<DateOnly>? DayRequested;
+    public event Action<CalendarEvent>? CopyRequested;
+    public event Action<CalendarEvent, EventColor>? ColorRequested;
+    public event Action<DateTime>? PasteRequested;
 
     private enum DragKind
     {
@@ -124,6 +128,9 @@ public sealed class WeekView : Grid
         get => (CalendarEvent?)GetValue(SelectedProperty);
         set => SetValue(SelectedProperty, value);
     }
+
+    /// <summary>Sağ tık menüsü açılırken sorulur: kopyalanmış etkinlik var mı?</summary>
+    public Func<bool>? CanPaste { get; set; }
 
     public bool FitToHeight { get; set; }
 
@@ -448,12 +455,38 @@ public sealed class WeekView : Grid
         }
     }
 
-    /// <summary>Tıklanan yarım saatten başlayan bir saat.</summary>
     private void RequestHourAt(int dayIndex, double y)
     {
-        var minute = Math.Floor(_hours.MinuteAt(y) / 30) * 30;
-        var (start, end) = EventDrag.Range(_hours.Days[dayIndex], minute, minute + 60);
+        var (start, end) = HourAt(dayIndex, y);
         RangeRequested?.Invoke(start, end);
+    }
+
+    /// <summary>Tıklanan yarım saatten başlayan bir saat.</summary>
+    private (DateTime Start, DateTime End) HourAt(int dayIndex, double y)
+    {
+        var minute = Math.Floor(_hours.MinuteAt(y) / 30) * 30;
+        return EventDrag.Range(_hours.Days[dayIndex], minute, minute + 60);
+    }
+
+    /// <summary>Etkinlikte "Kopyala" ve renkler, saat ızgarasında "Yapıştır". Kilitli panelde menü yoktur.</summary>
+    private void OpenMenu(object sender, ContextMenuEventArgs e)
+    {
+        e.Handled = true;
+        if (!IsInteractive || _drag is not null)
+        {
+            return;
+        }
+
+        // Klavyeden açılınca konum yoktur; yalnız odaktaki etkinlik kopyalanır.
+        var position = Mouse.GetPosition(_hours);
+        var isInHours = e.CursorLeft >= 0 && _scroll.IsMouseOver;
+        DateTime? start = isInHours && _hours.DayIndexAt(position.X) is { } day ? HourAt(day, position.Y).Start : null;
+        EventMenu.Open(
+            FindBlock(e.OriginalSource),
+            CanPaste?.Invoke() == true,
+            item => CopyRequested?.Invoke(item),
+            (item, color) => ColorRequested?.Invoke(item, color),
+            start is { } at ? () => PasteRequested?.Invoke(at) : null);
     }
 
     /// <summary>Kutunun üst ve alt kenarı süreyi değiştirir; gece yarısında kesilen kenar değiştirmez.</summary>
