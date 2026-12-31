@@ -12,6 +12,8 @@ internal sealed class WeekHoursPanel : Panel
     public const double GutterWidth = 64;
     public const double VerticalInset = 12;
 
+    private static readonly double[] HaloWidths = [7, 5, 3, 1.5];
+
     // Çizim fırçaları özellik olduğu için tema değişince ızgara kendiliğinden yeniden çizilir.
     private static readonly DependencyProperty LineBrushProperty = DependencyProperty.Register(
         "LineBrush", typeof(Brush), typeof(WeekHoursPanel),
@@ -21,10 +23,15 @@ internal sealed class WeekHoursPanel : Panel
         "LabelBrush", typeof(Brush), typeof(WeekHoursPanel),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    private static readonly DependencyProperty HaloBrushProperty = DependencyProperty.Register(
+        "HaloBrush", typeof(Brush), typeof(WeekHoursPanel),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public WeekHoursPanel()
     {
         SetResourceReference(LineBrushProperty, "GridLine");
         SetResourceReference(LabelBrushProperty, "TextPrimary");
+        SetResourceReference(HaloBrushProperty, GlassLook.HaloBrushKey);
     }
 
     public IReadOnlyList<DateOnly> Days { get; set; } = [];
@@ -93,7 +100,20 @@ internal sealed class WeekHoursPanel : Panel
 
             var label = new FormattedText(
                 $"{hour % 24:00}:00", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, 14, labelBrush, pixelsPerDip);
-            drawing.DrawText(label, new Point(GutterWidth - 16 - label.Width, y - label.Height / 2));
+            var place = new Point(GutterWidth - 16 - label.Width, y - label.Height / 2);
+            if (GetValue(HaloBrushProperty) is Brush halo)
+            {
+                // Izgaraya efekt verilirse etkinlikler de bulanır; hale burada kalınlaşan çizgilerle çizilir.
+                var outline = label.BuildGeometry(place);
+                foreach (var width in HaloWidths)
+                {
+                    var pen = new Pen(halo, width) { LineJoin = PenLineJoin.Round };
+                    pen.Freeze();
+                    drawing.DrawGeometry(null, pen, outline);
+                }
+            }
+
+            drawing.DrawText(label, place);
         }
 
         var dayWidth = DayWidth(RenderSize.Width);

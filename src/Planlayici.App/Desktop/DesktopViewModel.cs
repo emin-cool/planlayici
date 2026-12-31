@@ -1,6 +1,8 @@
 using System.ComponentModel;
+using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Planlayici.Core;
 using ThemeCatalog = Planlayici.App.Themes;
 
@@ -15,6 +17,7 @@ public sealed class DesktopViewModel : ObservableObject
     /// <summary>Düzenlerken pencere öne gelir; altındaki uygulamalar yazılara karışmasın.</summary>
     private const double EditingOpacity = 0.94;
 
+    private readonly DispatcherTimer _dropDone = new() { Interval = TimeSpan.FromSeconds(4) };
     private bool _isLocked = true;
     private bool _isResizing;
     private string? _notice;
@@ -33,6 +36,17 @@ public sealed class DesktopViewModel : ObservableObject
         _settings = settings;
         _look = PanelLook.From(settings);
         ApplyContent();
+        _dropDone.Tick += (_, _) =>
+        {
+            _dropDone.Stop();
+            Tasks.DropDone();
+        };
+        Tasks.DoneLingers += () =>
+        {
+            // Art arda işaretlerken liste elin altında kaymasın: süre son işaretten sayılır.
+            _dropDone.Stop();
+            _dropDone.Start();
+        };
 
         ToggleResize = new RelayCommand(() => IsResizing = IsEditing && !IsResizing);
         OpenSettings = new RelayCommand(() => SettingsRequested?.Invoke());
@@ -148,12 +162,28 @@ public sealed class DesktopViewModel : ObservableObject
     {
         get
         {
+            if (IsGlass)
+            {
+                var film = IsEditing
+                    ? GlassLook.Palette(Settings, ThemeCatalog.Current).Color("AppBackground")
+                    : GlassLook.Film(Settings);
+                film.A = (byte)Math.Round(255 * (IsEditing ? EditingOpacity : GlassLook.FilmOpacity(Settings.Transparency)));
+                return Frozen(new SolidColorBrush(film));
+            }
+
             var opacity = _look.TintOpacity(ThemeCatalog.Current, Settings.Transparency);
             var color = ThemeCatalog.Current.Color("AppBackground");
             color.A = (byte)Math.Ceiling(255 * (IsEditing ? Math.Max(opacity, EditingOpacity) : opacity));
             return Frozen(new SolidColorBrush(color));
         }
     }
+
+    public bool IsGlass => Settings.Background == PanelBackground.Glass;
+
+    /// <summary>Camda panelin kendi renkleri; boşsa uygulamanın teması geçerlidir.</summary>
+    public ResourceDictionary? PanelResources => IsGlass
+        ? GlassLook.Resources(Settings, ThemeCatalog.Current, IsEditing)
+        : null;
 
     /// <summary>Kısayol, kilit simgesi ve tepsi menüsü. Soru açıkken önce o yanıtlanır.</summary>
     public void ToggleLock()
@@ -235,12 +265,15 @@ public sealed class DesktopViewModel : ObservableObject
     {
         Calendar.HidesDetails = Tasks.HidesDetails = Settings.HidesDetails;
         Calendar.HidesPastDays = Settings.HidesPastDays;
+        Tasks.HidesDone = Settings.HidesDone;
     }
 
     private void RaiseBrushes()
     {
         Raise(nameof(ImageBrush));
         Raise(nameof(TintBrush));
+        Raise(nameof(IsGlass));
+        Raise(nameof(PanelResources));
     }
 
     private static Brush Frozen(Brush brush)

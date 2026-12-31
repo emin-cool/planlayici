@@ -19,6 +19,8 @@
         </Setter>
     </Style>
 
+    <CornerRadius x:Key="BlockCorner">4</CornerRadius>
+
     <Style x:Key="PageTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource TitleFont}" />
         <Setter Property="FontSize" Value="28" />

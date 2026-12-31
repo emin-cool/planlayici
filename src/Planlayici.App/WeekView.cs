@@ -34,6 +34,9 @@ public sealed class WeekView : Grid
     public static readonly DependencyProperty EventsProperty = DependencyProperty.Register(
         nameof(Events), typeof(IReadOnlyList<CalendarEvent>), typeof(WeekView), new PropertyMetadata(null, OnChanged));
 
+    public static readonly DependencyProperty EmptyBeforeProperty = DependencyProperty.Register(
+        nameof(EmptyBefore), typeof(DateOnly?), typeof(WeekView), new PropertyMetadata(null, OnChanged));
+
     public static readonly DependencyProperty SelectedProperty = DependencyProperty.Register(
         nameof(Selected), typeof(CalendarEvent), typeof(WeekView), new PropertyMetadata(null, OnSelectedChanged));
 
@@ -51,6 +54,11 @@ public sealed class WeekView : Grid
 
     public WeekView()
     {
+        foreach (var row in new[] { _header, _earlier, _later })
+        {
+            row.SetResourceReference(EffectProperty, GlassLook.GroupHaloKey);
+        }
+
         _allDayScroll = new ScrollViewer
         {
             Content = _allDay,
@@ -121,6 +129,13 @@ public sealed class WeekView : Grid
     {
         get => (IReadOnlyList<CalendarEvent>?)GetValue(EventsProperty);
         set => SetValue(EventsProperty, value);
+    }
+
+    /// <summary>Bu günden önceki sütunlar yerinde kalır, etkinlikleri çizilmez.</summary>
+    public DateOnly? EmptyBefore
+    {
+        get => (DateOnly?)GetValue(EmptyBeforeProperty);
+        set => SetValue(EmptyBeforeProperty, value);
     }
 
     public CalendarEvent? Selected
@@ -252,7 +267,7 @@ public sealed class WeekView : Grid
         {
             _header.Children.Add(CreateDayHeader(day, day == Today));
 
-            var placements = DayLayout.Arrange(Events ?? [], day);
+            var placements = DayLayout.Arrange(day < EmptyBefore ? [] : Events ?? [], day);
             _earlier.Children.Add(CreateOutsideMarker(placements.Where(IsEarlier).ToList(), "↑", L.T("08:00 öncesi")));
             _later.Children.Add(CreateOutsideMarker(placements.Where(IsLater).ToList(), "↓", L.T("22:00 sonrası")));
         }
@@ -277,7 +292,9 @@ public sealed class WeekView : Grid
         _hours.Children.Clear();
         foreach (var day in _hours.Days)
         {
-            foreach (var placement in DayLayout.Arrange(events, day).Where(p => !IsEarlier(p) && !IsLater(p)))
+            // Boş sütunda da sürüklenen kayıt görünür.
+            var shown = day < EmptyBefore ? events.Where(e => ReferenceEquals(e, _drag?.Preview)) : events;
+            foreach (var placement in DayLayout.Arrange(shown, day).Where(p => !IsEarlier(p) && !IsLater(p)))
             {
                 var isPreview = ReferenceEquals(placement.Event, _drag?.Preview);
                 var block = new EventBlock(placement.Event, placement);
@@ -312,7 +329,8 @@ public sealed class WeekView : Grid
         _allDay.Children.Clear();
         _allDay.ColumnDefinitions.Clear();
         _allDay.RowDefinitions.Clear();
-        var placements = AllDayLayout.Arrange(Events ?? [], days);
+        var empty = days.Count(d => d < EmptyBefore);
+        var placements = AllDayLayout.Arrange(Events ?? [], days.Skip(empty).ToList());
         _allDayScroll.Visibility = placements.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (placements.Count == 0)
         {
@@ -336,6 +354,7 @@ public sealed class WeekView : Grid
 
         var label = new TextBlock { Text = L.T("Tam gün"), FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
         label.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
+        label.SetResourceReference(EffectProperty, GlassLook.HaloKey);
         _allDay.Children.Add(label);
 
         foreach (var placement in placements)
@@ -349,7 +368,7 @@ public sealed class WeekView : Grid
             }
 
             SetRow(block, placement.Lane);
-            SetColumn(block, placement.Column + 1);
+            SetColumn(block, placement.Column + empty + 1);
             SetColumnSpan(block, placement.ColumnCount);
             _allDay.Children.Add(block);
         }
@@ -533,6 +552,7 @@ public sealed class WeekView : Grid
         };
         var fullName = day.ToString(L.T("d MMMM dddd"), L.Culture) + (isToday ? L.T(", bugün") : "");
         name.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
+        name.SetResourceReference(EffectProperty, GlassLook.HaloKey);
         AutomationProperties.SetName(name, fullName);
 
         var number = new TextBlock
@@ -557,6 +577,10 @@ public sealed class WeekView : Grid
         if (isToday)
         {
             badge.SetResourceReference(Border.BackgroundProperty, "Accent");
+        }
+        else
+        {
+            number.SetResourceReference(EffectProperty, GlassLook.HaloKey);
         }
 
         row.Children.Add(name);
@@ -592,6 +616,7 @@ public sealed class WeekView : Grid
             ToolTip = descriptions,
         };
         marker.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
+        marker.SetResourceReference(EffectProperty, GlassLook.HaloKey);
         AutomationProperties.SetName(marker, $"{where}: {descriptions}");
         return marker;
     }

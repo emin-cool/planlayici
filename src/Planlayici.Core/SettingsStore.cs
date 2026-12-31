@@ -10,6 +10,15 @@ public enum PanelBackground
 
     /// <summary>Panel yarı saydamdır, arkasında o anki Windows arka planı görünür.</summary>
     Windows,
+
+    /// <summary>Panel camdır: film tamamen kalkabilir, yazılar arkalarındaki haleyle okunur.</summary>
+    Glass,
+}
+
+public enum GlassTone
+{
+    White,
+    Dark,
 }
 
 /// <summary>Panel boşsa varsayılan yerleşim, ImagePath boşsa uygulamayla gelen görsel kullanılır.</summary>
@@ -23,8 +32,11 @@ public sealed record AppearanceSettings(string? Theme = null, PanelBounds? Panel
 
     public bool TicksWhenLocked { get; init; } = true;
 
-    /// <summary>Panelde içinde bulunulan haftanın geçen günleri yer tutmaz.</summary>
+    /// <summary>Panelde içinde bulunulan haftanın geçen günleri boş görünür.</summary>
     public bool HidesPastDays { get; init; }
+
+    /// <summary>Yapılan görev panelden kalkar; uygulamadaki Tamamlananlar'da durur.</summary>
+    public bool HidesDone { get; init; } = true;
 
     public string Hotkey { get; init; } = DefaultHotkey;
 
@@ -32,8 +44,14 @@ public sealed record AppearanceSettings(string? Theme = null, PanelBounds? Panel
 
     public string? ImagePath { get; init; }
 
-    /// <summary>0–100. En yüksek değer bile metni okunur bırakır; gerçek saydamlık temaya göre hesaplanır.</summary>
+    /// <summary>0–100. En yüksek değer bile metni okunur bırakır; gerçek saydamlık temaya göre hesaplanır. Camda 100, filmsizdir.</summary>
     public double Transparency { get; init; } = 70;
+
+    /// <summary>Cam panelin filmi.</summary>
+    public GlassTone Glass { get; init; } = GlassTone.White;
+
+    /// <summary>Cam paneldeki yazıların rengi, "#RRGGBB"; boşsa camın tonuna göre seçilir.</summary>
+    public string? GlassText { get; init; }
 
     /// <summary>0–100; yalnız özel görselde.</summary>
     public double Blur { get; init; } = 24;

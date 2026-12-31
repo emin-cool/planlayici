@@ -107,19 +107,19 @@ public sealed class CalendarViewModel : ObservableObject
     public IReadOnlyList<DateOnly> Days => Mode switch
     {
         CalendarMode.Day => [Date],
-        CalendarMode.Week => WeekRange.Containing(Date).Days.Where(d => d >= FirstWeekDay).ToArray(),
+        CalendarMode.Week => WeekRange.Containing(Date).Days,
         _ => MonthGrid.Days(Date),
     };
 
     public string RangeTitle => Mode switch
     {
         CalendarMode.Day => Date.ToString(L.T("d MMMM dddd"), L.Culture),
-        CalendarMode.Week => WeekRange.Containing(Date).ShortTitleFrom(FirstWeekDay),
+        CalendarMode.Week => WeekRange.Containing(Date).ShortTitle,
         _ => Date.ToString("MMMM", L.Culture),
     };
 
     public string YearTitle => Mode == CalendarMode.Week
-        ? WeekRange.Containing(Date).YearTitleFrom(FirstWeekDay)
+        ? WeekRange.Containing(Date).YearTitle
         : Date.Year.ToString(L.Culture);
 
     public string PreviousName => L.F($"Önceki {RangeName}");
@@ -141,8 +141,8 @@ public sealed class CalendarViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Haftada bugünden önceki günler yer tutmaz. Önceki haftalar ve özellikle açılan geçmiş bir gün
-    /// yine bütün haftayla görünür.
+    /// Haftada bugünden önceki günlerin sütunu yerinde kalır ama boş görünür. Önceki haftalar ve özellikle
+    /// açılan geçmiş bir günün haftası dolu görünür.
     /// </summary>
     public bool HidesPastDays
     {
@@ -193,20 +193,14 @@ public sealed class CalendarViewModel : ObservableObject
     /// <summary>Son işlemin sonucu; yoksa boş aralık bilgisi.</summary>
     public string? Message => _message
         ?? (Events.Count > 0 ? null
-            : Mode == CalendarMode.Week && Days.Count < 7 ? L.T("Kalan günlerde kayıt yok")
+            : EmptyBefore > Days[0] ? L.T("Kalan günlerde kayıt yok")
             : L.F($"Bu {RangeName} kayıt yok"));
 
     public bool CanUndo => _store.CanUndo;
 
-    /// <summary>Hafta görünümünün ilk sütunu: pazartesi ya da geçen günler gizliyse bugün.</summary>
-    private DateOnly FirstWeekDay
-    {
-        get
-        {
-            var week = WeekRange.Containing(Date);
-            return HidesPastDays && week.Contains(Today) && Date >= Today ? Today : week.Monday;
-        }
-    }
+    /// <summary>Geçen günler gizliyken bugün: ondan önceki sütunlar boş çizilir. Gizlenmiyorsa null.</summary>
+    public DateOnly? EmptyBefore =>
+        HidesPastDays && Mode == CalendarMode.Week && Date >= Today && WeekRange.Containing(Date).Contains(Today) ? Today : null;
 
     public bool CanPaste => _store.Copied is not null;
 
@@ -385,6 +379,7 @@ public sealed class CalendarViewModel : ObservableObject
         var overlap = _store.FindOverlap(draft, null, EditScope.Series);
         if (Try(() => _store.Add(Guid.NewGuid(), draft)))
         {
+            ShowDayOf(draft);
             Finish(draft.Title, L.T("yapıştırıldı"), overlap);
         }
     });
@@ -441,6 +436,7 @@ public sealed class CalendarViewModel : ObservableObject
             var overlap = _store.FindOverlap(draft, null, EditScope.Series);
             if (Try(() => _store.Add(editor.NewId, draft)))
             {
+                ShowDayOf(draft);
                 Finish(draft.Title, L.T("eklendi"), overlap);
                 then?.Invoke();
             }
@@ -530,6 +526,7 @@ public sealed class CalendarViewModel : ObservableObject
             return false;
         }
 
+        ShowDayOf(draft);
         Finish(draft.Title, done, overlap);
         return true;
     }
@@ -542,6 +539,15 @@ public sealed class CalendarViewModel : ObservableObject
     }
 
     private string Named(string title) => HidesDetails ? L.T("Etkinlik") : $"“{title.Trim()}”";
+
+    /// <summary>Boş görünen bir güne yazılan kayıt kaybolmuş sanılmasın; o hafta dolu gösterilir.</summary>
+    private void ShowDayOf(EventDraft draft)
+    {
+        if (DateOnly.FromDateTime(draft.Start) is var day && day < EmptyBefore)
+        {
+            Date = day;
+        }
+    }
 
     private void Report(string message)
     {
@@ -613,6 +619,7 @@ public sealed class CalendarViewModel : ObservableObject
         _message = null;
         ShowEvents();
         Raise(nameof(Days));
+        Raise(nameof(EmptyBefore));
         Raise(nameof(RangeTitle));
         Raise(nameof(YearTitle));
         Raise(nameof(PreviousName));
@@ -624,7 +631,7 @@ public sealed class CalendarViewModel : ObservableObject
     private void ShowEvents()
     {
         var days = Days;
-        _items = _store.Between(days[0], days[^1].AddDays(1));
+        _items = _store.Between(EmptyBefore ?? days[0], days[^1].AddDays(1));
         Events = HidesDetails ? _items.Select(e => e.Masked()).ToList() : _items;
         Raise(nameof(Message));
     }

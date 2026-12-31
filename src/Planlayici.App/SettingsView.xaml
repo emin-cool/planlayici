@@ -32,7 +32,8 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource GroupTitle}" Text="{local:Tr 'Masaüstü'}" />
                     <CheckBox Style="{StaticResource SwitchCheckBox}" Content="{local:Tr 'Masaüstünde göster'}" IsChecked="{Binding ShowPanel}" />
-                    <CheckBox Style="{StaticResource SwitchCheckBox}" Content="{local:Tr 'Geçmiş günleri gizle'}" ToolTip="{local:Tr 'Bu haftanın geçen günleri masaüstünde yer tutmaz, kalan günler genişler.'}" IsChecked="{Binding HidesPastDays}" />
+                    <CheckBox Style="{StaticResource SwitchCheckBox}" Content="{local:Tr 'Geçmiş günleri gizle'}" ToolTip="{local:Tr 'Bu haftanın geçen günleri masaüstünde boş görünür.'}" IsChecked="{Binding HidesPastDays}" />
+                    <CheckBox Style="{StaticResource SwitchCheckBox}" Content="{local:Tr 'Yapılan görevler kalksın'}" ToolTip="{local:Tr 'İşaretlenen görev birkaç saniye sonra masaüstünden kalkar. Uygulamadaki Tamamlananlar filtresinde durur.'}" IsChecked="{Binding HidesDone}" />
                     <CheckBox Style="{StaticResource SwitchCheckBox}" Content="{local:Tr 'Görevler kilitliyken işaretlenebilsin'}" IsChecked="{Binding TicksWhenLocked}" />
                     <CheckBox Style="{StaticResource SwitchCheckBox}" Content="{local:Tr 'Etkinlik ve görev metinlerini gizle'}" ToolTip="{local:Tr 'Takvimde ve listelerde başlıkların yerine “Etkinlik” ve “Görev” yazar. Bildirimler de gizlenir.'}" IsChecked="{Binding HidesDetails}" />
                     <CheckBox Style="{StaticResource SwitchCheckBox}" Content="{local:Tr 'Windows ile başlat'}" ToolTip="{local:Tr 'Oturum açılınca masaüstü paneli ve tepsi simgesi hazır olur.'}" IsChecked="{Binding StartsWithWindows}"
@@ -87,12 +88,35 @@
                                Visibility="{Binding UsesImage, Converter={StaticResource BoolToVisibility}}" />
                     <RadioButton Style="{StaticResource FieldRadioButton}" GroupName="Zemin" Content="{local:Tr 'Windows arka planı'}"
                                  IsChecked="{Binding Background, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static core:PanelBackground.Windows}}" />
+                    <RadioButton Style="{StaticResource FieldRadioButton}" GroupName="Zemin" Content="{local:Tr 'Cam (saydam)'}"
+                                 IsChecked="{Binding Background, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static core:PanelBackground.Glass}}" />
+                    <StackPanel Margin="30,0,0,0" Visibility="{Binding UsesGlass, Converter={StaticResource BoolToVisibility}}">
+                        <WrapPanel>
+                            <RadioButton Style="{StaticResource FieldRadioButton}" Margin="0,0,24,0" GroupName="Cam" Content="{local:Tr 'Beyaz cam'}"
+                                         IsChecked="{Binding Glass, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static core:GlassTone.White}}" />
+                            <RadioButton Style="{StaticResource FieldRadioButton}" GroupName="Cam" Content="{local:Tr 'Koyu cam'}"
+                                         IsChecked="{Binding Glass, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static core:GlassTone.Dark}}" />
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Tr 'Yazı rengi'}" />
+                        <ItemsControl ItemsSource="{Binding GlassTexts}" Focusable="False" AutomationProperties.Name="{local:Tr 'Yazı rengi'}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <RadioButton Style="{StaticResource ThemeSwatch}" GroupName="YaziRengi" Margin="-4,0,8,4" Content="{Binding Name}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
 
                     <DockPanel Margin="0,12,0,0">
                         <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource TextSecondary}" Text="{Binding TransparencyText}" />
                         <TextBlock Text="{local:Tr 'Saydamlık'}" />
                     </DockPanel>
-                    <Slider Style="{StaticResource FieldSlider}" Value="{Binding Transparency, Delay=80}" ToolTip="{local:Tr 'En yüksek değerde de yazılar okunur kalır.'}" AutomationProperties.Name="{local:Tr 'Saydamlık'}" />
+                    <Slider Style="{StaticResource FieldSlider}" Value="{Binding Transparency, Delay=80}" ToolTip="{Binding TransparencyHint}" AutomationProperties.Name="{local:Tr 'Saydamlık'}" />
                     <StackPanel Visibility="{Binding UsesImage, Converter={StaticResource BoolToVisibility}}">
                         <DockPanel Margin="0,8,0,0">
                             <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource TextSecondary}" Text="{Binding BlurText}" />

@@ -3,13 +3,40 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Planlayici.App"
              Focusable="False" Foreground="{DynamicResource TextPrimary}" FontFamily="{StaticResource UiFont}" FontSize="15">
+    <UserControl.Resources>
+        <Style x:Key="PanelLayer" TargetType="Border">
+            <Setter Property="CornerRadius" Value="12" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsGlass}" Value="True">
+                    <Setter Property="CornerRadius" Value="22" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
     <!-- DataContext: DesktopViewModel. Masaüstü penceresi ve ayarlardaki önizleme aynı görünümü kullanır. -->
     <Grid>
         <Border CornerRadius="12" Background="{Binding ImageBrush}" />
-        <Border CornerRadius="12" Background="{Binding TintBrush}" />
-        <Border CornerRadius="12" BorderThickness="2">
+        <Border Style="{StaticResource PanelLayer}" Background="{Binding TintBrush}" />
+        <!-- Camın kenar ışığı ve üstten gelen yansıma. -->
+        <Border CornerRadius="22" BorderThickness="1.5" IsHitTestVisible="False" Visibility="{Binding IsGlass, Converter={StaticResource BoolToVisibility}}">
+            <Border.BorderBrush>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Offset="0" Color="#D9FFFFFF" />
+                    <GradientStop Offset="0.35" Color="#40FFFFFF" />
+                    <GradientStop Offset="0.7" Color="#26FFFFFF" />
+                    <GradientStop Offset="1" Color="#99FFFFFF" />
+                </LinearGradientBrush>
+            </Border.BorderBrush>
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Offset="0" Color="#26FFFFFF" />
+                    <GradientStop Offset="0.12" Color="#00FFFFFF" />
+                </LinearGradientBrush>
+            </Border.Background>
+        </Border>
+        <Border BorderThickness="2">
             <Border.Style>
-                <Style TargetType="Border">
+                <Style TargetType="Border" BasedOn="{StaticResource PanelLayer}">
                     <Setter Property="BorderBrush" Value="Transparent" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding IsEditing}" Value="True">
@@ -22,8 +49,8 @@
 
         <DockPanel Margin="26,18,26,14">
             <!-- Alt satır: kilitliyken yalnız bağlı hesaplar, düzenlerken son işlem ve geri alma. -->
-            <Grid DockPanel.Dock="Bottom" MinHeight="24" Margin="0,8,0,0">
-                <TextBlock VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Text="{Binding SyncText}"
+            <Grid DockPanel.Dock="Bottom" MinHeight="24" Effect="{DynamicResource GroupHalo}" Margin="0,8,0,0">
+                <TextBlock VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Text="{Binding SyncText}" Effect="{DynamicResource TextHalo}"
                            Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibility}}" />
                 <DockPanel Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}">
                     <Button DockPanel.Dock="Right" Style="{StaticResource PlainButton}" Foreground="{DynamicResource Accent}" Content="{local:Tr 'Geri al'}" Command="{Binding Calendar.Undo}" ToolTip="{local:Tr 'Son değişikliği geri al (Ctrl+Z)'}"
@@ -46,8 +73,8 @@
                 </Grid.ColumnDefinitions>
 
                 <DockPanel Margin="0,0,20,0">
-                    <DockPanel x:Name="Header" DockPanel.Dock="Top" Height="48" Margin="0,0,0,8" Background="Transparent">
-                        <Button x:Name="LockButton" DockPanel.Dock="Right" ToolTip="{Binding LockHint}">
+                    <DockPanel x:Name="Header" Effect="{DynamicResource GroupHalo}" DockPanel.Dock="Top" Height="48" Margin="0,0,0,8" Background="Transparent">
+                        <Button x:Name="LockButton" Effect="{DynamicResource TextHalo}" DockPanel.Dock="Right" ToolTip="{Binding LockHint}">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
                                     <Setter Property="Content" Value="&#xE72E;" />
@@ -70,8 +97,8 @@
                             <Button Style="{StaticResource IconButton}" Content="&#xE76C;" Command="{Binding Calendar.Next}" ToolTip="{local:Tr 'Sonraki hafta'}" AutomationProperties.Name="{local:Tr 'Sonraki hafta'}" />
                             <Button Style="{StaticResource AccentButton}" Margin="8,0,0,0" Padding="12,0" Content="{local:Tr '+ Etkinlik'}" Command="{Binding Calendar.NewEvent}" AutomationProperties.Name="{local:Tr 'Yeni etkinlik'}" />
                         </StackPanel>
-                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource PageTitle}" VerticalAlignment="Center" Text="{Binding Calendar.RangeTitle}" />
-                        <TextBlock Margin="14,5,0,0" VerticalAlignment="Center" FontSize="17" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Text="{Binding Calendar.YearTitle}" />
+                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource PageTitle}" VerticalAlignment="Center" Text="{Binding Calendar.RangeTitle}" Effect="{DynamicResource TextHalo}" />
+                        <TextBlock Margin="14,5,0,0" VerticalAlignment="Center" FontSize="17" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Text="{Binding Calendar.YearTitle}" Effect="{DynamicResource TextHalo}" />
                     </DockPanel>
 
                     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8" Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}">
@@ -92,24 +119,24 @@
                         <Button Style="{StaticResource OutlineButton}" Margin="0,2" Content="{local:Tr 'Ayarlar'}" Command="{Binding OpenSettings}" />
                     </WrapPanel>
 
-                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Notice}" Margin="0,0,0,8" Text="{Binding Notice}" />
-                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Notice}" Margin="0,0,0,8" Text="{Binding LookNotice}" />
-                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Notice}" Margin="0,0,0,8" Text="{Binding LayerNotice}" />
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Notice}" Margin="0,0,0,8" Text="{Binding Notice}" Effect="{DynamicResource TextHalo}" />
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Notice}" Margin="0,0,0,8" Text="{Binding LookNotice}" Effect="{DynamicResource TextHalo}" />
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Notice}" Margin="0,0,0,8" Text="{Binding LayerNotice}" Effect="{DynamicResource TextHalo}" />
                     <local:WeekView x:Name="Week" LayoutTransform="{Binding TextScale}" FitToHeight="True" ClickCreates="True" IsInteractive="{Binding IsEditing}"
-                                    Days="{Binding Calendar.Days}" Today="{Binding Calendar.Today}" Events="{Binding Calendar.Events}" Selected="{Binding Calendar.Selected}" />
+                                    Days="{Binding Calendar.Days}" Today="{Binding Calendar.Today}" EmptyBefore="{Binding Calendar.EmptyBefore}" Events="{Binding Calendar.Events}" Selected="{Binding Calendar.Selected}" />
                 </DockPanel>
 
                 <Border Grid.Column="1" BorderBrush="{DynamicResource GridLine}" BorderThickness="1,0,0,0" Padding="20,0,0,0">
                     <DockPanel>
-                        <DockPanel DockPanel.Dock="Top" Height="48" Margin="0,0,0,8">
+                        <DockPanel DockPanel.Dock="Top" Height="48" Margin="0,0,0,8" Effect="{DynamicResource GroupHalo}">
                             <Button DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Padding="10,0" VerticalAlignment="Center" Content="{local:Tr '+ Görev'}" Command="{Binding Tasks.NewTask}" AutomationProperties.Name="{local:Tr 'Yeni görev'}"
                                     Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}" />
-                            <TextBlock VerticalAlignment="Center" FontFamily="{StaticResource TitleFont}" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{local:Tr 'Yapılacaklar'}" ToolTip="{local:Tr 'Yapılacaklar'}" />
+                            <TextBlock VerticalAlignment="Center" FontFamily="{StaticResource TitleFont}" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{local:Tr 'Yapılacaklar'}" Effect="{DynamicResource TextHalo}" ToolTip="{local:Tr 'Yapılacaklar'}" />
                         </DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Text="{Binding Tasks.EmptyText}"
+                        <TextBlock DockPanel.Dock="Top" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Text="{Binding Tasks.EmptyText}" Effect="{DynamicResource TextHalo}"
                                    Visibility="{Binding Tasks.EmptyText, Converter={x:Static local:VisibleWhenSet.Instance}}" />
                         <ScrollViewer x:Name="TaskScroll" LayoutTransform="{Binding TextScale}" VerticalScrollBarVisibility="Auto" Focusable="False">
-                            <ItemsControl x:Name="TaskItems" ItemsSource="{Binding Tasks.Rows}" Focusable="False" AutomationProperties.Name="{local:Tr 'Yapılacaklar'}">
+                            <ItemsControl x:Name="TaskItems" Effect="{DynamicResource GroupHalo}" ItemsSource="{Binding Tasks.Rows}" Focusable="False" AutomationProperties.Name="{local:Tr 'Yapılacaklar'}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Border x:Name="Body" CornerRadius="8" MinHeight="42">
@@ -119,11 +146,11 @@
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
                                                 <!-- Yalnız kutu tamamlar; satır düzenlerken ayrıntıyı açar. -->
-                                                <CheckBox Style="{StaticResource RoundCheckBox}" IsChecked="{Binding IsDone}" ToolTip="{Binding Description}" AutomationProperties.Name="{Binding DoneName}"
+                                                <CheckBox Style="{StaticResource RoundCheckBox}" Effect="{DynamicResource TextHalo}" IsChecked="{Binding IsDone}" ToolTip="{Binding Description}" AutomationProperties.Name="{Binding DoneName}"
                                                           IsEnabled="{Binding DataContext.CanTick, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                                 <Button Grid.Column="1" Style="{StaticResource RowButton}" MinHeight="42" Padding="12,0,4,0" Command="{Binding Open}" ToolTip="{Binding Description}" AutomationProperties.Name="{Binding Description}"
                                                         IsEnabled="{Binding DataContext.IsEditing, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                                                    <TextBlock x:Name="Title" FontSize="16" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock x:Name="Title" FontSize="16" Text="{Binding Title}" TextTrimming="CharacterEllipsis" Effect="{DynamicResource TextHalo}" />
                                                 </Button>
                                             </Grid>
                                         </Border>

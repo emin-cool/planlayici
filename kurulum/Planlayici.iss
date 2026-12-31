@@ -1,7 +1,7 @@
 ﻿; Inno Setup 6 betiği. Derlemek için: ISCC.exe kurulum\Planlayici.iss
 ; Önce tools\paketle.ps1 çalıştırılmalı; uygulama dosyalarını dagitim\Planlayici\uygulama klasöründen alır.
 #ifndef Surum
-  #define Surum "1.2.0"
+  #define Surum "1.3.0"
 #endif
 
 [Setup]

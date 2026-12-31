@@ -209,63 +209,98 @@ public sealed class DesktopViewModelTests : IDisposable
     }
 
     [Fact]
-    public void Gecmis_gunler_ayari_yalniz_bu_haftayi_kisaltir()
+    public void Gecmis_gunler_yerinde_kalir_ama_bos_gorunur()
     {
         _events.Add(Guid.NewGuid(), Draft("Dünkü", Noon.AddDays(-1)));
         _events.Add(Guid.NewGuid(), Draft("Bugünkü", Noon));
-        Assert.Equal((7, "28 Ara – 3 Oca"), (_panel.Calendar.Days.Count, _panel.Calendar.RangeTitle));
+        Assert.Null(_panel.Calendar.EmptyBefore);
 
         _panel.Settings = _panel.Settings with { HidesPastDays = true };
-        Assert.Equal((5, new DateOnly(2026, 12, 30)), (_panel.Calendar.Days.Count, _panel.Calendar.Days[0]));
-        Assert.Equal(("30 Ara – 3 Oca", "2026 / 2027"), (_panel.Calendar.RangeTitle, _panel.Calendar.YearTitle));
+        Assert.Equal((7, "28 Ara – 3 Oca"), (_panel.Calendar.Days.Count, _panel.Calendar.RangeTitle));
+        Assert.Equal(new DateOnly(2026, 12, 30), _panel.Calendar.EmptyBefore);
         Assert.Equal("Bugünkü", Assert.Single(_panel.Calendar.Events).Title);
-        Assert.Equal(7, _windowCalendar.Days.Count); // Uygulama penceresi değişmez.
+        Assert.Equal((null, 2), (_windowCalendar.EmptyBefore, _windowCalendar.Events.Count)); // Pencere değişmez.
 
+        // Başka haftalar dolu görünür.
         _panel.Calendar.Previous.Execute(null);
-        Assert.Equal(7, _panel.Calendar.Days.Count);
+        Assert.Null(_panel.Calendar.EmptyBefore);
+        _panel.Calendar.GoToToday.Execute(null);
         _panel.Calendar.Next.Execute(null);
-        Assert.Equal(5, _panel.Calendar.Days.Count);
-        _panel.Calendar.Next.Execute(null);
-        Assert.Equal((7, "4 – 10 Oca"), (_panel.Calendar.Days.Count, _panel.Calendar.RangeTitle));
+        Assert.Null(_panel.Calendar.EmptyBefore);
 
         _panel.Settings = _panel.Settings with { HidesPastDays = false };
         _panel.Calendar.GoToToday.Execute(null);
-        Assert.Equal((7, 2), (_panel.Calendar.Days.Count, _panel.Calendar.Events.Count));
+        Assert.Equal((null, 2), (_panel.Calendar.EmptyBefore, _panel.Calendar.Events.Count));
     }
 
     [Fact]
-    public void Gece_yarisi_dun_de_gizlenir_ve_pazar_tek_gun_kalir()
+    public void Gece_yarisi_dun_de_bosalir_ve_yeni_hafta_dolu_baslar()
     {
+        _events.Add(Guid.NewGuid(), Draft("Çarşamba", Noon));
         _panel.Settings = _panel.Settings with { HidesPastDays = true };
         _panel.ToggleLock();
 
         _clock.Now = _clock.Now.AddDays(1);
         _panel.Calendar.RefreshToday();
-        Assert.Equal((4, new DateOnly(2026, 12, 31)), (_panel.Calendar.Days.Count, _panel.Calendar.Days[0]));
+        Assert.Equal(new DateOnly(2026, 12, 31), _panel.Calendar.EmptyBefore);
+        Assert.Empty(_panel.Calendar.Events);
+        Assert.Equal("Kalan günlerde kayıt yok", _panel.Calendar.Message);
 
-        _clock.Now = _clock.Now.AddDays(3);
-        _panel.Calendar.RefreshToday();
-        Assert.Equal(new DateOnly(2027, 1, 3), Assert.Single(_panel.Calendar.Days));
-        Assert.Equal(("3 Oca", "2027"), (_panel.Calendar.RangeTitle, _panel.Calendar.YearTitle));
-
-        _clock.Now = _clock.Now.AddDays(1);
+        _clock.Now = _clock.Now.AddDays(4);
         _panel.Calendar.GoToToday.Execute(null);
-        Assert.Equal((7, new DateOnly(2027, 1, 4)), (_panel.Calendar.Days.Count, _panel.Calendar.Days[0]));
+        Assert.Equal(new DateOnly(2027, 1, 4), _panel.Calendar.EmptyBefore); // Pazartesi: boşalacak gün yok.
+        Assert.Equal(_panel.Calendar.EmptyBefore, _panel.Calendar.Days[0]);
     }
 
     [Fact]
-    public void Gizli_gundeki_etkinlige_gidilince_butun_hafta_gorunur()
+    public void Bos_gorunen_gune_gidilince_ya_da_yazilinca_hafta_dolar()
     {
         _events.Add(Guid.NewGuid(), Draft("Dünkü", Noon.AddDays(-1)));
         _panel.Settings = _panel.Settings with { HidesPastDays = true };
         _panel.ToggleLock();
 
         _panel.Calendar.Reveal(Assert.Single(_windowCalendar.Events));
-        Assert.Equal(7, _panel.Calendar.Days.Count);
+        Assert.Null(_panel.Calendar.EmptyBefore);
         Assert.Equal("Dünkü", _panel.Calendar.Editor!.Title);
+        _panel.ToggleLock();
+        Assert.NotNull(_panel.Calendar.EmptyBefore);
 
         _panel.ToggleLock();
-        Assert.Equal(5, _panel.Calendar.Days.Count);
+        _panel.Calendar.Copy(_windowCalendar.Events[0]);
+        _windowCalendar.Copy(_windowCalendar.Events[0]);
+        _panel.Calendar.Paste(Noon.AddDays(-2));
+        Assert.Null(_panel.Calendar.EmptyBefore);
+        Assert.Equal(2, _panel.Calendar.Events.Count);
+        Assert.Equal("“Dünkü” yapıştırıldı.", _panel.Calendar.Message);
+    }
+
+    [Fact]
+    public void Yapilan_gorev_panelden_kalkar_uygulamada_kalir()
+    {
+        foreach (var title in new[] { "A", "B" })
+        {
+            _tasks.Add(Guid.NewGuid(), new TaskDraft { Title = title });
+        }
+
+        // İşaretlenen satır hemen yok olmaz; yanlış tıklama geri alınabilir.
+        var row = _panel.Tasks.Rows.Single(r => r.Title == "A");
+        row.IsDone = true;
+        Assert.Equal(2, _panel.Tasks.Rows.Count);
+        row.IsDone = false;
+        _panel.Tasks.DropDone();
+        Assert.Equal(2, _panel.Tasks.Rows.Count);
+
+        row.IsDone = true;
+        _panel.Tasks.DropDone();
+        Assert.Equal("B", Assert.Single(_panel.Tasks.Rows).Title);
+        Assert.Equal(2, _windowTasks.Rows.Count);
+
+        _windowTasks.Rows.Single(r => r.Title == "B").IsDone = true;
+        Assert.Empty(_panel.Tasks.Rows);
+        Assert.Equal("Yapılacak görev kalmadı", _panel.Tasks.EmptyText);
+
+        _panel.Settings = _panel.Settings with { HidesDone = false };
+        Assert.Equal(2, _panel.Tasks.Rows.Count);
     }
 
     [Fact]

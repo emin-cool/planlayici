@@ -31,7 +31,7 @@ The Mac version is new and is marked beta. It has everything below except the de
 - **Day, week and month.** Drag to move, pull an edge to change the length, repeat events, get reminders. Right-click to copy, paste or change the colour.
 - **Google Calendar and Google Tasks, if you want them.** Two-way sync, optional. It currently needs [your own Google client file](docs/GOOGLE-BAGLAMA.md) (guide in Turkish).
 - **Your data stays yours.** One file on your computer, a daily backup kept for 14 days, `.ics` import and export.
-- Five themes, a private mode that hides names, and undo for every change.
+- Five themes, a see-through glass panel for the desktop, a private mode that hides names, and undo for every change.
 
 ![Tasks with subtasks, priority and due date](docs/goruntuler/tasks-en.png)
 

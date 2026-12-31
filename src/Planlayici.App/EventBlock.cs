@@ -18,7 +18,7 @@ internal sealed class EventBlock : Border
     {
         Event = item;
         Placement = placement;
-        CornerRadius = new CornerRadius(4);
+        SetResourceReference(CornerRadiusProperty, "BlockCorner");
         BorderThickness = new Thickness(5, 0, 0, 0);
         ClipToBounds = true;
         SetResourceReference(BackgroundProperty, $"{item.Color}Fill");

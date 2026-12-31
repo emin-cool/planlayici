@@ -30,7 +30,7 @@ public sealed record PanelLook(BitmapSource? Image, Color Darkest, Color Brighte
     /// <summary>Seçilen görsel açılamazsa uygulamayla gelen görsele, o da yoksa düz renge döner.</summary>
     public static PanelLook From(AppearanceSettings settings)
     {
-        if (settings.Background == PanelBackground.Windows)
+        if (settings.Background != PanelBackground.CustomImage)
         {
             return SeeThrough;
         }

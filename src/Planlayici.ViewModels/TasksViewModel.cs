@@ -130,7 +130,9 @@ public sealed class TasksViewModel : ObservableObject
     private TaskFilter _filter;
     private TaskSort _sort;
     private TaskEditorViewModel? _editor;
+    private readonly HashSet<Guid> _justDone = [];
     private bool _hidesDetails;
+    private bool _hidesDone;
     private string? _emptyText;
     private string? _message;
 
@@ -165,6 +167,12 @@ public sealed class TasksViewModel : ObservableObject
 
     /// <summary>Göreve ayrılan zaman takvimde açılsın.</summary>
     public event Action<CalendarEvent>? EventRequested;
+
+    /// <summary>
+    /// Görev burada işaretlendi ve listeden kalkacak. Yanlış tıklama geri alınabilsin diye satır,
+    /// dinleyen <see cref="DropDone"/> diyene kadar durur.
+    /// </summary>
+    public event Action? DoneLingers;
 
     public static IReadOnlyList<Choice<TaskFilter>> FilterChoices { get; } =
     [
@@ -250,6 +258,13 @@ public sealed class TasksViewModel : ObservableObject
         }
     }
 
+    /// <summary>Yapılan görevler listede yer tutmaz; kayıt silinmez.</summary>
+    public bool HidesDone
+    {
+        get => _hidesDone;
+        set => Requery(ref _hidesDone, value);
+    }
+
     /// <summary>Liste boşken neden boş olduğu.</summary>
     public string? EmptyText
     {
@@ -273,7 +288,8 @@ public sealed class TasksViewModel : ObservableObject
     /// <summary>Gün değişince "Bugün" ve "Gecikti" bilgisi de değişir.</summary>
     public void Refresh()
     {
-        var tasks = TaskQuery.Apply(_store.Tasks, SearchText, Filter, Sort, Today);
+        var tasks = TaskQuery.Apply(_store.Tasks, SearchText, Filter, Sort, Today)
+            .Where(t => !HidesDone || !t.IsDone || _justDone.Contains(t.Id)).ToList();
         foreach (var (index, task) in tasks.Index())
         {
             // Satırlar yeniden kurulmaz, yalnız yer değiştirir.
@@ -298,8 +314,16 @@ public sealed class TasksViewModel : ObservableObject
         EmptyText = Rows.Count > 0 ? null
             : _store.Tasks.Count == 0 ? L.T("Henüz görev yok")
             : IsSearching ? L.T("Aramaya uyan görev yok")
+            : HidesDone && Filter == TaskFilter.All ? L.T("Yapılacak görev kalmadı")
             : L.T("Bu filtrede görev yok");
         MarkSelected();
+    }
+
+    /// <summary>Az önce işaretlenenleri de listeden kaldırır.</summary>
+    public void DropDone()
+    {
+        _justDone.Clear();
+        Refresh();
     }
 
     /// <summary>Pencere öne gelince başka bir pencerenin yazdıkları da görünsün.</summary>
@@ -494,8 +518,23 @@ public sealed class TasksViewModel : ObservableObject
 
     private void SetDone(Guid id, bool isDone)
     {
-        if (_store.Find(id) is { } task && task.IsDone != isDone && Try(() => _store.SetDone(id, isDone)))
+        if (_store.Find(id) is not { } task || task.IsDone == isDone)
         {
+            return;
+        }
+
+        if (isDone && HidesDone)
+        {
+            _justDone.Add(id);
+        }
+
+        if (Try(() => _store.SetDone(id, isDone)))
+        {
+            if (isDone && HidesDone)
+            {
+                DoneLingers?.Invoke();
+            }
+
             Message = $"{Shown(task.Title)} {(isDone ? L.T("tamamlandı") : L.T("yeniden açıldı"))}.";
         }
     }

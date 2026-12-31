@@ -56,6 +56,14 @@ public sealed class SettingsViewModel : ObservableObject
                 ChangeDraft(d => d with { ImagePath = path, Background = PanelBackground.CustomImage });
             }
         });
+        GlassTexts =
+        [
+            TextOption(L.T("Otomatik"), null, "#8A96A8"),
+            TextOption(L.T("Beyaz"), "#FFFFFF", "#FFFFFF"),
+            TextOption(L.T("Siyah"), "#111111", "#111111"),
+            TextOption(L.T("Lacivert"), "#0B2A5B", "#0B2A5B"),
+            TextOption(L.T("Sarı"), "#FFE38A", "#FFE38A"),
+        ];
         UseDefaultImage = new RelayCommand(() => ChangeDraft(d => d with { ImagePath = null }));
         preferences.Changed += () =>
         {
@@ -105,6 +113,12 @@ public sealed class SettingsViewModel : ObservableObject
     {
         get => _preferences.Current.HidesPastDays;
         set => Save(s => s with { HidesPastDays = value });
+    }
+
+    public bool HidesDone
+    {
+        get => _preferences.Current.HidesDone;
+        set => Save(s => s with { HidesDone = value });
     }
 
     public bool HidesDetails
@@ -166,6 +180,20 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     public bool UsesImage => Background == PanelBackground.CustomImage;
+
+    public bool UsesGlass => Background == PanelBackground.Glass;
+
+    public GlassTone Glass
+    {
+        get => _draft.Glass;
+        set => ChangeDraft(d => d with { Glass = value });
+    }
+
+    public IReadOnlyList<GlassTextOption> GlassTexts { get; }
+
+    public string TransparencyHint => UsesGlass
+        ? L.T("%100'de panelin zemini tamamen kalkar, yalnız yazılar ve etkinlikler kalır.")
+        : L.T("En yüksek değerde de yazılar okunur kalır.");
 
     public string ImageName => _draft.ImagePath is { } path ? Path.GetFileName(path) : L.T("Uygulamanın görseli");
 
@@ -257,7 +285,12 @@ public sealed class SettingsViewModel : ObservableObject
         ImagePath = _draft.ImagePath,
         Transparency = _draft.Transparency,
         Blur = _draft.Blur,
+        Glass = _draft.Glass,
+        GlassText = _draft.GlassText,
     };
+
+    private GlassTextOption TextOption(string name, string? value, string shown) =>
+        new(name, value, shown, () => _draft.GlassText, next => ChangeDraft(d => d with { GlassText = next }));
 
     private void ChangeDraft(Func<AppearanceSettings, AppearanceSettings> change)
     {
