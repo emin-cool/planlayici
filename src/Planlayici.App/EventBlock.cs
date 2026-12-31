@@ -5,6 +5,7 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Media;
 using Planlayici.Core;
 
 namespace Planlayici.App;
@@ -12,7 +13,13 @@ namespace Planlayici.App;
 /// <summary>Takvimdeki tek etkinlik kutusu; saat ızgarası, tam gün satırı ve ay görünümü ortak kullanır.</summary>
 internal sealed class EventBlock : Border
 {
+    /// <summary>Bundan küçüğü rahat okunmaz; daha uzun sözcük üç noktayla kısalır.</summary>
+    private const double SmallestFitted = 10.5;
+    private const double NarrowWidth = 100;
+    private const double TightWidth = 60;
+
     private readonly TextBlock _text;
+    private double _textSize = 14;
 
     public EventBlock(CalendarEvent item, EventPlacement? placement = null)
     {
@@ -31,8 +38,8 @@ internal sealed class EventBlock : Border
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
 
-            // Saat ızgarasında uzun başlık alt satırlara iner; tek satırlık şeritlerde kısalır.
-            TextWrapping = placement is null ? TextWrapping.NoWrap : TextWrapping.Wrap,
+            // Saat ızgarasında uzun başlık sözcük aralarından alt satırlara iner; tek satırlık şeritlerde kısalır.
+            TextWrapping = placement is null ? TextWrapping.NoWrap : TextWrapping.WrapWithOverflow,
         };
         _text.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
         _text.Inlines.Add(new Run(item.Title));
@@ -48,6 +55,9 @@ internal sealed class EventBlock : Border
     /// <summary>Enter, boşluk ve ekran okuyucunun "bas" komutu.</summary>
     public event Action<CalendarEvent>? Activated;
 
+    /// <summary>Odaktayken Delete tuşu.</summary>
+    public event Action<CalendarEvent>? DeleteRequested;
+
     public CalendarEvent Event { get; }
 
     public EventPlacement? Placement { get; }
@@ -55,7 +65,27 @@ internal sealed class EventBlock : Border
     /// <summary>Metin kutuya sığsın diye kısa kayıtlarda yazı küçülür.</summary>
     public double TextSize
     {
-        set => _text.FontSize = value;
+        set => _text.FontSize = _textSize = value;
+    }
+
+    /// <summary>En uzun sözcük kutuya sığsın diye dar sütunda pay ve gerekirse yazı küçülür; sözcük ortasından bölünmez.</summary>
+    public void Fit(double width)
+    {
+        _text.Margin = width < TightWidth ? new Thickness(4, 0, 1, 0) : width < NarrowWidth ? new Thickness(5, 0, 2, 0) : new Thickness(8, 0, 4, 0);
+        if (BorderThickness.Top == 0)
+        {
+            BorderThickness = new Thickness(width < TightWidth ? 3 : 5, 0, 0, 0);
+        }
+
+        // Son harf kenara yapışmasın diye bir birim pay kalır.
+        var room = width - BorderThickness.Left - BorderThickness.Right - _text.Margin.Left - _text.Margin.Right - 1;
+        var typeface = new Typeface(_text.FontFamily, _text.FontStyle, _text.FontWeight, _text.FontStretch);
+        var longest = Event.Title.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Select(word => new FormattedText(word, L.Culture, FlowDirection.LeftToRight, typeface, _textSize, Brushes.Black, 1).Width)
+            .DefaultIfEmpty(0).Max();
+        _text.FontSize = longest <= room || room <= 0
+            ? _textSize
+            : Math.Min(_textSize, Math.Max(SmallestFitted, Math.Floor(_textSize * room / longest * 4) / 4));
     }
 
     /// <summary>Odaklanabilir ve tıklanabilir yapar; kilitli panel bunu kullanmaz.</summary>
@@ -84,6 +114,11 @@ internal sealed class EventBlock : Border
         {
             e.Handled = true;
             Activated?.Invoke(Event);
+        }
+        else if (Focusable && e.Key == Key.Delete && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            e.Handled = true;
+            DeleteRequested?.Invoke(Event);
         }
     }
 

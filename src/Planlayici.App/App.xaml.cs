@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using System.Windows;
 using Planlayici.Core;
 
@@ -10,7 +11,11 @@ public partial class App : Application
     private SingleInstance? _instance;
     private AppShell? _shell;
 
+    /// <summary>Art arda bu kadar hatada uygulama sürdürülmez.</summary>
+    private const int TooManyProblems = 5;
+
     private readonly SettingsStore _settings;
+    private readonly Queue<DateTime> _problems = [];
 
     /// <summary>Stiller de çeviri içerir; dil kaynaklar yüklenmeden önce belli olmalı.</summary>
     public App()
@@ -47,7 +52,10 @@ public partial class App : Application
 
         try
         {
-            _shell = new AppShell(e.Args, dataFile, profile, _settings);
+            var log = new ErrorLog(
+                Path.Combine(Path.GetDirectoryName(dataFile)!, "kayit"), typeof(App).Assembly.GetName().Version!, TimeProvider.System);
+            Watch(log);
+            _shell = new AppShell(e.Args, dataFile, profile, _settings, log);
             instance.Listen(command => Dispatcher.BeginInvoke(() => _shell.Receive(command)));
         }
         catch (PlannerDataException problem)
@@ -56,6 +64,35 @@ public partial class App : Application
             MessageBox.Show(problem.Message, L.T("Planlayıcı"), MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
+    }
+
+    /// <summary>
+    /// Tek bir ekran hatası takvimi kapatmasın: kaydedilir ve sürer. Arka arkaya gelirse Windows'un kendi hata
+    /// yoluna bırakılır.
+    /// </summary>
+    private void Watch(ErrorLog log)
+    {
+        DispatcherUnhandledException += (_, e) =>
+        {
+            log.Write(e.Exception, "arayüz");
+            var now = DateTime.UtcNow;
+            _problems.Enqueue(now);
+            while (_problems.Peek() < now.AddSeconds(-10))
+            {
+                _problems.Dequeue();
+            }
+
+            // Açılış bitmeden gelen hatada ortada kullanılacak bir pencere yoktur.
+            e.Handled = _shell is not null && _problems.Count < TooManyProblems;
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            if (e.ExceptionObject is Exception problem)
+            {
+                log.Write(problem, "uygulama kapandı");
+            }
+        };
+        TaskScheduler.UnobservedTaskException += (_, e) => log.Write(e.Exception, "arka plan");
     }
 
     protected override void OnExit(ExitEventArgs e)

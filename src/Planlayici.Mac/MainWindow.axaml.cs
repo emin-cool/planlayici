@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Planlayici.App;
+using CalendarMode = Planlayici.App.CalendarMode;
 
 namespace Planlayici.Mac;
 
@@ -33,6 +34,8 @@ public partial class MainWindow : Window
         Month.RangeRequested += calendar.Add;
         Month.DayRequested += calendar.ShowDay;
         Hours.CopyRequested += calendar.Copy;
+        Hours.DeleteRequested += calendar.Remove;
+        Month.DeleteRequested += calendar.Remove;
         Hours.ColorRequested += calendar.Recolor;
         Hours.PasteRequested += calendar.Paste;
         Hours.CanPaste = () => calendar.CanPaste;
@@ -43,17 +46,8 @@ public partial class MainWindow : Window
 
         Activated += (_, _) => _main.Reload();
         CalendarPage.SizeChanged += (_, _) => PlaceEditor();
-        EditorPanel.PropertyChanged += (_, e) =>
-        {
-            if (e.Property == IsVisibleProperty)
-            {
-                PlaceEditor();
-                if (!EditorPanel.IsVisible && _main is { IsCalendar: true, Prompts.IsClosed: true })
-                {
-                    Dispatcher.UIThread.Post(Hours.FocusCalendar, DispatcherPriority.Input);
-                }
-            }
-        };
+        EditorPanel.PropertyChanged += OnSidePanel;
+        SearchPanel.PropertyChanged += OnSidePanel;
         PromptLayer.PropertyChanged += (_, e) =>
         {
             if (e.Property == IsVisibleProperty)
@@ -64,6 +58,11 @@ public partial class MainWindow : Window
 
         // Sürükleme sürerken Esc yalnız sürüklemeyi bırakır.
         AddHandler(KeyDownEvent, (_, e) => e.Handled = e.Key == Key.Escape && (Hours.CancelDrag() || Month.CancelDrag()), RoutingStrategies.Tunnel);
+    }
+
+    internal ReminderCards? Reminders
+    {
+        set => ReminderLayer.DataContext = value;
     }
 
     /// <summary>Uygulamadan çıkılıyor; pencere gizlenmek yerine gerçekten kapanır.</summary>
@@ -102,6 +101,38 @@ public partial class MainWindow : Window
             e.Handled = true;
             TasksPage.FocusSearch();
         }
+        else if (_main is { IsCalendar: true, Prompts.IsClosed: true })
+        {
+            e.Handled = HandleCalendarShortcut(e);
+        }
+    }
+
+    private bool HandleCalendarShortcut(KeyEventArgs e)
+    {
+        var calendar = _main.Calendar;
+        if (e.IsCommand(this, Key.F) && SearchPanel.IsVisible)
+        {
+            SearchPanel.FocusBox();
+            return true;
+        }
+
+        foreach (var (key, mode) in new[] { (Key.D1, CalendarMode.Day), (Key.D2, CalendarMode.Week), (Key.D3, CalendarMode.Month) })
+        {
+            if (e.IsCommand(this, key))
+            {
+                calendar.Mode = mode;
+                return true;
+            }
+        }
+
+        var command = e.IsCommand(this, Key.F) ? calendar.OpenSearch
+            : e.IsCommand(this, Key.T) ? calendar.GoToToday
+            : FocusManager?.GetFocusedElement() is TextBox ? null // Orada ⌘← satır başına gider.
+            : e.IsCommand(this, Key.Left) ? calendar.Previous
+            : e.IsCommand(this, Key.Right) ? calendar.Next
+            : null;
+        command?.Execute(null);
+        return command is not null;
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)
@@ -117,9 +148,23 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnSidePanel(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != IsVisibleProperty)
+        {
+            return;
+        }
+
+        PlaceEditor();
+        if (!EditorPanel.IsVisible && !SearchPanel.IsVisible && _main is { IsCalendar: true, Prompts.IsClosed: true })
+        {
+            Dispatcher.UIThread.Post(Hours.FocusCalendar, DispatcherPriority.Input);
+        }
+    }
+
     private void PlaceEditor()
     {
-        var sideBySide = EditorPanel.IsVisible && CalendarPage.Bounds.Width >= SideBySideWidth;
+        var sideBySide = (EditorPanel.IsVisible || SearchPanel.IsVisible) && CalendarPage.Bounds.Width >= SideBySideWidth;
         Views.Margin = new Thickness(0, 0, sideBySide ? EditorPanel.Width + EditorPanel.Margin.Right + 8 : 0, 0);
     }
 
@@ -140,6 +185,10 @@ public partial class MainWindow : Window
         else if (EditorPanel.IsVisible)
         {
             EditorPanel.FocusTitle();
+        }
+        else if (SearchPanel.IsVisible)
+        {
+            SearchPanel.FocusBox();
         }
         else
         {

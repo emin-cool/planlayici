@@ -10,14 +10,22 @@ public enum EditScope
 public static class EventEditing
 {
     public static EventAggregate Create(EventDraft draft, Guid id, TimeZoneInfo zone) =>
-        new(Apply(draft, id, draft.ToTiming(zone)) with { TaskId = draft.TaskId });
+        new(Apply(draft, id, draft.ToTiming(zone)) with { TaskId = draft.TaskId, Calendar = draft.Calendar });
 
     /// <summary>Görev bağı taslaktan değil kayıttan gelir; hiçbir düzenleme onu koparamaz.</summary>
     public static EventAggregate Change(
         EventAggregate current, CalendarEvent item, EventDraft draft, EditScope scope, TimeZoneInfo zone, Guid newId)
     {
         var next = ChangeFields(current, item, draft, scope, zone, newId);
-        return next with { Root = next.Root with { TaskId = current.Root.TaskId } };
+        var isWhole = !item.IsException && (current.Root.Repeat == Repeat.None || scope == EditScope.Series);
+        return next with
+        {
+            Root = next.Root with
+            {
+                TaskId = current.Root.TaskId,
+                Calendar = isWhole ? draft.Calendar : current.Root.Calendar,
+            },
+        };
     }
 
     private static EventAggregate ChangeFields(
@@ -101,7 +109,8 @@ public static class EventEditing
 
         // Atlanan ve değiştirilen örnekler aynı gün farkıyla kayar, yoksa istisnalar yanlış güne düşer.
         var shift = Occurrences.FirstDate(timing, zone).DayNumber - oldFirst.DayNumber;
-        if (shift != 0 && draft.Repeat == Repeat.Custom)
+        var hasExceptions = current.Overrides.Count + current.Skipped.Count > 0;
+        if (shift != 0 && draft.Repeat == Repeat.Custom && !RepeatRules.CanShift(draft.Rule, oldFirst, shift, hasExceptions))
         {
             throw new PlannerDataException(
                 L.T("Bu serinin tekrar kuralı belirli günlere bağlı. Seri başka güne taşınamaz; yalnız bu etkinliği taşıyabilirsin."));

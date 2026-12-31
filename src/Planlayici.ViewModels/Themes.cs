@@ -32,7 +32,9 @@ public static class Themes
         Dark("erik", L.T("Erik"), "#231A26", "#2A1F2E", "#35283A", "#F8F3F8", "#CDBFD0", "#E5A9D4", "#231A26", "#5C3F57"),
         new Theme("acik", L.T("Açık"), true, Palette(
             "#F5F7F4", "#E9EEE8", "#DDE5DC", "#17211E", "#4A5853", "#2F7D4A", "#FFFFFF", "#C7DDC8",
-            "#CFE5CC", "#3F8F55", "#D0DEF5", "#3D6FC4", "#F0E2BE", "#A97A1B", "#7A4B00")),
+            "#CFE5CC", "#3F8F55", "#D0DEF5", "#3D6FC4", "#F0E2BE", "#A97A1B",
+            "#FAD8BC", "#CC5A0C", "#F6D0CF", "#C22D3A", "#F3D0E6", "#B93A94", "#DFD5F5", "#6F4FC4", "#DDE1E1", "#66716F",
+            "#7A4B00")),
     ];
 
     public static Theme Current { get; private set; } = All[0];
@@ -54,12 +56,16 @@ public static class Themes
         string accent, string onAccent, string selected) =>
         new(id, name, false, Palette(
             background, side, raised, text, secondary, accent, onAccent, selected,
-            "#4C6750", "#A1DF91", "#465A74", "#A5C0F5", "#6A6049", "#F2D694", "#F2D694"));
+            "#4C6750", "#A1DF91", "#465A74", "#A5C0F5", "#6A6049", "#F2D694",
+            "#70543F", "#F7A04B", "#714748", "#F27878", "#6B4762", "#F49AD3", "#574B75", "#B79CF8", "#53595E", "#C3C8CC",
+            "#F2D694"));
 
     private static Dictionary<string, Rgb> Palette(
         string background, string side, string raised, string text, string secondary,
         string accent, string onAccent, string selected,
         string sageFill, string sageStrip, string iceFill, string iceStrip, string sandFill, string sandStrip,
+        string amberFill, string amberStrip, string coralFill, string coralStrip, string roseFill, string roseStrip,
+        string lilacFill, string lilacStrip, string stoneFill, string stoneStrip,
         string notice) => new()
         {
             ["AppBackground"] = Parse(background),
@@ -78,6 +84,16 @@ public static class Themes
             ["IceStrip"] = Parse(iceStrip),
             ["SandFill"] = Parse(sandFill),
             ["SandStrip"] = Parse(sandStrip),
+            ["AmberFill"] = Parse(amberFill),
+            ["AmberStrip"] = Parse(amberStrip),
+            ["CoralFill"] = Parse(coralFill),
+            ["CoralStrip"] = Parse(coralStrip),
+            ["RoseFill"] = Parse(roseFill),
+            ["RoseStrip"] = Parse(roseStrip),
+            ["LilacFill"] = Parse(lilacFill),
+            ["LilacStrip"] = Parse(lilacStrip),
+            ["StoneFill"] = Parse(stoneFill),
+            ["StoneStrip"] = Parse(stoneStrip),
             ["NoticeText"] = Parse(notice),
             ["Scrim"] = Parse("#000000", 0x99),
         };

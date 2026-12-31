@@ -9,6 +9,12 @@ public sealed record Choice<T>(T Value, string Text)
     public override string ToString() => Text;
 }
 
+/// <summary>Tekrar listesindeki seçenek; hafta içi, aylık ve yıllık tekrar kuralıyla birlikte durur.</summary>
+public sealed record RepeatChoice(Repeat Repeat, string? Rule, string Text)
+{
+    public override string ToString() => Text;
+}
+
 /// <summary>Ayrıntı panelindeki alanlar. Kaydetmez; yalnız taslağı kurar ve denetler.</summary>
 public sealed class EventEditorViewModel : ObservableObject
 {
@@ -26,13 +32,16 @@ public sealed class EventEditorViewModel : ObservableObject
     private string _note;
     private Repeat _repeat;
     private DateOnly? _repeatUntil;
-    private readonly string? _rule;
+    private string? _rule;
+    private string? _calendar;
     private int? _reminder;
     private DateTime _lastStart;
     private string? _error;
     private string? _overlapText;
 
-    public EventEditorViewModel(EventDraft draft, CalendarEvent? item, Func<EventDraft, CalendarEvent?> findOverlap)
+    /// <param name="calendars">Etkinliğin girebileceği takvimler; bir ya da hiç yoksa seçim gösterilmez.</param>
+    public EventEditorViewModel(
+        EventDraft draft, CalendarEvent? item, Func<EventDraft, CalendarEvent?> findOverlap, IReadOnlyList<CalendarName>? calendars = null)
     {
         // Tam günden saatliye dönülürse kullanılacak saatler.
         var (from, to) = draft.IsAllDay
@@ -55,9 +64,12 @@ public sealed class EventEditorViewModel : ObservableObject
         _repeatUntil = draft.RepeatUntil;
         _rule = draft.Rule;
         _reminder = draft.ReminderMinutes;
-        RepeatChoices = draft.Repeat == Repeat.Custom
-            ? [new(Repeat.Custom, RecurrenceRule.TryParse(_rule)?.Describe() ?? L.T("Özel tekrar")), .. CommonRepeats]
+        _calendar = draft.Calendar;
+        Calendars = calendars ?? [];
+        RepeatChoices = draft.Repeat == Repeat.Custom && CommonRepeats.All(c => c.Rule != _rule)
+            ? [new(Repeat.Custom, _rule, RecurrenceRule.TryParse(_rule)?.Describe() ?? L.T("Özel tekrar")), .. CommonRepeats]
             : CommonRepeats;
+        Colors = EventColors.All.Select(c => new ColorOption(c, () => Color, next => Color = next)).ToList();
         ReminderChoices = CommonReminders.Any(c => c.Value == _reminder)
             ? CommonReminders
             : [.. CommonReminders, new(_reminder, L.F($"{_reminder} dakika önce"))];
@@ -66,15 +78,22 @@ public sealed class EventEditorViewModel : ObservableObject
     }
 
     /// <summary>Google'dan gelen özel kural yalnız kendi serisinde seçenektir.</summary>
-    public IReadOnlyList<Choice<Repeat>> RepeatChoices { get; }
+    public IReadOnlyList<RepeatChoice> RepeatChoices { get; }
 
     public IReadOnlyList<Choice<int?>> ReminderChoices { get; }
 
-    private static IReadOnlyList<Choice<Repeat>> CommonRepeats { get; } =
+    public IReadOnlyList<ColorOption> Colors { get; }
+
+    public IReadOnlyList<CalendarName> Calendars { get; }
+
+    private static IReadOnlyList<RepeatChoice> CommonRepeats { get; } =
     [
-        new(Repeat.None, L.T("Tekrarlanmaz")),
-        new(Repeat.Daily, L.T("Her gün")),
-        new(Repeat.Weekly, L.T("Her hafta")),
+        new(Repeat.None, null, L.T("Tekrarlanmaz")),
+        new(Repeat.Daily, null, L.T("Her gün")),
+        new(Repeat.Custom, RepeatRules.Weekdays, L.T("Hafta içi her gün")),
+        new(Repeat.Weekly, null, L.T("Her hafta")),
+        new(Repeat.Custom, RepeatRules.Monthly, L.T("Her ay")),
+        new(Repeat.Custom, RepeatRules.Yearly, L.T("Her yıl")),
     ];
 
     private static IReadOnlyList<Choice<int?>> CommonReminders { get; } =
@@ -110,7 +129,24 @@ public sealed class EventEditorViewModel : ObservableObject
 
     public bool IsDirty => Fields != _original;
 
-    public bool ChangesRepeat => (Repeat, RepeatUntil) != (_original.Repeat, _original.RepeatUntil);
+    public bool ChangesRepeat => (Repeat, Rule, RepeatUntil) != (_original.Repeat, _original.Rule, _original.RepeatUntil);
+
+    public bool ChangesCalendar => Calendar?.Id != _original.Calendar;
+
+    /// <summary>Serinin tek örneği başka takvime alınamaz.</summary>
+    public bool CanChooseCalendar => Calendars.Count > 1 && CanRepeat;
+
+    public CalendarName? Calendar
+    {
+        get => Calendars.FirstOrDefault(c => c.Id == _calendar);
+        set
+        {
+            if (value is not null && Set(ref _calendar, value.Id))
+            {
+                Check();
+            }
+        }
+    }
 
     public string Title
     {
@@ -123,10 +159,15 @@ public sealed class EventEditorViewModel : ObservableObject
         get => _startDate;
         set
         {
-            if (Set(ref _startDate, value))
+            if (Set(ref _startDate, RepeatRules.FirstDay(Rule, value)))
             {
                 KeepLength();
+                Raise(nameof(RepeatHint));
                 Check();
+            }
+            else if (value != _startDate)
+            {
+                Raise(); // Hafta sonu seçildi ama hafta içi tekrarda ilk gün pazartesidir.
             }
         }
     }
@@ -181,8 +222,19 @@ public sealed class EventEditorViewModel : ObservableObject
     public EventColor Color
     {
         get => _color;
-        set => Change(ref _color, value);
+        set
+        {
+            Change(ref _color, value);
+            Raise(nameof(ColorName));
+            foreach (var option in Colors)
+            {
+                option.Refresh();
+            }
+        }
     }
+
+    /// <summary>Kullanıcının verdiği ad renkle birlikte okunsun.</summary>
+    public string ColorName => EventColors.NameOf(Color);
 
     public string Location
     {
@@ -204,10 +256,43 @@ public sealed class EventEditorViewModel : ObservableObject
             if (Set(ref _repeat, value))
             {
                 Raise(nameof(IsRepeating));
+                Raise(nameof(SelectedRepeat));
+                Raise(nameof(RepeatHint));
                 Check();
             }
         }
     }
+
+    private string? Rule => Repeat == Repeat.Custom ? _rule : null;
+
+    public RepeatChoice? SelectedRepeat
+    {
+        get => RepeatChoices.FirstOrDefault(c => c.Repeat == Repeat && c.Rule == Rule);
+        set
+        {
+            if (value is null || value == SelectedRepeat)
+            {
+                return;
+            }
+
+            _rule = value.Rule;
+            _repeat = value.Repeat;
+            Raise(nameof(Repeat));
+            Raise(nameof(IsRepeating));
+            Raise();
+            Raise(nameof(RepeatHint));
+            StartDate = StartDate; // Hafta içi tekrar hafta sonunda başlayamaz.
+            Check();
+        }
+    }
+
+    /// <summary>31 Ocak her ay yinelenince ne olacağı baştan bilinsin.</summary>
+    public string? RepeatHint => (Rule, StartDate.Day, StartDate.Month) switch
+    {
+        (RepeatRules.Monthly, > 28, _) => L.F($"Ayın {StartDate.Day}. günü olmayan aylarda atlanır."),
+        (RepeatRules.Yearly, 29, 2) => L.T("Yalnız 29 Şubat'ı olan yıllarda görünür."),
+        _ => null,
+    };
 
     public bool IsRepeating => Repeat != Repeat.None;
 
@@ -270,7 +355,7 @@ public sealed class EventEditorViewModel : ObservableObject
     }
 
     private Snapshot Fields =>
-        new(Title, StartDate, StartTime, EndDate, EndTime, IsAllDay, Color, Location, Note, Repeat, RepeatUntil, Reminder);
+        new(Title, StartDate, StartTime, EndDate, EndTime, IsAllDay, Color, Location, Note, Repeat, Rule, RepeatUntil, Reminder, _calendar);
 
     /// <summary>Alanlar geçerliyse taslağı verir; değilse nedenini <see cref="Error"/> içine yazar.</summary>
     public EventDraft? Read()
@@ -300,8 +385,9 @@ public sealed class EventEditorViewModel : ObservableObject
             Note = Note,
             Repeat = Repeat,
             RepeatUntil = IsRepeating ? RepeatUntil : null,
-            Rule = _rule,
+            Rule = Rule,
             ReminderMinutes = Reminder,
+            Calendar = _calendar,
         };
     }
 
@@ -356,6 +442,8 @@ public sealed class EventEditorViewModel : ObservableObject
         string Location,
         string Note,
         Repeat Repeat,
+        string? Rule,
         DateOnly? RepeatUntil,
-        int? Reminder);
+        int? Reminder,
+        string? Calendar);
 }

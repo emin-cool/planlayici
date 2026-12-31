@@ -1,4 +1,13 @@
+using System.Globalization;
+
 namespace Planlayici.Core;
+
+/// <summary>Etkinliğin girebileceği Google takvimi.</summary>
+/// <param name="Id">Ana takvimde boş.</param>
+public sealed record CalendarName(string? Id, string Name)
+{
+    public override string ToString() => Name;
+}
 
 /// <summary>Takvimin veri kapısı: okur, kaydeder, çakışmayı bulur.</summary>
 public sealed class CalendarStore(PlannerData data, TimeProvider clock)
@@ -14,12 +23,66 @@ public sealed class CalendarStore(PlannerData data, TimeProvider clock)
     /// <summary>Yapıştırılmayı bekleyen etkinlik; masaüstü paneli ile pencere arasında ortaktır, kaydedilmez.</summary>
     public CalendarEvent? Copied { get; set; }
 
+    /// <summary>Yılda bir olan etkinliğin sıradaki örneği de bulunur.</summary>
+    private const int SearchDays = 370;
+
     private TimeZoneInfo Zone => clock.LocalTimeZone;
 
     public void Reload() => data.Reload();
 
     public IReadOnlyList<CalendarEvent> Between(DateOnly from, DateOnly toExclusive) =>
         Occurrences.Between(data.Events, from, toExclusive, Zone);
+
+    /// <summary>Eşitlenen takvimler, ana takvim başta. Google bağlanmamışsa boş.</summary>
+    public IReadOnlyList<CalendarName> Calendars => data.Read(SyncTables.States)
+        .Where(s => s.Service != SyncServices.Tasks)
+        .Select(s => new CalendarName(s.Service == SyncServices.Calendar ? null : s.Resource, s.ResourceName)).ToList();
+
+    /// <summary>
+    /// Başlık, yer ve notta bütün sözcükleri geçen etkinlikler: önce yaklaşanlar, sonra en yeniden geçmişe.
+    /// Tekrarlayan etkinlik sıradaki örneğiyle, bittiyse son örneğiyle bir kez görünür.
+    /// </summary>
+    public IReadOnlyList<CalendarEvent> Search(string text, int limit)
+    {
+        var words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0)
+        {
+            return [];
+        }
+
+        var now = clock.GetLocalNow().DateTime;
+        var today = DateOnly.FromDateTime(now);
+        var found = new List<CalendarEvent>();
+        foreach (var item in data.Events)
+        {
+            // Yalnız bir örneğinin adı uyuyorsa serinin tamamı değil, o örnek bulunur.
+            var inRoot = Matches(item.Root);
+            var changed = item.Overrides.Where(Matches).Select(o => o.Id).ToHashSet();
+            if (!inRoot && changed.Count == 0)
+            {
+                continue;
+            }
+
+            bool IsFound(CalendarEvent e) => e.IsException ? changed.Contains(e.Id) : inRoot;
+            var first = Occurrences.FirstDate(item.Root.Timing, Zone).AddDays(-1);
+            var next = Occurrences.Between([item], today, today.AddDays(SearchDays), Zone).FirstOrDefault(e => IsFound(e) && e.End > now);
+            next ??= first > today
+                ? Occurrences.Between([item], first, first.AddDays(SearchDays), Zone).FirstOrDefault(IsFound)
+                : Occurrences.Between([item], first, today.AddDays(1), Zone).LastOrDefault(IsFound);
+            if (next is not null)
+            {
+                found.Add(next);
+            }
+        }
+
+        return found.Where(e => e.End > now).OrderBy(e => e.Start)
+            .Concat(found.Where(e => e.End <= now).OrderByDescending(e => e.Start))
+            .Take(limit).ToList();
+
+        bool Matches(EventRecord record) => words.All(word =>
+            new[] { record.Title, record.Location, record.Note }.Any(t => t is not null
+                && L.Culture.CompareInfo.IndexOf(t, word, CompareOptions.IgnoreCase) >= 0));
+    }
 
     /// <summary>Göreve ayrılan zamanlar; tekrarlayan seri ilk örneğiyle görünür.</summary>
     public IReadOnlyList<CalendarEvent> LinkedTo(Guid taskId) => data.Events
@@ -57,7 +120,7 @@ public sealed class CalendarStore(PlannerData data, TimeProvider clock)
         foreach (var item in events)
         {
             change[item.Root.Id] = Find(item.Root.Id) is { } known
-                ? item with { Root = item.Root with { TaskId = known.Root.TaskId, Color = known.Root.Color } }
+                ? item with { Root = item.Root with { TaskId = known.Root.TaskId, Color = known.Root.Color, Calendar = known.Root.Calendar } }
                 : item;
         }
 

@@ -39,9 +39,44 @@ public sealed class TaskStore(PlannerData data)
     public void Change(Guid id, TaskDraft draft) =>
         Commit(id, L.T("değişti"), draft.ApplyTo);
 
-    /// <summary>Takvimdeki bağlı etkinliklere dokunmaz.</summary>
-    public void SetDone(Guid id, bool isDone) =>
-        Commit(id, isDone ? L.T("tamamlandı") : L.T("yeniden açıldı"), task => task with { IsDone = isDone });
+    /// <summary>
+    /// Takvimdeki bağlı etkinliklere dokunmaz. Tekrarlayan görev tamamlanınca sıradaki de eklenir; yanlışlıkla
+    /// işaretlenen yeniden açılırsa o sıradaki kalkar ve tekrar geri gelir.
+    /// </summary>
+    /// <returns>Eklenen sıradaki görev; yoksa null.</returns>
+    public PlannerTask? SetDone(Guid id, bool isDone)
+    {
+        data.Reload();
+        var task = Existing(id);
+        var change = new Dictionary<Guid, PlannerTask?>();
+        PlannerTask? next = null;
+        if (isDone && !task.IsDone)
+        {
+            (change[id], next) = task.Complete(data.Clock.GetUtcNow(), DateOnly.FromDateTime(data.Clock.GetLocalNow().DateTime));
+            if (next is not null)
+            {
+                change[next.Id] = next;
+            }
+        }
+        else
+        {
+            var follower = isDone ? null : data.Tasks.FirstOrDefault(t => t.RepeatedFrom == id && !t.IsDone);
+            change[id] = task with
+            {
+                IsDone = isDone,
+                CompletedAt = isDone ? task.CompletedAt : null,
+                Repeat = follower?.Repeat ?? task.Repeat,
+            };
+            if (follower is not null)
+            {
+                change[follower.Id] = null;
+            }
+        }
+
+        data.Commit(
+            $"“{task.Title}” {(isDone ? L.T("tamamlandı") : L.T("yeniden açıldı"))}", new ChangeSet { Tasks = change });
+        return next;
+    }
 
     public void SetSubtaskDone(Guid id, Guid subtaskId, bool isDone) => Commit(
         id,

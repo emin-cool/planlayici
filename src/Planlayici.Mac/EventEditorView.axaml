@@ -2,8 +2,7 @@
              x:CompileBindings="False"
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:Planlayici.Mac"
-             xmlns:core="clr-namespace:Planlayici.Core;assembly=Planlayici.Core">
+             xmlns:local="clr-namespace:Planlayici.Mac">
     <!-- DataContext: CalendarViewModel. Alanlar Editor üzerinden bağlanır. -->
     <Border Background="{DynamicResource SideBackground}" BorderBrush="{DynamicResource GridLine}" BorderThickness="1" CornerRadius="12">
         <DockPanel>
@@ -67,7 +66,9 @@
                         <TextBlock Classes="FieldLabel" Text="{local:Tr 'Tekrar'}" />
                         <ComboBox Classes="FieldComboBox" AutomationProperties.Name="{local:Tr 'Tekrar'}"
                                   ItemsSource="{Binding Editor.RepeatChoices}"
-                                  SelectedValueBinding="{Binding Value}" SelectedValue="{Binding Editor.Repeat}" />
+                                  SelectedItem="{Binding Editor.SelectedRepeat}" />
+                        <TextBlock Margin="0,6,0,0" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Text="{Binding Editor.RepeatHint}"
+                                   IsVisible="{Binding Editor.RepeatHint, Converter={x:Static local:IsSet.Instance}}" />
                         <Grid Margin="0,8,0,0" IsVisible="{Binding Editor.IsRepeating}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -86,13 +87,24 @@
                               ItemsSource="{Binding Editor.ReminderChoices}" SelectedItem="{Binding Editor.ReminderChoice}" />
 
                     <TextBlock Classes="FieldLabel" Text="{local:Tr 'Renk'}" />
-                    <StackPanel Orientation="Horizontal">
-                        <RadioButton Classes="ColorSwatch" Tag="{DynamicResource SageStrip}" ToolTip.Tip="{local:Tr 'Yeşil'}" AutomationProperties.Name="{local:Tr 'Yeşil'}"
-                                     IsChecked="{Binding Editor.Color, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static core:EventColor.Sage}}" />
-                        <RadioButton Classes="ColorSwatch" Tag="{DynamicResource IceStrip}" ToolTip.Tip="{local:Tr 'Mavi'}" AutomationProperties.Name="{local:Tr 'Mavi'}"
-                                     IsChecked="{Binding Editor.Color, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static core:EventColor.Ice}}" />
-                        <RadioButton Classes="ColorSwatch" Tag="{DynamicResource SandStrip}" ToolTip.Tip="{local:Tr 'Kum'}" AutomationProperties.Name="{local:Tr 'Kum'}"
-                                     IsChecked="{Binding Editor.Color, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static core:EventColor.Sand}}" />
+                    <ItemsControl ItemsSource="{Binding Editor.Colors}" Focusable="False" AutomationProperties.Name="{local:Tr 'Renk'}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel ItemWidth="38" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <RadioButton Classes="ColorSwatch" GroupName="EtkinlikRengi" local:Paint.Key="{Binding BrushKey}" ToolTip.Tip="{Binding Name}" AutomationProperties.Name="{Binding Name}" IsChecked="{Binding IsSelected}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Margin="0,2,0,0" FontSize="14" Foreground="{DynamicResource TextSecondary}" Text="{Binding Editor.ColorName}" AutomationProperties.LiveSetting="Polite" />
+
+                    <StackPanel IsVisible="{Binding Editor.CanChooseCalendar}">
+                        <TextBlock Classes="FieldLabel" Text="{local:Tr 'Google takvimi'}" />
+                        <ComboBox Classes="FieldComboBox" AutomationProperties.Name="{local:Tr 'Google takvimi'}"
+                                  ItemsSource="{Binding Editor.Calendars}" SelectedItem="{Binding Editor.Calendar}" />
                     </StackPanel>
 
                     <TextBox Classes="FieldTextBox" Margin="0,16,0,0" Watermark="{local:Tr 'Yer'}" MaxLength="200" AutomationProperties.Name="{local:Tr 'Yer'}"

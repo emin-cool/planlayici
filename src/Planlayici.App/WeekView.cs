@@ -37,6 +37,10 @@ public sealed class WeekView : Grid
     public static readonly DependencyProperty EmptyBeforeProperty = DependencyProperty.Register(
         nameof(EmptyBefore), typeof(DateOnly?), typeof(WeekView), new PropertyMetadata(null, OnChanged));
 
+    public static readonly DependencyProperty NowProperty = DependencyProperty.Register(
+        nameof(Now), typeof(DateTime?), typeof(WeekView),
+        new PropertyMetadata(null, (sender, e) => ((WeekView)sender)._hours.Now = (DateTime?)e.NewValue));
+
     public static readonly DependencyProperty SelectedProperty = DependencyProperty.Register(
         nameof(Selected), typeof(CalendarEvent), typeof(WeekView), new PropertyMetadata(null, OnSelectedChanged));
 
@@ -102,6 +106,7 @@ public sealed class WeekView : Grid
     public event Action<DateTime, DateTime>? RangeRequested;
     public event Action<DateOnly>? DayRequested;
     public event Action<CalendarEvent>? CopyRequested;
+    public event Action<CalendarEvent>? DeleteRequested;
     public event Action<CalendarEvent, EventColor>? ColorRequested;
     public event Action<DateTime>? PasteRequested;
 
@@ -123,6 +128,13 @@ public sealed class WeekView : Grid
     {
         get => (DateOnly)GetValue(TodayProperty);
         set => SetValue(TodayProperty, value);
+    }
+
+    /// <summary>Bugünün sütunundaki çizginin saati.</summary>
+    public DateTime? Now
+    {
+        get => (DateTime?)GetValue(NowProperty);
+        set => SetValue(NowProperty, value);
     }
 
     public IReadOnlyList<CalendarEvent>? Events
@@ -211,7 +223,7 @@ public sealed class WeekView : Grid
     {
         var view = (WeekView)sender;
         view.Rebuild();
-        view._hours.Children.OfType<EventBlock>().FirstOrDefault(b => b.Event.IsSameAs(view.Selected))?.BringIntoView();
+        view._hours.Blocks.FirstOrDefault(b => b.Event.IsSameAs(view.Selected))?.BringIntoView();
     }
 
     private static void OnInteractiveChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
@@ -289,7 +301,7 @@ public sealed class WeekView : Grid
             events.Add(preview);
         }
 
-        _hours.Children.Clear();
+        var blocks = new List<EventBlock>();
         foreach (var day in _hours.Days)
         {
             // Boş sütunda da sürüklenen kayıt görünür.
@@ -302,6 +314,7 @@ public sealed class WeekView : Grid
                 {
                     block.MakeInteractive(isPreview || placement.Event.IsSameAs(Selected));
                     block.Activated += e => EventActivated?.Invoke(e);
+                    block.DeleteRequested += e => DeleteRequested?.Invoke(e);
                 }
 
                 if (isPreview || _hours.Days.Count == 1)
@@ -316,12 +329,11 @@ public sealed class WeekView : Grid
                     block.TextSize = Math.Clamp((minutes / 60.0 * height - 2) * 0.8, 9, 14);
                 }
 
-                _hours.Children.Add(block);
+                blocks.Add(block);
             }
         }
 
-        _hours.InvalidateMeasure();
-        _hours.InvalidateVisual();
+        _hours.Replace(blocks);
     }
 
     private void RebuildAllDay(IReadOnlyList<DateOnly> days, Thickness margin)
@@ -364,6 +376,7 @@ public sealed class WeekView : Grid
             {
                 block.MakeInteractive(placement.Event.IsSameAs(Selected));
                 block.Activated += e => EventActivated?.Invoke(e);
+                block.DeleteRequested += e => DeleteRequested?.Invoke(e);
                 block.MouseLeftButtonUp += (_, _) => EventActivated?.Invoke(placement.Event);
             }
 
@@ -487,7 +500,7 @@ public sealed class WeekView : Grid
         return EventDrag.Range(_hours.Days[dayIndex], minute, minute + 60);
     }
 
-    /// <summary>Etkinlikte "Kopyala" ve renkler, saat ızgarasında "Yapıştır". Kilitli panelde menü yoktur.</summary>
+    /// <summary>Etkinlikte "Kopyala", "Sil" ve renkler, saat ızgarasında "Yapıştır". Kilitli panelde menü yoktur.</summary>
     private void OpenMenu(object sender, ContextMenuEventArgs e)
     {
         e.Handled = true;
@@ -504,6 +517,7 @@ public sealed class WeekView : Grid
             FindBlock(e.OriginalSource),
             CanPaste?.Invoke() == true,
             item => CopyRequested?.Invoke(item),
+            item => DeleteRequested?.Invoke(item),
             (item, color) => ColorRequested?.Invoke(item, color),
             start is { } at ? () => PasteRequested?.Invoke(at) : null);
     }

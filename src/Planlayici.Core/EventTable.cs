@@ -15,7 +15,7 @@ internal static class EventTable
         using (var command = transaction.Command("""
             SELECT id, title, color, location, note, start_utc, end_utc, time_zone,
                    start_date, end_date, repeat, repeat_until, series_id, occurrence_date, task_id,
-                   rule, reminder_minutes
+                   rule, reminder_minutes, calendar
             FROM events
             """))
         using (var reader = command.ExecuteReader())
@@ -92,10 +92,10 @@ internal static class EventTable
             """
             INSERT INTO events (id, title, color, location, note, start_utc, end_utc, time_zone,
                                 start_date, end_date, repeat, repeat_until, series_id, occurrence_date,
-                                rule, reminder_minutes, task_id)
+                                rule, reminder_minutes, calendar, task_id)
             VALUES ($id, $title, $color, $location, $note, $startUtc, $endUtc, $timeZone,
                     $startDate, $endDate, $repeat, $repeatUntil, $seriesId, $occurrenceDate,
-                    $rule, $reminder,
+                    $rule, $reminder, $calendar,
                     (SELECT id FROM tasks WHERE id = $taskId))
             """,
             ("$id", Sql.Key(record.Id)),
@@ -114,6 +114,7 @@ internal static class EventTable
             ("$occurrenceDate", Sql.Text(record.OccurrenceDate)),
             ("$rule", record.Rule),
             ("$reminder", record.ReminderMinutes),
+            ("$calendar", record.Calendar),
             ("$taskId", record.TaskId is { } task ? Sql.Key(task) : null));
     }
 
@@ -133,6 +134,7 @@ internal static class EventTable
         TaskId = reader.IsDBNull(14) ? null : reader.Id(14),
         Rule = reader.TextOrNull(15),
         ReminderMinutes = reader.IsDBNull(16) ? null : reader.GetInt32(16),
+        Calendar = reader.TextOrNull(17),
     };
 
     private static DateTime ParseUtc(string text) => DateTime.ParseExact(

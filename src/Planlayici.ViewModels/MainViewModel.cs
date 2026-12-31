@@ -7,6 +7,7 @@ public enum Section
 {
     Calendar,
     Tasks,
+    Summary,
     Accounts,
     Settings,
 }
@@ -18,7 +19,8 @@ public sealed class MainViewModel : ObservableObject
 
     public MainViewModel(
         CalendarViewModel calendar, TasksViewModel tasks, PromptHost prompts,
-        AccountsViewModel accounts, ObservableObject settings, bool isDemo, TimeProvider? clock = null)
+        AccountsViewModel accounts, ObservableObject settings, bool isDemo, TimeProvider? clock = null,
+        SummaryViewModel? summary = null, CalendarListViewModel? calendars = null, DataViewModel? data = null)
     {
         Calendar = calendar;
         Tasks = tasks;
@@ -26,6 +28,9 @@ public sealed class MainViewModel : ObservableObject
         Accounts = accounts;
         Settings = settings;
         IsDemo = isDemo;
+        Summary = summary;
+        Calendars = calendars;
+        Data = data;
 
         QuickAdd = new QuickAddViewModel(clock ?? TimeProvider.System, AddQuickly);
         New = new RelayCommand(() =>
@@ -41,11 +46,11 @@ public sealed class MainViewModel : ObservableObject
             IsCalendar = true;
             Calendar.Reveal(item);
         };
-        Calendar.TaskRequested += id =>
+        Calendar.TaskRequested += OpenTask;
+        if (Summary is not null)
         {
-            IsTasks = true;
-            Tasks.Open(id);
-        };
+            Summary.TaskRequested += OpenTask;
+        }
     }
 
     public CalendarViewModel Calendar { get; }
@@ -58,6 +63,14 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>Ayar sayfası her işletim sisteminde kendi modelini kullanır.</summary>
     public ObservableObject Settings { get; }
+
+    public SummaryViewModel? Summary { get; }
+
+    /// <summary>Birden çok Google takvimi eşitleniyorsa hangilerinin görüneceği.</summary>
+    public CalendarListViewModel? Calendars { get; }
+
+    /// <summary>Menüdeki "yeni sürüm" satırı buradan okur.</summary>
+    public DataViewModel? Data { get; }
 
     public QuickAddViewModel QuickAdd { get; }
 
@@ -82,6 +95,12 @@ public sealed class MainViewModel : ObservableObject
         set => Select(value, Section.Tasks);
     }
 
+    public bool IsSummary
+    {
+        get => _section == Section.Summary;
+        set => Select(value, Section.Summary);
+    }
+
     public bool IsAccounts
     {
         get => _section == Section.Accounts;
@@ -99,6 +118,7 @@ public sealed class MainViewModel : ObservableObject
     {
         var before = Calendar.Today;
         Calendar.RefreshToday();
+        Summary?.RefreshToday();
         if (Calendar.Today != before)
         {
             Tasks.Refresh();
@@ -159,6 +179,12 @@ public sealed class MainViewModel : ObservableObject
         return true;
     }
 
+    private void OpenTask(Guid id)
+    {
+        IsTasks = true;
+        Tasks.Open(id);
+    }
+
     private bool AddQuickly(QuickEntry entry)
     {
         // Açık panelde yazılmış bir şey varsa önce o sorulur; hızlı ekleme arkasından tamamlanır.
@@ -195,8 +221,14 @@ public sealed class MainViewModel : ObservableObject
         }
 
         _section = section;
+        if (Summary is not null)
+        {
+            Summary.IsOpen = section == Section.Summary;
+        }
+
         Raise(nameof(IsCalendar));
         Raise(nameof(IsTasks));
+        Raise(nameof(IsSummary));
         Raise(nameof(IsAccounts));
         Raise(nameof(IsSettings));
     }

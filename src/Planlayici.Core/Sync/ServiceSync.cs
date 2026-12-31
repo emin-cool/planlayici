@@ -57,8 +57,18 @@ public abstract class ServiceSync
             return;
         }
 
+        if (service == SyncServices.Calendar)
+        {
+            // Başka hesabın ek takvimleri artık okunamaz. Ana takvim seçilen ek takvimin etkinlikleri ise
+            // yeni eşlemeyle Google'dan geri gelir.
+            foreach (var extra in ExtraCalendars(data).Where(c => c.Account != account || c.Resource == resource))
+            {
+                CalendarSync.Remove(data, extra.Resource, keepsEvents: extra.Account != account);
+            }
+        }
+
         var existing = service == SyncServices.Calendar
-            ? data.Events.Select(e => e.Root.Id).ToList()
+            ? data.Events.Where(e => e.Root.Calendar is null).Select(e => e.Root.Id).ToList()
             : data.Tasks.Select(t => t.Id).ToList();
         data.ApplyRemote(new ChangeSet(), t =>
         {
@@ -79,6 +89,10 @@ public abstract class ServiceSync
     }
 
     public static SyncState? StateOf(PlannerData data, string service) => data.Read(t => SyncTables.State(t, service));
+
+    /// <summary>Ana takvimin yanında eşitlenenler.</summary>
+    public static IReadOnlyList<SyncState> ExtraCalendars(PlannerData data) => data.Read(SyncTables.States)
+        .Where(s => s.Service != SyncServices.Calendar && s.Service != SyncServices.Tasks).ToList();
 
     public static int CountPending(PlannerData data, string service) => data.Read(t => SyncTables.Queue(t, service).Count);
 

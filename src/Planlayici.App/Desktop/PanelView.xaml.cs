@@ -14,6 +14,7 @@ public partial class PanelView : UserControl
         Week.EventMoved += (item, start, end) => Calendar.Move(item, start, end);
         Week.RangeRequested += (start, end) => Calendar.Add(start, end);
         Week.CopyRequested += item => Calendar.Copy(item);
+        Week.DeleteRequested += item => Calendar.Remove(item);
         Week.ColorRequested += (item, color) => Calendar.Recolor(item, color);
         Week.PasteRequested += start => Calendar.Paste(start);
         Week.CanPaste = () => Calendar.CanPaste;

@@ -24,6 +24,24 @@
             <CheckBox Margin="0,8,0,0" Content="{local:Tr 'Etkinlik ve görev metinlerini gizle'}" IsChecked="{Binding HidesDetails}" />
 
             <StackPanel DataContext="{Binding Data}">
+                <TextBlock Classes="GroupTitle" Margin="0,24,0,4" Text="{local:Tr 'Renk adları'}" />
+                <TextBlock Classes="Body" Margin="0,0,0,12" FontSize="14" Text="{local:Tr 'Renk ne için kullanılıyorsa onu yaz: “Ders”, “İş”, “Spor”. Etkinlikte, sağ tık menüsünde ve haftalık özette bu adlar görünür.'}" />
+                <ItemsControl Margin="0,0,-12,0" ItemsSource="{Binding ColorNames}" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="2" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,0,12,8">
+                                <Ellipse Width="18" Height="18" Margin="0,0,10,0" local:Paint.Key="{Binding BrushKey}" />
+                                <TextBox Watermark="{Binding DefaultName}" MaxLength="{x:Static vm:EventColors.LongestName}" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{Binding FieldName}" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
                 <TextBlock Classes="GroupTitle" Margin="0,24,0,8" Text="{local:Tr 'Uygulama ve kayıtlar'}" />
                 <DockPanel MinHeight="48">
                     <ComboBox DockPanel.Dock="Right" Width="168" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr 'Dil'}"
@@ -45,10 +63,27 @@
                 <TextBlock Classes="FieldLabel" Text="{Binding VersionText}" />
                 <WrapPanel>
                     <Button Margin="0,0,8,0" Content="{local:Tr 'Güncellemeleri denetle'}" Command="{Binding CheckForUpdates}" />
-                    <Button Classes="AccentButton" Margin="0,0,8,0" Content="{local:Tr 'İndirme sayfasını aç'}" Command="{Binding OpenDownloads}" IsVisible="{Binding HasUpdate}" />
+                    <Button Classes="AccentButton" Margin="0,0,8,0" Content="{Binding UpdateText}" Command="{Binding Update}" IsVisible="{Binding HasUpdate}" />
                     <Button Classes="PlainButton" Foreground="{DynamicResource Accent}" Content="{local:Tr 'Kaynak kodu'}" Command="{Binding OpenSource}" />
                 </WrapPanel>
                 <TextBlock Classes="Notice" Margin="0,8,0,0" Text="{Binding Notice}" AutomationProperties.LiveSetting="Polite" />
+                <CheckBox Margin="0,4,0,0" Content="{local:Tr 'Yeni sürüme günde bir kez bak'}" ToolTip.Tip="{local:Tr 'Yalnız GitHub\'daki sürüm numarası sorulur; seninle ilgili bir bilgi gitmez.'}" IsChecked="{Binding ChecksForUpdates}" />
+                <DockPanel MinHeight="48" IsVisible="{Binding HasLog}">
+                    <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="{local:Tr 'Aç'}" Command="{Binding OpenLog}" AutomationProperties.Name="{local:Tr 'Hata kaydını aç'}" />
+                    <TextBlock VerticalAlignment="Center" Text="{local:Tr 'Hata kaydı'}" ToolTip.Tip="{local:Tr 'Yalnız bu bilgisayarda durur; etkinlik ve görev metni içermez.'}" />
+                </DockPanel>
+
+                <TextBlock Classes="GroupTitle" Margin="0,24,0,8" Text="{local:Tr 'Klavye kısayolları'}" />
+                <ItemsControl ItemsSource="{x:Static vm:DataViewModel.Shortcuts}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel MinHeight="28">
+                                <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource TextSecondary}" Text="{Binding Keys}" />
+                                <TextBlock Text="{Binding Text}" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

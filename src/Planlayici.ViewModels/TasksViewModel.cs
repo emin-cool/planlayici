@@ -102,6 +102,11 @@ public sealed class TaskRowViewModel : ObservableObject
             };
         }
 
+        if (task.Repeat is { } rule)
+        {
+            yield return RepeatRules.Describe(rule);
+        }
+
         if (task.Priority != TaskPriority.Normal)
         {
             yield return task.Priority == TaskPriority.High ? L.T("Yüksek öncelik") : L.T("Düşük öncelik");
@@ -528,14 +533,16 @@ public sealed class TasksViewModel : ObservableObject
             _justDone.Add(id);
         }
 
-        if (Try(() => _store.SetDone(id, isDone)))
+        PlannerTask? next = null;
+        if (Try(() => next = _store.SetDone(id, isDone)))
         {
             if (isDone && HidesDone)
             {
                 DoneLingers?.Invoke();
             }
 
-            Message = $"{Shown(task.Title)} {(isDone ? L.T("tamamlandı") : L.T("yeniden açıldı"))}.";
+            Message = $"{Shown(task.Title)} {(isDone ? L.T("tamamlandı") : L.T("yeniden açıldı"))}."
+                + ((next?.PlannedDate ?? next?.DueDate) is { } day ? " " + L.F($"Sıradaki: {day.ToString(L.T("d MMM ddd"), L.Culture)}.") : "");
         }
     }
 

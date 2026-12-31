@@ -24,6 +24,9 @@ public static class EventText
         {
             Repeat.Daily => L.T(", her gün"),
             Repeat.Weekly => L.T(", her hafta"),
+            Repeat.Custom when item.Rule == RepeatRules.Weekdays => L.T(", hafta içi her gün"),
+            Repeat.Custom when item.Rule == RepeatRules.Monthly => L.T(", her ay"),
+            Repeat.Custom when item.Rule == RepeatRules.Yearly => L.T(", her yıl"),
             Repeat.Custom => RecurrenceRule.TryParse(item.Rule) is { } rule ? L.F($", tekrar: {rule.Describe()}") : L.T(", tekrarlanır"),
             _ => "",
         };
@@ -33,6 +36,18 @@ public static class EventText
     /// <summary>Uyarı cümlesi için: “Proje” (28 Ara 12:00–13:00).</summary>
     public static string DescribeShort(CalendarEvent item) =>
         $"“{item.Title}” ({item.Start.ToString("d MMM", L.Culture)} {Hours(item)})";
+
+    /// <summary>"7 sa 30 dk", "45 dk"</summary>
+    public static string Length(TimeSpan length)
+    {
+        var (hours, minutes) = ((int)length.TotalHours, length.Minutes);
+        return (hours, minutes) switch
+        {
+            (0, _) => L.F($"{minutes} dk"),
+            (_, 0) => L.F($"{hours} sa"),
+            _ => L.F($"{hours} sa {minutes} dk"),
+        };
+    }
 
     public static string Hours(CalendarEvent item) =>
         string.Create(L.Culture, $"{item.Start:HH:mm}–{item.End:HH:mm}");

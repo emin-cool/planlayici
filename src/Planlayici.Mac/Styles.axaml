@@ -264,6 +264,9 @@
         <Setter Property="TextDecorations" Value="Strikethrough" />
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
     </Style>
+    <Style Selector="TextBlock.past">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
     <Style Selector="TextBox.done">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
     </Style>

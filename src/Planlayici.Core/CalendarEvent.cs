@@ -5,6 +5,11 @@ public enum EventColor
     Sage,
     Ice,
     Sand,
+    Amber,
+    Coral,
+    Rose,
+    Lilac,
+    Stone,
 }
 
 /// <summary>
@@ -51,6 +56,9 @@ public sealed record CalendarEvent
 
     /// <summary>Bu zamanın ayrıldığı görev.</summary>
     public Guid? TaskId { get; init; }
+
+    /// <summary>Bulunduğu ek Google takvimi; ana takvimdekiler ve yalnız bu bilgisayardakiler için boş.</summary>
+    public string? Calendar { get; init; }
 
     /// <summary>Seri örneğinde, serinin kendi takvimindeki günü.</summary>
     public DateOnly? OccurrenceDate { get; init; }

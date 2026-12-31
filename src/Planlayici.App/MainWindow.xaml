@@ -30,6 +30,10 @@
             <DockPanel>
                 <TextBlock DockPanel.Dock="Top" Margin="16,0,0,20" FontFamily="{StaticResource TitleFont}" FontSize="22" FontWeight="SemiBold" Text="{local:Tr 'Planlayıcı'}" />
                 <StackPanel DockPanel.Dock="Bottom">
+                    <StackPanel Margin="16,0,0,16" Visibility="{Binding Data.HasUpdate, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                        <TextBlock FontSize="14" Text="{Binding Data.UpdateTitle, Mode=OneWay}" AutomationProperties.LiveSetting="Polite" />
+                        <Button Style="{StaticResource LinkButton}" Margin="-6,2,0,0" HorizontalAlignment="Left" Content="{Binding Data.UpdateText, Mode=OneWay}" ToolTip="{Binding Data.UpdateHint, Mode=OneWay}" Command="{Binding Data.Update}" />
+                    </StackPanel>
                     <TextBlock Margin="16,0,0,12" Foreground="{DynamicResource TextSecondary}" FontSize="14" Text="{local:Tr 'Demo profili'}" ToolTip="{local:Tr 'Örnek etkinlikler ve görevler ayrı bir dosyada tutulur, kendi kayıtlarına karışmaz.'}"
                                Visibility="{Binding IsDemo, Converter={StaticResource BoolToVisibility}, Mode=OneTime}" />
                     <Separator Margin="0,0,0,12" Background="{DynamicResource GridLine}" />
@@ -40,7 +44,20 @@
                 <StackPanel>
                     <RadioButton Style="{StaticResource NavigationItem}" GroupName="Menu" Tag="&#xE787;" Content="{local:Tr 'Takvim'}" IsChecked="{Binding IsCalendar}" />
                     <RadioButton Style="{StaticResource NavigationItem}" GroupName="Menu" Tag="&#xE930;" Content="{local:Tr 'Yapılacaklar'}" IsChecked="{Binding IsTasks}" />
+                    <RadioButton Style="{StaticResource NavigationItem}" GroupName="Menu" Tag="&#xE9D2;" Content="{local:Tr 'Haftalık özet'}" IsChecked="{Binding IsSummary}" />
                     <Button Style="{StaticResource OutlineButton}" Margin="0,16,0,0" Content="{local:Tr 'Hızlı ekle'}" Command="{Binding QuickAdd.Open}" ToolTip="{local:Tr 'Tek satırdan etkinlik ya da görev ekle (Ctrl+K)'}" />
+                    <StackPanel Margin="0,20,0,0" Visibility="{Binding Calendars.IsUseful, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                        <TextBlock Style="{StaticResource FieldLabel}" Margin="16,0,0,4" Text="{local:Tr 'Google takvimleri'}" />
+                        <ItemsControl ItemsSource="{Binding Calendars.Rows}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox Style="{StaticResource FieldCheckBox}" Margin="16,0,0,0" IsChecked="{Binding IsShown}" ToolTip="{local:Tr 'Kapatınca etkinlikleri yalnız görünmez; eşitleme ve hatırlatmalar sürer.'}" AutomationProperties.Name="{Binding Name}">
+                                        <TextBlock MaxWidth="136" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -62,7 +79,8 @@
                             <RadioButton Style="{StaticResource Segment}" GroupName="Gorunum" Content="{local:Tr 'Ay'}" IsChecked="{Binding Mode, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static vm:CalendarMode.Month}}" />
                         </StackPanel>
                     </Border>
-                    <Button Style="{StaticResource OutlineButton}" Margin="12,0,0,0" Content="{local:Tr 'Bugün'}" Command="{Binding GoToToday}" />
+                    <Button Style="{StaticResource OutlineButton}" Margin="12,0,0,0" Content="{local:Tr 'Bugün'}" Command="{Binding GoToToday}" ToolTip="{local:Tr 'Bugüne dön (Ctrl+T)'}" />
+                    <Button Style="{StaticResource IconButton}" Margin="12,0,0,0" Content="&#xE721;" Command="{Binding OpenSearch}" ToolTip="{local:Tr 'Etkinlik ara (Ctrl+F)'}" AutomationProperties.Name="{local:Tr 'Etkinlik ara'}" />
                     <Button Style="{StaticResource AccentButton}" Margin="12,0,0,0" Content="{local:Tr '+ Etkinlik'}" Command="{Binding NewEvent}" ToolTip="{local:Tr 'Yeni etkinlik (Ctrl+N)'}" AutomationProperties.Name="{local:Tr 'Yeni etkinlik'}" />
                 </StackPanel>
             </local:TwoSidedPanel>
@@ -76,17 +94,21 @@
             <!-- Dar pencerede ayrıntı paneli takvimin üstüne biner; yeri kod belirler. -->
             <Grid>
                 <Grid x:Name="Views">
-                    <local:WeekView x:Name="Hours" IsInteractive="True" Days="{Binding Days}" Today="{Binding Today}" Events="{Binding Events}" Selected="{Binding Selected}"
+                    <local:WeekView x:Name="Hours" IsInteractive="True" Days="{Binding Days}" Today="{Binding Today}" Now="{Binding Now}" Events="{Binding Events}" Selected="{Binding Selected}"
                                     Visibility="{Binding ShowsHours, Converter={StaticResource BoolToVisibility}}" />
                     <local:MonthView x:Name="Month" Days="{Binding Days}" Date="{Binding Date}" Today="{Binding Today}" Events="{Binding Events}" Selected="{Binding Selected}" Margin="0,0,8,0"
                                      Visibility="{Binding ShowsMonth, Converter={StaticResource BoolToVisibility}}" />
                 </Grid>
+                <local:SearchView x:Name="SearchPanel" Width="340" Margin="0,0,8,0" HorizontalAlignment="Right" Visibility="{Binding ShowsSearch, Converter={StaticResource BoolToVisibility}}" />
                 <local:EventEditorView x:Name="EditorPanel" Width="340" Margin="0,0,8,0" HorizontalAlignment="Right" Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}" />
             </Grid>
         </DockPanel>
 
         <local:TasksView x:Name="TasksPage" AutomationProperties.Name="{local:Tr 'Yapılacaklar'}" Grid.Column="1" DataContext="{Binding Tasks}"
                          Visibility="{Binding DataContext.IsTasks, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
+
+        <local:SummaryView Grid.Column="1" DataContext="{Binding Summary}"
+                           Visibility="{Binding DataContext.IsSummary, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
 
         <local:AccountsView Grid.Column="1" DataContext="{Binding Accounts}"
                             Visibility="{Binding DataContext.IsAccounts, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />

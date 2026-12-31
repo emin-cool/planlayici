@@ -1,0 +1,51 @@
+<UserControl x:Class="Planlayici.App.SearchView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Planlayici.App">
+    <!-- DataContext: CalendarViewModel. Ayrıntı paneliyle aynı yerde ve aynı ölçüde durur. -->
+    <Border Background="{DynamicResource SideBackground}" BorderBrush="{DynamicResource GridLine}" BorderThickness="1" CornerRadius="12">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="16,12,12,8">
+                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" BorderBrush="Transparent" Content="&#xE8BB;" Command="{Binding CloseSearch}" ToolTip="{local:Tr 'Kapat (Esc)'}" AutomationProperties.Name="{local:Tr 'Aramayı kapat'}" />
+                <TextBlock VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold" Text="{local:Tr 'Etkinlik ara'}" />
+            </DockPanel>
+            <TextBox x:Name="Box" DockPanel.Dock="Top" Style="{StaticResource FieldTextBox}" Margin="16,0,16,8" Tag="{local:Tr 'Başlık, yer ya da not'}" MaxLength="200" AutomationProperties.Name="{local:Tr 'Etkinlik ara'}"
+                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=150}" />
+            <TextBlock DockPanel.Dock="Top" Margin="16,4,16,8" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Text="{Binding SearchHint}" AutomationProperties.LiveSetting="Polite"
+                       Visibility="{Binding SearchHint, Converter={x:Static local:VisibleWhenSet.Instance}}" />
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <ItemsControl x:Name="Results" Margin="8,0,8,8" ItemsSource="{Binding SearchResults}" Focusable="False" AutomationProperties.Name="{local:Tr 'Bulunan etkinlikler'}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border x:Name="Body" Background="Transparent" CornerRadius="8">
+                                <Button Style="{StaticResource RowButton}" Padding="8,8" Command="{Binding Open}" ToolTip="{Binding Description}" AutomationProperties.Name="{Binding Description}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Ellipse Width="10" Height="10" Margin="2,6,12,0" VerticalAlignment="Top" local:Paint.Key="{Binding BrushKey}" />
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock x:Name="Title" FontSize="15" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Margin="0,2,0,0" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Text="{Binding When}" />
+                                            <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Text="{Binding Place}"
+                                                       Visibility="{Binding Place, Converter={x:Static local:VisibleWhenSet.Instance}}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <Trigger SourceName="Body" Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Body" Property="Background" Value="{DynamicResource RaisedBackground}" />
+                                </Trigger>
+                                <DataTrigger Binding="{Binding IsPast}" Value="True">
+                                    <Setter TargetName="Title" Property="Foreground" Value="{DynamicResource TextSecondary}" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</UserControl>

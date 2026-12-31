@@ -3,7 +3,8 @@ using System.Text.Json.Nodes;
 namespace Planlayici.Core;
 
 /// <summary>Bağlanınca seçilebilen takvim ya da görev listesi.</summary>
-public sealed record GoogleResource(string Id, string Name)
+/// <param name="Color">Takvimin Google'daki rengine en yakın renk; listelerde anlamı yoktur.</param>
+public sealed record GoogleResource(string Id, string Name, EventColor Color = EventColor.Sage)
 {
     /// <summary>Seçim kutusu ve ekran okuyucu yalnız adı söyler.</summary>
     public override string ToString() => Name;
@@ -70,11 +71,17 @@ public sealed class GoogleConnection
 
     public SyncState? State => ServiceSync.StateOf(_data, _service);
 
-    public int PendingCount => ServiceSync.CountPending(_data, _service);
+    /// <summary>Ana takvimin yanında eşitlenen takvimler; görevlerde hep boş.</summary>
+    public IReadOnlyList<SyncState> Extras => _service == SyncServices.Calendar ? ServiceSync.ExtraCalendars(_data) : [];
 
-    public IReadOnlyList<SyncNote> Notes => ServiceSync.NotesOf(_data, _service);
+    public int PendingCount => Services.Sum(s => ServiceSync.CountPending(_data, s));
+
+    public IReadOnlyList<SyncNote> Notes => Services.SelectMany(s => ServiceSync.NotesOf(_data, s))
+        .OrderByDescending(n => n.HappenedAt).ToList();
 
     public bool IsBusy => _work is not null;
+
+    private IEnumerable<string> Services => Extras.Select(e => e.Service).Prepend(_service);
 
     private IReadOnlyList<string> Scopes => _service == SyncServices.Calendar
         ?
@@ -107,7 +114,7 @@ public sealed class GoogleConnection
         {
             if (state.Account == _account && Resources.Any(r => r.Id == state.Resource))
             {
-                Report(await _sync.RunAsync(cancel));
+                Report(await SyncAllAsync(cancel));
             }
             else
             {
@@ -129,12 +136,45 @@ public sealed class GoogleConnection
     {
         ServiceSync.Select(_data, _clock, _service, _account, resource.Id, resource.Name, uploadExisting);
         IsChoosing = false;
-        Report(await _sync.RunAsync(cancel));
+        Report(await SyncAllAsync(cancel));
+    });
+
+    /// <summary>Ek takvim olarak açılabilecekleri göstermek için hesaptaki takvimleri okur.</summary>
+    public Task LoadCalendarsAsync() => RunAsync(ConnectionStatus.Syncing, LoadResourcesAsync);
+
+    public Task AddCalendarAsync(GoogleResource calendar) => RunAsync(ConnectionStatus.Syncing, async cancel =>
+    {
+        if (State is { } main && main.Resource != calendar.Id && Extras.All(e => e.Resource != calendar.Id))
+        {
+            CalendarSync.Add(_data, main.Account, calendar);
+            Report(await SyncAllAsync(cancel));
+        }
+    });
+
+    /// <summary>
+    /// Takvimi buradan kaldırır; etkinlikleri Google'da kalır. Henüz gitmemiş değişiklik varsa önce gönderir,
+    /// gönderilemezse kaldırmaz.
+    /// </summary>
+    public Task RemoveCalendarAsync(string calendar) => RunAsync(ConnectionStatus.Syncing, async cancel =>
+    {
+        var service = SyncServices.CalendarService(calendar);
+        if (ServiceSync.CountPending(_data, service) > 0)
+        {
+            var outcome = await new CalendarSync(_data, _api, _clock, calendar).RunAsync(cancel);
+            if (ServiceSync.CountPending(_data, service) > 0)
+            {
+                Report(outcome);
+                Problem = L.T("Bu takvimde Google'a gitmemiş değişiklik var; kaybolmasın diye takvim kaldırılmadı.");
+                return;
+            }
+        }
+
+        CalendarSync.Remove(_data, calendar, keepsEvents: false);
     });
 
     public Task SyncAsync() => _grant is null || State is null || IsChoosing || NeedsSignIn
         ? Task.CompletedTask
-        : RunAsync(ConnectionStatus.Syncing, async cancel => Report(await _sync.RunAsync(cancel)));
+        : RunAsync(ConnectionStatus.Syncing, async cancel => Report(await SyncAllAsync(cancel)));
 
     public void Cancel() => _work?.Cancel();
 
@@ -216,6 +256,30 @@ public sealed class GoogleConnection
         }
     }
 
+    /// <summary>Önce ana takvim, sonra ekler. Google'da silinmiş bir ek takvim ötekileri durdurmaz.</summary>
+    private async Task<SyncOutcome> SyncAllAsync(CancellationToken cancel)
+    {
+        var outcome = await _sync.RunAsync(cancel);
+        foreach (var extra in Extras)
+        {
+            if (outcome != SyncOutcome.Done)
+            {
+                break;
+            }
+
+            outcome = await new CalendarSync(_data, _api, _clock, extra.Resource).RunAsync(cancel);
+            if (outcome == SyncOutcome.ResourceMissing)
+            {
+                CalendarSync.Remove(_data, extra.Resource, keepsEvents: true);
+                _data.ApplyRemote(new ChangeSet(), t => SyncTables.AddNote(t, _service, _clock.GetUtcNow(), L.F(
+                    $"“{extra.ResourceName}” takvimi Google'da bulunamadı; etkinlikleri yalnız bu bilgisayarda kaldı.")));
+                outcome = SyncOutcome.Done;
+            }
+        }
+
+        return outcome;
+    }
+
     private void Report(SyncOutcome outcome)
     {
         NeedsSignIn = outcome == SyncOutcome.SignInNeeded;
@@ -276,7 +340,10 @@ public sealed class GoogleConnection
         _account = calendars.Find(c => c.Flag("primary"))?.Text("id") ?? "";
         Resources = calendars.Where(c => c.Text("accessRole") == "owner")
             .OrderByDescending(c => c.Flag("primary"))
-            .Select(c => Named(c, c.Text("summaryOverride") ?? c.Text("summary"))).ToList();
+            .Select(c => Named(c, c.Text("summaryOverride") ?? c.Text("summary")) with
+            {
+                Color = EventMapping.NearestColor(c.Text("backgroundColor")),
+            }).ToList();
 
         static GoogleResource Named(JsonObject item, string? name) =>
             new(item.Text("id") ?? "", string.IsNullOrWhiteSpace(name) ? EventMapping.UntitledText : name);

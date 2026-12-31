@@ -3,20 +3,60 @@ using System.Text.Json.Nodes;
 
 namespace Planlayici.Core;
 
-/// <summary>Seçilen Google takvimi ile yerel etkinliklerin çift yönlü eşitlemesi.</summary>
+/// <summary>
+/// Tek bir Google takvimi ile o takvimdeki yerel etkinliklerin çift yönlü eşitlemesi. Ana takvim ve her ek
+/// takvim ayrı çalışır; işaretleri, eşleri ve kuyrukları karışmaz.
+/// </summary>
 public sealed class CalendarSync : ServiceSync
 {
     internal const string Root = "https://www.googleapis.com/calendar/v3";
     private const string OwnEvents = "eventTypes=default&eventTypes=focusTime&eventTypes=fromGmail&eventTypes=outOfOffice";
     private readonly TimeZoneInfo _viewer;
+    private readonly string? _calendar;
 
-    internal CalendarSync(PlannerData data, GoogleApi api, TimeProvider clock)
-        : base(data, api, clock, SyncServices.Calendar)
+    /// <param name="calendar">Ek takvimin Google kimliği; ana takvimde boş.</param>
+    internal CalendarSync(PlannerData data, GoogleApi api, TimeProvider clock, string? calendar = null)
+        : base(data, api, clock, SyncServices.CalendarService(calendar))
     {
         _viewer = clock.LocalTimeZone;
+        _calendar = calendar;
     }
 
-    private string Events => $"{Root}/calendars/{Uri.EscapeDataString(State().Resource)}/events";
+    private string Events => EventsOf(State().Resource);
+
+    /// <summary>Ek takvimi eşitlemeye alır; ilk turda etkinlikleri okunur.</summary>
+    internal static void Add(PlannerData data, string account, GoogleResource calendar) =>
+        data.ApplyRemote(new ChangeSet(), t => SyncTables.SaveState(
+            t, new SyncState(SyncServices.CalendarService(calendar.Id), account, calendar.Id, calendar.Name, null, null, null)
+            {
+                Color = calendar.Color,
+            }));
+
+    /// <summary>Ek takvimi eşitlemeden çıkarır. Google'daki kayıtlara dokunmaz.</summary>
+    /// <param name="keepsEvents">
+    /// Etkinlikleri yalnız bu bilgisayarda kalsın mı? Kalmazsa buradan kalkar; Google'da durduğu bilinmeli.
+    /// </param>
+    internal static void Remove(PlannerData data, string calendar, bool keepsEvents)
+    {
+        var service = SyncServices.CalendarService(calendar);
+        var own = data.Events.Where(e => e.Root.Calendar == calendar).ToList();
+        data.ApplyRemote(
+            new ChangeSet
+            {
+                Events = own.ToDictionary(
+                    e => e.Root.Id, e => keepsEvents ? e with { Root = e.Root with { Calendar = null } } : null),
+            },
+            t =>
+            {
+                SyncTables.Forget(t, service);
+                foreach (var item in keepsEvents ? own : [])
+                {
+                    SyncTables.KeepLocal(t, SyncServices.Calendar, item.Root.Id);
+                }
+            });
+    }
+
+    private static string EventsOf(string resource) => $"{Root}/calendars/{Uri.EscapeDataString(resource)}/events";
 
     internal override string? NameOf(Guid id) => Find(id)?.Root.Title;
 
@@ -47,6 +87,7 @@ public sealed class CalendarSync : ServiceSync
     private void EnqueueUnsentReminders()
     {
         var withReminder = Data.Events
+            .Where(e => e.Root.Calendar == _calendar)
             .Where(e => e.Root.ReminderMinutes is not null || e.Overrides.Any(o => o.ReminderMinutes is not null))
             .ToDictionary(e => e.Root.Id);
         if (withReminder.Count == 0)
@@ -72,13 +113,23 @@ public sealed class CalendarSync : ServiceSync
         var link = LinkOf(item.LocalId);
         if (Find(item.LocalId) is not { } local)
         {
-            await DeleteAsync(item, link, cancel);
+            if (link is not { IsSent: true } || NewServiceOf(item.LocalId) is not { } service
+                || !await MoveAsync(link, Service, service, cancel))
+            {
+                await DeleteAsync(item, link, cancel);
+            }
+
             return;
         }
 
         var sent = EventMapping.FromLocal(local);
         try
         {
+            if (link is not { IsSent: true } && await TakeOverAsync(item.LocalId, cancel))
+            {
+                link = LinkOf(item.LocalId);
+            }
+
             if (link is not { IsSent: true })
             {
                 link = await InsertAsync(link, local, sent, cancel);
@@ -123,7 +174,66 @@ public sealed class CalendarSync : ServiceSync
         batch.ApplyTo(Data);
     }
 
-    private EventAggregate? Find(Guid id) => Data.Events.FirstOrDefault(e => e.Root.Id == id);
+    /// <summary>Etkinlik başka takvime alınmışsa bu takvimde yok sayılır.</summary>
+    private EventAggregate? Find(Guid id) => Data.Events.FirstOrDefault(e => e.Root.Id == id && e.Root.Calendar == _calendar);
+
+    /// <summary>Etkinliğin alındığı öbür takvim; silinmişse ya da o takvim eşitlenmiyorsa null.</summary>
+    private string? NewServiceOf(Guid id)
+    {
+        if (Data.Events.FirstOrDefault(e => e.Root.Id == id) is not { } moved)
+        {
+            return null;
+        }
+
+        var service = SyncServices.CalendarService(moved.Root.Calendar);
+        return service != Service && StateOf(Data, service) is not null ? service : null;
+    }
+
+    /// <summary>Etkinlik öbür takvimden buraya alındıysa Google'daki kaydı da taşır; davetliler böyle korunur.</summary>
+    private async Task<bool> TakeOverAsync(Guid id, CancellationToken cancel)
+    {
+        foreach (var (service, link) in Data.Read(t => SyncTables.CalendarLinks(t, id)))
+        {
+            if (service != Service && link.IsSent && await MoveAsync(link, service, Service, cancel))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Google'daki kaydı kimliğiyle birlikte öbür takvime taşır.</summary>
+    /// <returns>Google taşımayı kabul etmediyse false; o zaman birinden silinip öbürüne eklenir.</returns>
+    private async Task<bool> MoveAsync(SyncLink link, string from, string to, CancellationToken cancel)
+    {
+        if (StateOf(Data, from) is not { } source || StateOf(Data, to) is not { } target)
+        {
+            return false;
+        }
+
+        JsonObject made;
+        try
+        {
+            made = await Api.SendAsync(
+                HttpMethod.Post,
+                $"{EventsOf(source.Resource)}/{Uri.EscapeDataString(link.RemoteId!)}/move"
+                + $"?destination={Uri.EscapeDataString(target.Resource)}&sendUpdates=none",
+                cancel);
+        }
+        catch (GoogleApiException)
+        {
+            return false;
+        }
+
+        Save(t =>
+        {
+            SyncTables.DropLink(t, from, link.LocalId);
+            SyncTables.Dequeue(t, from, link.LocalId);
+            SyncTables.SaveLink(t, to, link with { Etag = made.Text("etag") });
+        });
+        return true;
+    }
 
     private SyncLink? LinkOf(Guid id) =>
         Data.Read(t => SyncTables.Links(t, Service)).FirstOrDefault(l => l.LocalId == id);
@@ -341,7 +451,7 @@ public sealed class CalendarSync : ServiceSync
     {
         try
         {
-            return EventMapping.FromRemote(known, master, instances, _viewer);
+            return EventMapping.FromRemote(known, master, instances, _viewer, State().Color);
         }
         catch (FormatException)
         {
@@ -373,6 +483,7 @@ public sealed class CalendarSync : ServiceSync
         private readonly SyncBatch _batch = new();
         private readonly Dictionary<string, SyncLink> _links;
         private readonly Dictionary<Guid, QueueItem> _queue;
+        private readonly Dictionary<string, (string Service, SyncLink Link)> _moving;
 
         public Pull(CalendarSync sync)
         {
@@ -380,6 +491,14 @@ public sealed class CalendarSync : ServiceSync
             var (links, queue) = sync.Data.Read(t => (SyncTables.Links(t, sync.Service), SyncTables.Queue(t, sync.Service)));
             _links = links.Where(l => l.RemoteId is not null).ToDictionary(l => l.RemoteId!);
             _queue = queue.ToDictionary(q => q.LocalId);
+
+            // Buraya alınmış ama eşi hâlâ öbür takvimde duran etkinlikler: Google taşımış, yanıtı yolda kaybolmuş
+            // olabilir. Tanınmazsa aynı etkinlik ikinci kez eklenirdi.
+            var known = links.Select(l => l.LocalId).ToHashSet();
+            var unlinked = sync.Data.Events
+                .Where(e => e.Root.Calendar == sync._calendar && !known.Contains(e.Root.Id)).Select(e => e.Root.Id).ToList();
+            _moving = sync.Data.Read(t => unlinked.SelectMany(id => SyncTables.CalendarLinks(t, id)).ToList())
+                .Where(l => l.Link.IsSent).DistinctBy(l => l.Link.RemoteId).ToDictionary(l => l.Link.RemoteId!);
         }
 
         public void Apply(List<JsonObject> items, bool isFull, string? cursor)
@@ -453,6 +572,16 @@ public sealed class CalendarSync : ServiceSync
                 return;
             }
 
+            if (link is null && _moving.TryGetValue(remoteId, out var moving))
+            {
+                link = moving.Link;
+                _batch.Also(t =>
+                {
+                    SyncTables.DropLink(t, moving.Service, link.LocalId);
+                    SyncTables.Dequeue(t, moving.Service, link.LocalId);
+                });
+            }
+
             var last = Snapshot.Parse(link?.Base);
             var remote = _sync.Accept(isFull && master is not null ? null : last, master, children);
             if (remote?["time"] is null)
@@ -462,7 +591,7 @@ public sealed class CalendarSync : ServiceSync
             else if (link is null)
             {
                 var id = Guid.NewGuid();
-                _batch.Events[id] = EventMapping.ToLocal(remote, null, id);
+                _batch.Events[id] = Add(remote, id);
                 SaveLink(new SyncLink(id, null, remoteId, true, master?.Text("etag"), remote.ToString()));
             }
             else
@@ -482,10 +611,11 @@ public sealed class CalendarSync : ServiceSync
             SaveLink(link);
             if (local is null)
             {
-                // Silme gönderilmeyi bekliyor. Google'da bu arada değiştiyse düzenleme üstün gelir.
-                if (!remote.SameAs(last))
+                // Silme gönderilmeyi bekliyor. Google'da bu arada değiştiyse düzenleme üstün gelir. Başka takvime
+                // alınan etkinlik ise silinmemiştir; taşıma gönderilince iki taraf da aynı olur.
+                if (!remote.SameAs(last) && _sync.Data.Events.All(e => e.Root.Id != id))
                 {
-                    _batch.Events[id] = EventMapping.ToLocal(remote, null, id);
+                    _batch.Events[id] = Add(remote, id);
                     _batch.Also(t =>
                     {
                         SyncTables.Dequeue(t, _sync.Service, id);
@@ -522,6 +652,12 @@ public sealed class CalendarSync : ServiceSync
             });
         }
 
+        private EventAggregate Add(Snapshot remote, Guid id)
+        {
+            var added = EventMapping.ToLocal(remote, null, id);
+            return added with { Root = added.Root with { Calendar = _sync._calendar } };
+        }
+
         private void RemoteDeleted(SyncLink link)
         {
             var id = link.LocalId;
@@ -533,9 +669,16 @@ public sealed class CalendarSync : ServiceSync
                 _batch.Events[id] = null;
             }
 
+            // Etkinlik öbür takvime alınmıştı ve buradan kalkmış: Google taşımış olabilir, eşi oraya geçer.
+            var newService = local is null ? _sync.NewServiceOf(id) : null;
             _batch.Also(t =>
             {
                 SyncTables.DropLink(t, _sync.Service, id);
+                if (newService is not null && !SyncTables.Links(t, newService).Exists(l => l.LocalId == id))
+                {
+                    SyncTables.SaveLink(t, newService, link);
+                }
+
                 if (isEdited)
                 {
                     _sync.Note(t, L.F($"“{local!.Root.Title}” Google'da silinmişti, burada değiştirildiği için yeniden eklendi."));

@@ -17,7 +17,14 @@ namespace Planlayici.Mac;
 /// <summary>Takvimdeki tek etkinlik kutusu; saat ızgarası, tam gün satırı ve ay görünümü ortak kullanır.</summary>
 internal sealed class EventBlock : Border
 {
+    /// <summary>Bundan küçüğü rahat okunmaz; daha uzun sözcük üç noktayla kısalır.</summary>
+    private const double SmallestFitted = 10.5;
+    private const double NarrowWidth = 100;
+    private const double TightWidth = 60;
+
     private readonly TextBlock _text;
+    private readonly Run _title;
+    private double _textSize = 14;
 
     public EventBlock(CalendarEvent item, bool isSelected, EventPlacement? placement = null)
     {
@@ -38,10 +45,11 @@ internal sealed class EventBlock : Border
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
 
-            // Saat ızgarasında uzun başlık alt satırlara iner; tek satırlık şeritlerde kısalır.
-            TextWrapping = placement is null ? TextWrapping.NoWrap : TextWrapping.Wrap,
+            // Saat ızgarasında uzun başlık sözcük aralarından alt satırlara iner; tek satırlık şeritlerde kısalır.
+            TextWrapping = placement is null ? TextWrapping.NoWrap : TextWrapping.WrapWithOverflow,
         }.Use(TextBlock.ForegroundProperty, "TextPrimary");
-        _text.Inlines!.Add(new Run(item.Title));
+        _title = new Run(item.Title);
+        _text.Inlines!.Add(_title);
 
         // Başlık kısalsa da tam metin ipucu ve ekran okuyucu adında kalır.
         var description = EventText.Describe(item);
@@ -53,6 +61,9 @@ internal sealed class EventBlock : Border
     /// <summary>Enter, boşluk ve ekran okuyucunun "bas" komutu.</summary>
     public event Action<CalendarEvent>? Activated;
 
+    /// <summary>Odaktayken ⌫ ya da Delete.</summary>
+    public event Action<CalendarEvent>? DeleteRequested;
+
     public CalendarEvent Event { get; }
 
     public EventPlacement? Placement { get; }
@@ -60,7 +71,47 @@ internal sealed class EventBlock : Border
     /// <summary>Metin kutuya sığsın diye kısa kayıtlarda yazı küçülür.</summary>
     public double TextSize
     {
-        set => _text.FontSize = value;
+        set => _text.FontSize = _textSize = value;
+    }
+
+    /// <summary>En uzun sözcük kutuya sığsın diye dar sütunda pay ve gerekirse yazı küçülür; sözcük ortasından bölünmez.</summary>
+    public void Fit(double width)
+    {
+        _text.Margin = width < TightWidth ? new Thickness(4, 0, 1, 0) : width < NarrowWidth ? new Thickness(5, 0, 2, 0) : new Thickness(8, 0, 4, 0);
+        if (BorderThickness.Top == 0)
+        {
+            BorderThickness = new Thickness(width < TightWidth ? 3 : 5, 0, 0, 0);
+        }
+
+        // Son harf kenara yapışmasın diye bir birim pay kalır.
+        var room = width - BorderThickness.Left - BorderThickness.Right - _text.Margin.Left - _text.Margin.Right - 1;
+        var typeface = new Typeface(_text.FontFamily, _text.FontStyle, _text.FontWeight);
+        double WidthOf(string text, double size) => new FormattedText(text, L.Culture, FlowDirection.LeftToRight, typeface, size, null).Width;
+        var words = Event.Title.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var longest = words.Select(word => WidthOf(word, _textSize)).DefaultIfEmpty(0).Max();
+        var size = longest <= room || room <= 0
+            ? _textSize
+            : Math.Min(_textSize, Math.Max(SmallestFitted, Math.Floor(_textSize * room / longest * 4) / 4));
+        _text.FontSize = size;
+
+        // Avalonia sığmayan sözcüğü ortasından alt satıra böler; onun yerine sözcük üç noktayla kısalır.
+        string Shorten(string word)
+        {
+            if (room <= 0 || WidthOf(word, size) <= room)
+            {
+                return word;
+            }
+
+            var length = word.Length - 1;
+            while (length > 1 && WidthOf(word[..length] + "…", size) > room)
+            {
+                length--;
+            }
+
+            return word[..length] + "…";
+        }
+
+        _title.Text = string.Join(' ', words.Select(Shorten));
     }
 
     /// <summary>Metin ya da kenar üzerinden de olsa tıklanan etkinlik kutusu.</summary>
@@ -80,6 +131,11 @@ internal sealed class EventBlock : Border
         {
             e.Handled = true;
             Activated?.Invoke(Event);
+        }
+        else if (e is { Key: Key.Back or Key.Delete, KeyModifiers: KeyModifiers.None })
+        {
+            e.Handled = true;
+            DeleteRequested?.Invoke(Event);
         }
     }
 

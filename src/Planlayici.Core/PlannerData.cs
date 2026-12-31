@@ -42,6 +42,8 @@ public sealed class PlannerData
 
     public bool CanUndo => _undo.Count > 0;
 
+    internal TimeProvider Clock => _clock;
+
     /// <summary>Diskteki son durumu okur; başka bir pencere de yazmış olabilir.</summary>
     public void Reload() => Guard(L.T("Kayıtlar okunamadı."), () =>
     {

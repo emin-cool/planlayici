@@ -27,6 +27,8 @@ internal sealed class WeekHoursPanel : Panel
         "HaloBrush", typeof(Brush), typeof(WeekHoursPanel),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    private readonly NowLine _now = new();
+
     public WeekHoursPanel()
     {
         SetResourceReference(LineBrushProperty, "GridLine");
@@ -42,6 +44,37 @@ internal sealed class WeekHoursPanel : Panel
 
     /// <summary>Boşsa saatler eldeki yüksekliğe sığdırılır.</summary>
     public double? HourHeight { get; set; }
+
+    /// <summary>Şu an; gün görünmüyorsa çizgi yoktur.</summary>
+    public DateTime? Now
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                ShowNow();
+            }
+        }
+    }
+
+    public IEnumerable<EventBlock> Blocks => InternalChildren.OfType<EventBlock>();
+
+    /// <summary>Etkinlikleri yeniler; şu anki saatin çizgisi en üstte kalır.</summary>
+    public void Replace(IEnumerable<EventBlock> blocks)
+    {
+        InternalChildren.Clear();
+        foreach (var block in blocks)
+        {
+            InternalChildren.Add(block);
+        }
+
+        InternalChildren.Add(_now);
+        ShowNow();
+        InvalidateMeasure();
+        InvalidateVisual();
+    }
 
     public double OffsetOfHour(int hour) => (hour - StartHour) * (HourHeight ?? 0);
 
@@ -63,19 +96,35 @@ internal sealed class WeekHoursPanel : Panel
             : double.IsInfinity(available.Height) ? 600 : available.Height;
         var size = new Size(double.IsInfinity(available.Width) ? 700 : available.Width, height);
 
-        foreach (EventBlock block in InternalChildren)
+        foreach (var block in Blocks)
         {
-            block.Measure(SlotOf(block.Placement!, size).Size);
+            var slot = SlotOf(block.Placement!, size).Size;
+            block.Fit(slot.Width);
+            block.Measure(slot);
         }
+
+        _now.Measure(size);
 
         return size;
     }
 
     protected override Size ArrangeOverride(Size final)
     {
-        foreach (EventBlock block in InternalChildren)
+        foreach (var block in Blocks)
         {
             block.Arrange(SlotOf(block.Placement!, final));
+        }
+
+        if (Now is { } now && InternalChildren.Contains(_now))
+        {
+            const double height = NowLine.DotSize + 2;
+            var dayWidth = DayWidth(final.Width);
+            var y = VerticalInset + ((now.TimeOfDay.TotalHours - StartHour) * HourHeightFor(final.Height));
+            _now.Arrange(new Rect(
+                Math.Max(0, GutterWidth + (DayIndexOf(now) * dayWidth) - (NowLine.DotSize / 2)),
+                Math.Round(y - (height / 2)),
+                dayWidth + (NowLine.DotSize / 2),
+                height));
         }
 
         return final;
@@ -122,6 +171,16 @@ internal sealed class WeekHoursPanel : Panel
             var x = Math.Round(GutterWidth + day * dayWidth) + 0.5;
             drawing.DrawLine(line, new Point(x, 0), new Point(x, RenderSize.Height));
         }
+    }
+
+    private int DayIndexOf(DateTime moment) => DateOnly.FromDateTime(moment).DayNumber - (Days.Count == 0 ? 0 : Days[0].DayNumber);
+
+    private void ShowNow()
+    {
+        var isShown = Now is { } now && DayIndexOf(now) is var day && day >= 0 && day < Days.Count
+            && now.TimeOfDay.TotalHours >= StartHour && now.TimeOfDay.TotalHours <= EndHour;
+        _now.Visibility = isShown ? Visibility.Visible : Visibility.Collapsed;
+        InvalidateArrange();
     }
 
     private double HourHeightFor(double totalHeight) =>

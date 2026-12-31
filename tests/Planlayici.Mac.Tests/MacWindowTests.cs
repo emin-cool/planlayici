@@ -20,6 +20,7 @@ public sealed class MacWindowTests : IDisposable
     private readonly FixedClock _clock = new(new DateTimeOffset(2026, 12, 29, 9, 30, 0, TimeSpan.Zero));
     private MainViewModel _main = null!;
     private MainWindow _window = null!;
+    private ReminderCards _reminders = null!;
 
     private CalendarViewModel Calendar => _main.Calendar;
 
@@ -156,6 +157,89 @@ public sealed class MacWindowTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Arama_kisayolla_acilir_ve_Enter_ilk_sonuca_gider()
+    {
+        Open();
+        _window.KeyPress(Key.F, RawInputModifiers.Control, PhysicalKey.F, null);
+        Settle();
+        Assert.True(Calendar.ShowsSearch);
+        var title = Calendar.Events.First(e => !e.IsAllDay).Title;
+        _window.KeyTextInput(title);
+        Settle();
+        Shoot("arama");
+        Assert.NotEmpty(Calendar.SearchResults);
+        _window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        Settle();
+        Assert.Equal(title, Calendar.Selected!.Title);
+    }
+
+    [AvaloniaFact]
+    public void Kisayollar_gorunumu_ve_haftayi_degistirir()
+    {
+        Open();
+        _window.KeyPress(Key.D3, RawInputModifiers.Control, PhysicalKey.Digit3, null);
+        Assert.Equal(CalendarMode.Month, Calendar.Mode);
+        _window.KeyPress(Key.D2, RawInputModifiers.Control, PhysicalKey.Digit2, null);
+        Settle();
+        var monday = Calendar.Days[0];
+        _window.KeyPress(Key.Right, RawInputModifiers.Control, PhysicalKey.ArrowRight, null);
+        Assert.Equal(monday.AddDays(7), Calendar.Days[0]);
+        _window.KeyPress(Key.T, RawInputModifiers.Control, PhysicalKey.T, null);
+        Assert.Equal(monday, Calendar.Days[0]);
+    }
+
+    [AvaloniaFact]
+    public void Odaktaki_etkinlik_silme_tusuyla_silinir_ve_geri_gelir()
+    {
+        Open();
+        var block = _window.GetVisualDescendants().OfType<EventBlock>().First(b => b.Event.Repeat == Repeat.None);
+        var count = Calendar.Events.Count;
+        block.Focus();
+        _window.KeyPress(Key.Back, RawInputModifiers.None, PhysicalKey.Backspace, null);
+        Settle();
+        Assert.Equal(count - 1, Calendar.Events.Count);
+        _window.KeyPress(Key.Z, RawInputModifiers.Control, PhysicalKey.Z, null);
+        Settle();
+        Assert.Equal(count, Calendar.Events.Count);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("orman")]
+    [InlineData("acik")]
+    public void Yeni_sayfalar_cizilir(string theme)
+    {
+        Open(theme);
+        _main.IsSummary = true;
+        Shoot("ozet");
+        Assert.True(_main.Summary!.HasTime);
+        Assert.Contains(_window.GetVisualDescendants().OfType<ShareBar>(), b => b.Child!.Bounds.Width > 0);
+        _main.IsSettings = true;
+        Shoot("ayarlar");
+        _main.IsCalendar = true;
+        Calendar.NewEvent.Execute(null);
+        Shoot("yeni-etkinlik");
+        Assert.Equal(8, _window.GetVisualDescendants().OfType<RadioButton>().Count(b => b.Classes.Contains("ColorSwatch")));
+    }
+
+    [AvaloniaFact]
+    public void Hatirlatma_karti_pencerede_cikar_ve_ertelenir()
+    {
+        Open();
+        var start = _clock.Now.DateTime.AddMinutes(5);
+        Calendar.Add(start, start.AddHours(1));
+        Calendar.Editor!.Title = "Dişçi";
+        Calendar.Editor.ReminderChoice = Calendar.Editor.ReminderChoices.First(c => c.ToString()!.StartsWith("10"));
+        Calendar.Save.Execute(null);
+        _reminders.Tick(canShow: true);
+        Settle();
+        Shoot("hatirlatma");
+        var card = _reminders.Cards.Single(c => c.Title == "Dişçi");
+        Assert.Contains(_window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, "5 dk ertele") && b.IsEffectivelyVisible);
+        card.Snooze.Execute(null);
+        Assert.DoesNotContain(card, _reminders.Cards);
+    }
+
+    [AvaloniaFact]
     public void Tarih_alani_acilir_ve_gun_secilir()
     {
         Open();
@@ -212,8 +296,10 @@ public sealed class MacWindowTests : IDisposable
                 data, events, new Backups(_file.Path), preferences, prompts, new FilePicker(() => _window), _clock,
                 new UpdateCheck(new HttpClient(), new Version(1, 1, 0)), _ => { }, _ => { })),
             isDemo,
-            _clock);
-        _window = new MainWindow(_main);
+            _clock,
+            new SummaryViewModel(events, new TaskStore(data), _clock));
+        _reminders = new ReminderCards(new Reminders(data, _clock), _clock, () => false, Calendar.Reveal);
+        _window = new MainWindow(_main) { Reminders = _reminders };
         _window.Show();
         Settle();
     }

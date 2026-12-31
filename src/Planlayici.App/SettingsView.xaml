@@ -126,6 +126,24 @@
                     </StackPanel>
 
                     <StackPanel DataContext="{Binding Data}">
+                        <TextBlock Style="{StaticResource GroupTitle}" Margin="0,24,0,4" Text="{local:Tr 'Renk adları'}" />
+                        <TextBlock Margin="0,0,0,12" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Text="{local:Tr 'Renk ne için kullanılıyorsa onu yaz: “Ders”, “İş”, “Spor”. Etkinlikte, sağ tık menüsünde ve haftalık özette bu adlar görünür.'}" />
+                        <ItemsControl Margin="0,0,-12,0" ItemsSource="{Binding ColorNames}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,0,12,8">
+                                        <Ellipse Width="18" Height="18" Margin="0,0,10,0" local:Paint.Key="{Binding BrushKey}" />
+                                        <TextBox Style="{StaticResource FieldTextBox}" Tag="{Binding DefaultName}" MaxLength="{x:Static vm:EventColors.LongestName}" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{Binding FieldName}" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
                         <TextBlock Style="{StaticResource GroupTitle}" Margin="0,24,0,8" Text="{local:Tr 'Uygulama ve kayıtlar'}" />
                         <DockPanel MinHeight="48">
                             <ComboBox DockPanel.Dock="Right" Width="168" VerticalAlignment="Center" Style="{StaticResource FieldComboBox}" AutomationProperties.Name="{local:Tr 'Dil'}"
@@ -147,10 +165,28 @@
                         <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding VersionText, Mode=OneWay}" />
                         <WrapPanel>
                             <Button Style="{StaticResource OutlineButton}" Margin="0,0,8,0" Content="{local:Tr 'Güncellemeleri denetle'}" Command="{Binding CheckForUpdates}" />
-                            <Button Style="{StaticResource AccentButton}" Margin="0,0,8,0" Content="{local:Tr 'İndirme sayfasını aç'}" Command="{Binding OpenDownloads}" Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}" />
+                            <Button Style="{StaticResource AccentButton}" Margin="0,0,8,0" Content="{Binding UpdateText, Mode=OneWay}" Command="{Binding Update}" Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}" />
                             <Button Style="{StaticResource PlainButton}" Foreground="{DynamicResource Accent}" Content="{local:Tr 'Kaynak kodu'}" Command="{Binding OpenSource}" />
                         </WrapPanel>
                         <TextBlock Style="{StaticResource Notice}" Margin="0,8,0,0" Text="{Binding Notice}" AutomationProperties.LiveSetting="Polite" />
+                        <TextBlock Margin="0,8,0,0" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Text="{Binding UpdateHint, Mode=OneWay}" Visibility="{Binding UpdateHint, Converter={x:Static local:VisibleWhenSet.Instance}}" />
+                        <CheckBox Style="{StaticResource SwitchCheckBox}" Margin="0,4,0,0" Content="{local:Tr 'Yeni sürüme günde bir kez bak'}" ToolTip="{local:Tr 'Yalnız GitHub\'daki sürüm numarası sorulur; seninle ilgili bir bilgi gitmez.'}" IsChecked="{Binding ChecksForUpdates}" />
+                        <DockPanel MinHeight="48" Visibility="{Binding HasLog, Converter={StaticResource BoolToVisibility}}">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" VerticalAlignment="Center" Content="{local:Tr 'Aç'}" Command="{Binding OpenLog}" AutomationProperties.Name="{local:Tr 'Hata kaydını aç'}" />
+                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{local:Tr 'Hata kaydı'}" ToolTip="{local:Tr 'Yalnız bu bilgisayarda durur; etkinlik ve görev metni içermez.'}" />
+                        </DockPanel>
+
+                        <TextBlock Style="{StaticResource GroupTitle}" Margin="0,24,0,8" Text="{local:Tr 'Klavye kısayolları'}" />
+                        <ItemsControl ItemsSource="{x:Static vm:DataViewModel.Shortcuts}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel MinHeight="28">
+                                        <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource TextSecondary}" Text="{Binding Keys, Mode=OneWay}" />
+                                        <TextBlock Text="{Binding Text, Mode=OneWay}" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </StackPanel>
 

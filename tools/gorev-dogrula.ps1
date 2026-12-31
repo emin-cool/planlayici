@@ -49,6 +49,8 @@ function Until([scriptblock]$test) { # en çok 2 saniye bekler
 function Find([string]$name) {
     $window.FindFirst('Descendants', (New-Object Windows.Automation.PropertyCondition $element::NameProperty, $name))
 }
+# Satırda yalnız gelecekteki zaman yazar; 16.00'dan sonra bugünün 14.00–16.00'sı görünmemelidir.
+function Shows-Time([string]$text) { ((Row $quiz).Current.Name -like "*$text") -eq ((Get-Date).Hour -lt 16) }
 function Buttons {
     $condition = New-Object Windows.Automation.PropertyCondition $element::ControlTypeProperty, ([Windows.Automation.ControlType]::Button)
     foreach ($button in $window.FindAll('Descendants', $condition)) { $button }
@@ -134,7 +136,7 @@ try {
     $save = Find 'Zamanı ayır'
     $save.GetCurrentPattern($invoke).Invoke()
     $save.GetCurrentPattern($invoke).Invoke()
-    Check 'Zaman ayrılır ve satırda görünür' (Until { (Row $quiz).Current.Name -like "*Takvimde $($today.ToString('d MMM', $tr)) 14:00" }) (Row $quiz).Current.Name
+    Check 'Zaman ayrılır ve satırda görünür' (Until { Shows-Time "Takvimde $($today.ToString('d MMM', $tr)) 14:00" }) (Row $quiz).Current.Name
 
     Page 'Takvim'
     $condition = New-Object Windows.Automation.AndCondition @( # bloğun içindeki metin de aynı adı taşır
@@ -169,7 +171,7 @@ try {
     Click 'Görevi ve zamanı sil'
     $gone = Until { -not (Row $quiz) }
     Click 'Geri al'
-    Check 'Silme tek adımda geri alınır' ($gone -and (Until { Row $quiz }) -and (Row $quiz).Current.Name -like '*Takvimde*14:00')
+    Check 'Silme tek adımda geri alınır' ($gone -and (Until { Row $quiz }) -and (Shows-Time 'Takvimde*14:00'))
 
     Write-Field 'Görev ara' 'FORMÜL'
     Check 'Arama alt görevi de bulur' (Until { (Row $quiz) -and -not (Row $sponsor) })

@@ -27,7 +27,19 @@ if ($app.MainWindowHandle -eq 0) { throw 'Pencere açılmadı.' }
 Start-Process "$target\Planlayici.App.exe" "$options --kapat" -Wait
 if (-not $app.WaitForExit(10000)) { throw 'Uygulama kapanmadı.' }
 
+# Uygulamanın içinden güncelleme: sessiz kurulum bitince uygulama kendiliğinden açılır. -Wait açılan uygulamayı da
+# bekleyeceği için yalnız kurucunun bitmesi beklenir.
+$p = Start-Process $Kurucu '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/YENIDENAC=1' -PassThru
+[void]$p.Handle # çıkış kodu okunabilsin
+if (-not $p.WaitForExit(120000) -or $p.ExitCode -ne 0) { throw 'Uygulama içinden güncelleme kurulamadı.' }
+foreach ($i in 1..40) { Start-Sleep -Milliseconds 500; if (Get-Process Planlayici.App -ErrorAction SilentlyContinue) { break } }
+if (-not (Get-Process Planlayici.App -ErrorAction SilentlyContinue)) { throw 'Güncellemeden sonra uygulama açılmadı.' }
+Start-Sleep 3
+Start-Process "$target\Planlayici.App.exe" '--kapat' -Wait
+foreach ($i in 1..20) { if (-not (Get-Process Planlayici.App -ErrorAction SilentlyContinue)) { break }; Start-Sleep -Milliseconds 500 }
+if (Get-Process Planlayici.App -ErrorAction SilentlyContinue) { throw 'Güncellenen uygulama kapanmadı.' }
+
 $p = Start-Process "$target\unins000.exe" '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait -PassThru
 Start-Sleep 3
 if ($p.ExitCode -ne 0 -or (Test-Path "$target\Planlayici.App.exe")) { throw 'Kaldırılamadı.' }
-'Kuruldu, güncellendi, açıldı, kapandı, kaldırıldı.'
+'Kuruldu, güncellendi, açıldı, kapandı, uygulama içinden güncellendi ve yeniden açıldı, kaldırıldı.'

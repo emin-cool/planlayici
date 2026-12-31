@@ -75,10 +75,15 @@ public sealed class QuickAddViewModel : ObservableObject
             if (entry.IsEvent)
             {
                 return EventText.When(new CalendarEvent(
-                    Guid.Empty, entry.Title, entry.Start!.Value, entry.End!.Value, EventColor.Sage) { Repeat = entry.Repeat });
+                    Guid.Empty, entry.Title, entry.Start!.Value, entry.End!.Value, EventColor.Sage) { Repeat = entry.Repeat, Rule = entry.Rule });
             }
 
             var day = entry.Date?.ToString(L.T("d MMMM dddd"), L.Culture) ?? L.T("Tarihsiz");
+            if (entry.ToTask().Repeat is { } rule)
+            {
+                day = $"{day} · {RepeatRules.Describe(rule)}";
+            }
+
             return entry.IsImportant ? $"{day} · {L.T("Yüksek öncelik")}" : day;
         }
     }

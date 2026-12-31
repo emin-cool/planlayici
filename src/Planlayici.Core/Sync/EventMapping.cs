@@ -82,6 +82,7 @@ internal static partial class EventMapping
             Rule = repeat == Repeat.Custom ? rule : null,
             RepeatUntil = repeat != Repeat.None && snapshot["until"] is { } until ? ParseDate(until) : null,
             TaskId = current?.Root.TaskId,
+            Calendar = current?.Root.Calendar,
         };
         if (repeat == Repeat.None)
         {
@@ -132,13 +133,15 @@ internal static partial class EventMapping
     /// Google'dan gelen parçaları son bilinen hale işler. Seri gelmeden yalnız bir örneği gelebilir. Tekrar
     /// kuralı uygulamanın gösteremeyeceği türdense null.
     /// </summary>
+    /// <param name="calendarColor">Kendi rengi olmayan kaydın rengi.</param>
     public static Snapshot? FromRemote(
-        Snapshot? known, JsonObject? master, IEnumerable<JsonObject> instances, TimeZoneInfo viewer)
+        Snapshot? known, JsonObject? master, IEnumerable<JsonObject> instances, TimeZoneInfo viewer,
+        EventColor calendarColor = EventColor.Sage)
     {
         var result = known?.Where(_ => true) ?? new Snapshot();
         if (master is not null)
         {
-            if (!ReadMaster(result, master, viewer))
+            if (!ReadMaster(result, master, viewer, calendarColor))
             {
                 return null;
             }
@@ -160,7 +163,7 @@ internal static partial class EventMapping
             {
                 result[prefix + "state"] = Skipped;
             }
-            else if (ReadFields(result, prefix, instance, viewer))
+            else if (ReadFields(result, prefix, instance, viewer, calendarColor))
             {
                 result[prefix + "state"] = Changed;
             }
@@ -188,6 +191,11 @@ internal static partial class EventMapping
             {
                 nameof(EventColor.Ice) => "7",
                 nameof(EventColor.Sand) => "5",
+                nameof(EventColor.Amber) => "6",
+                nameof(EventColor.Coral) => "11",
+                nameof(EventColor.Rose) => "4",
+                nameof(EventColor.Lilac) => "3",
+                nameof(EventColor.Stone) => "8",
                 _ => "2",
             };
         }
@@ -235,6 +243,35 @@ internal static partial class EventMapping
             ["date"] = null,
             ["dateTime"] = utc.ToString(UtcText, CultureInfo.InvariantCulture),
             ["timeZone"] = span.TimeZoneId,
+        };
+    }
+
+    /// <summary>Google'daki takvim rengine en yakın uygulama rengi.</summary>
+    /// <param name="hex">"#9fe1e7"; okunamıyorsa yeşil.</param>
+    public static EventColor NearestColor(string? hex)
+    {
+        if (hex is not { Length: 7 } || !int.TryParse(hex.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var rgb))
+        {
+            return EventColor.Sage;
+        }
+
+        var color = System.Drawing.Color.FromArgb(rgb);
+        var strongest = Math.Max(color.R, Math.Max(color.G, color.B));
+        var weakest = Math.Min(color.R, Math.Min(color.G, color.B));
+        if (strongest - weakest < 0.12 * 255)
+        {
+            return EventColor.Stone;
+        }
+
+        return color.GetHue() switch
+        {
+            < 18 or >= 345 => EventColor.Coral,
+            < 42 => EventColor.Amber,
+            < 66 => EventColor.Sand,
+            < 172 => EventColor.Sage,
+            < 238 => EventColor.Ice,
+            < 295 => EventColor.Lilac,
+            _ => EventColor.Rose,
         };
     }
 
@@ -319,7 +356,7 @@ internal static partial class EventMapping
         ReminderMinutes = snapshot[prefix + "reminder"] is { } minutes ? int.Parse(minutes, CultureInfo.InvariantCulture) : null,
     };
 
-    private static bool ReadMaster(Snapshot target, JsonObject master, TimeZoneInfo viewer)
+    private static bool ReadMaster(Snapshot target, JsonObject master, TimeZoneInfo viewer, EventColor calendarColor)
     {
         foreach (var date in Excluded(target).ToList())
         {
@@ -331,7 +368,7 @@ internal static partial class EventMapping
             target[key] = null;
         }
 
-        if (!ReadFields(target, "", master, viewer))
+        if (!ReadFields(target, "", master, viewer, calendarColor))
         {
             return false;
         }
@@ -414,7 +451,8 @@ internal static partial class EventMapping
         return true;
     }
 
-    private static bool ReadFields(Snapshot target, string prefix, JsonObject item, TimeZoneInfo viewer)
+    private static bool ReadFields(
+        Snapshot target, string prefix, JsonObject item, TimeZoneInfo viewer, EventColor calendarColor)
     {
         if (item["start"] is not JsonObject start || item["end"] is not JsonObject end)
         {
@@ -444,9 +482,15 @@ internal static partial class EventMapping
         target[prefix + "note"] = Clean(PlainText(item.Text("description")));
         target[prefix + "color"] = (item.Text("colorId") switch
         {
-            "1" or "3" or "7" or "8" or "9" => EventColor.Ice,
-            "4" or "5" or "6" or "11" => EventColor.Sand,
-            _ => EventColor.Sage,
+            "2" or "10" => EventColor.Sage,
+            "7" or "9" => EventColor.Ice,
+            "5" => EventColor.Sand,
+            "6" => EventColor.Amber,
+            "11" => EventColor.Coral,
+            "4" => EventColor.Rose,
+            "1" or "3" => EventColor.Lilac,
+            "8" => EventColor.Stone,
+            _ => calendarColor,
         }).ToString();
         ReadReminders(target, prefix, item);
         return true;

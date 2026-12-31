@@ -52,6 +52,7 @@
                                 <RowDefinition MinHeight="36" />
                                 <RowDefinition MinHeight="44" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <CheckBox Style="{StaticResource FieldCheckBox}" Content="{local:Tr 'Yapılacağı gün'}" ToolTip="{local:Tr 'Üzerinde çalışacağın gün. Google Tasks\'ta görevin tarihi olarak görünür.'}" IsChecked="{Binding Editor.HasPlannedDate}" />
                             <local:DateField Grid.Column="1" Style="{StaticResource FieldButton}" Date="{Binding Editor.PlannedDate}" AutomationProperties.Name="{local:Tr 'Yapılacağı gün'}"
@@ -59,10 +60,15 @@
                             <CheckBox Grid.Row="1" Margin="0,8,0,0" Style="{StaticResource FieldCheckBox}" Content="{local:Tr 'Son tarih'}" IsChecked="{Binding Editor.HasDueDate}" />
                             <local:DateField Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" Style="{StaticResource FieldButton}" Date="{Binding Editor.DueDate}" AutomationProperties.Name="{local:Tr 'Son tarih'}"
                                              Visibility="{Binding Editor.HasDueDate, Converter={StaticResource BoolToVisibility}}" />
-                            <TextBlock Grid.Row="2" Margin="0,8,0,0" VerticalAlignment="Center" Text="{local:Tr 'Öncelik'}" />
-                            <ComboBox Grid.Row="2" Grid.Column="1" Margin="0,8,0,0" Style="{StaticResource FieldComboBox}" AutomationProperties.Name="{local:Tr 'Öncelik'}"
+                            <TextBlock Grid.Row="2" Margin="0,8,0,0" VerticalAlignment="Center" Text="{local:Tr 'Tekrar'}" Visibility="{Binding Editor.CanRepeat, Converter={StaticResource BoolToVisibility}}" />
+                            <ComboBox Grid.Row="2" Grid.Column="1" Margin="0,8,0,0" Style="{StaticResource FieldComboBox}" AutomationProperties.Name="{local:Tr 'Tekrar'}" Visibility="{Binding Editor.CanRepeat, Converter={StaticResource BoolToVisibility}}"
+                                      ItemsSource="{x:Static vm:TaskEditorViewModel.RepeatChoices}" SelectedValuePath="Value" SelectedValue="{Binding Editor.Repeat}" />
+                            <TextBlock Grid.Row="3" Margin="0,8,0,0" VerticalAlignment="Center" Text="{local:Tr 'Öncelik'}" />
+                            <ComboBox Grid.Row="3" Grid.Column="1" Margin="0,8,0,0" Style="{StaticResource FieldComboBox}" AutomationProperties.Name="{local:Tr 'Öncelik'}"
                                       ItemsSource="{x:Static vm:TaskEditorViewModel.PriorityChoices}" SelectedValuePath="Value" SelectedValue="{Binding Editor.Priority}" />
                         </Grid>
+                        <TextBlock Margin="0,8,0,0" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Text="{Binding Editor.RepeatHint}"
+                                   Visibility="{Binding Editor.RepeatHint, Converter={x:Static local:VisibleWhenSet.Instance}}" />
 
                         <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Tr 'Alt görevler'}" />
                         <ItemsControl ItemsSource="{Binding Editor.Subtasks}" Focusable="False">

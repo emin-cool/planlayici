@@ -36,6 +36,8 @@ public partial class MainWindow : Window
         Month.RangeRequested += _calendar.Add;
         Month.DayRequested += _calendar.ShowDay;
         Hours.CopyRequested += _calendar.Copy;
+        Hours.DeleteRequested += _calendar.Remove;
+        Month.DeleteRequested += _calendar.Remove;
         Hours.ColorRequested += _calendar.Recolor;
         Hours.PasteRequested += _calendar.Paste;
         Hours.CanPaste = () => _calendar.CanPaste;
@@ -46,14 +48,8 @@ public partial class MainWindow : Window
 
         Activated += (_, _) => _main.Reload();
         CalendarPage.SizeChanged += (_, _) => PlaceEditor();
-        EditorPanel.IsVisibleChanged += (_, _) =>
-        {
-            PlaceEditor();
-            if (CalendarPage.IsVisible && !EditorPanel.IsVisible && _main.Prompts.IsClosed)
-            {
-                Dispatcher.BeginInvoke(Hours.FocusCalendar, DispatcherPriority.Input);
-            }
-        };
+        EditorPanel.IsVisibleChanged += (_, _) => OnSidePanel();
+        SearchPanel.IsVisibleChanged += (_, _) => OnSidePanel();
         PromptLayer.IsVisibleChanged += (_, _) => Dispatcher.BeginInvoke(FocusAfterPrompt, DispatcherPriority.Input);
 
         Themes.Applied += ColorCaption;
@@ -102,11 +98,61 @@ public partial class MainWindow : Window
             e.Handled = true;
             _main.Undo.Execute(null);
         }
-        else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control && _main.IsTasks && _main.Prompts.IsClosed)
+        else if (_main.Prompts.IsClosed)
         {
-            e.Handled = true;
-            TasksPage.FocusSearch();
+            e.Handled = HandleShortcut(e.Key == Key.System ? e.SystemKey : e.Key, Keyboard.Modifiers);
         }
+    }
+
+    private bool HandleShortcut(Key key, ModifierKeys modifiers)
+    {
+        if ((key, modifiers) == (Key.F, ModifierKeys.Control) && _main.IsTasks)
+        {
+            TasksPage.FocusSearch();
+            return true;
+        }
+
+        if (!_main.IsCalendar)
+        {
+            return false;
+        }
+
+        if ((key, modifiers) == (Key.F, ModifierKeys.Control))
+        {
+            if (SearchPanel.IsVisible)
+            {
+                SearchPanel.FocusBox();
+            }
+            else
+            {
+                _calendar.OpenSearch.Execute(null);
+            }
+
+            return true;
+        }
+
+        CalendarMode? mode = modifiers != ModifierKeys.Control ? null : key switch
+        {
+            Key.D1 or Key.NumPad1 => CalendarMode.Day,
+            Key.D2 or Key.NumPad2 => CalendarMode.Week,
+            Key.D3 or Key.NumPad3 => CalendarMode.Month,
+            _ => null,
+        };
+        if (mode is { } next)
+        {
+            _calendar.Mode = next;
+            return true;
+        }
+
+        var command = (key, modifiers) switch
+        {
+            (Key.T, ModifierKeys.Control) => _calendar.GoToToday,
+            (Key.Left, ModifierKeys.Alt) when Keyboard.FocusedElement is not TextBoxBase => _calendar.Previous,
+            (Key.Right, ModifierKeys.Alt) when Keyboard.FocusedElement is not TextBoxBase => _calendar.Next,
+            _ => null,
+        };
+        command?.Execute(null);
+        return command is not null;
     }
 
     protected override void OnClosing(CancelEventArgs e)
@@ -126,9 +172,18 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnSidePanel()
+    {
+        PlaceEditor();
+        if (CalendarPage.IsVisible && !EditorPanel.IsVisible && !SearchPanel.IsVisible && _main.Prompts.IsClosed)
+        {
+            Dispatcher.BeginInvoke(Hours.FocusCalendar, DispatcherPriority.Input);
+        }
+    }
+
     private void PlaceEditor()
     {
-        var sideBySide = EditorPanel.IsVisible && CalendarPage.ActualWidth >= SideBySideWidth;
+        var sideBySide = (EditorPanel.IsVisible || SearchPanel.IsVisible) && CalendarPage.ActualWidth >= SideBySideWidth;
         Views.Margin = new Thickness(0, 0, sideBySide ? EditorPanel.Width + EditorPanel.Margin.Right + 8 : 0, 0);
     }
 
@@ -145,6 +200,10 @@ public partial class MainWindow : Window
         else if (EditorPanel.IsVisible)
         {
             EditorPanel.FocusTitle();
+        }
+        else if (SearchPanel.IsVisible)
+        {
+            SearchPanel.FocusBox();
         }
         else
         {

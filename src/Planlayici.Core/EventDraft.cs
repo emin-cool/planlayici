@@ -20,6 +20,9 @@ public sealed record EventDraft
     /// <summary>Yalnız yeni kayıtta kullanılır; var olan etkinliğin görev bağı düzenlemeyle değişmez.</summary>
     public Guid? TaskId { get; init; }
 
+    /// <summary>Ek Google takvimi; ana takvimde boş. Serinin tek örneği başka takvime alınamaz.</summary>
+    public string? Calendar { get; init; }
+
     public static EventDraft From(CalendarEvent item) => new()
     {
         Title = item.Title,
@@ -33,6 +36,7 @@ public sealed record EventDraft
         RepeatUntil = item.RepeatUntil,
         Rule = item.Rule,
         ReminderMinutes = item.ReminderMinutes,
+        Calendar = item.Calendar,
     };
 
     /// <summary>Kaydedilemiyorsa kullanıcıya gösterilecek neden.</summary>

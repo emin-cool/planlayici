@@ -27,9 +27,9 @@ The Mac version is new and is marked beta. It has everything below except the de
 
 - **On your desktop (Windows).** The week and today's tasks sit on the wallpaper, under your windows. Lock it and clicks pass through; press Ctrl+Alt+C to edit.
 - **One line to add.** Type `friday 6pm-8pm dinner` or `yarın 15:00 diş hekimi`. You see what will be added before you save.
-- **Tasks that get a time slot.** Give a task an hour in the calendar. The two stay linked.
-- **Day, week and month.** Drag to move, pull an edge to change the length, repeat events, get reminders. Right-click to copy, paste or change the colour.
-- **Google Calendar and Google Tasks, if you want them.** Two-way sync, optional. It currently needs [your own Google client file](docs/GOOGLE-BAGLAMA.md) (guide in Turkish).
+- **Tasks that get a time slot.** Give a task an hour in the calendar. The two stay linked. Tasks can repeat.
+- **Day, week and month.** Drag to move, pull an edge to change the length, search, repeat events, get reminders. Name the eight colours and see where your week went in the weekly summary.
+- **Google Calendar and Google Tasks, if you want them.** Two-way sync, optional, with as many of your calendars as you choose. It currently needs [your own Google client file](docs/GOOGLE-BAGLAMA.md) (guide in Turkish).
 - **Your data stays yours.** One file on your computer, a daily backup kept for 14 days, `.ics` import and export.
 - Five themes, a see-through glass panel for the desktop, a private mode that hides names, and undo for every change.
 
@@ -40,7 +40,9 @@ The Mac version is new and is marked beta. It has everything below except the de
 There is no account, no server and no tracking. The app goes online only when you:
 
 - connect Google: it talks to Google directly from your computer. Permissions are encrypted with Windows DPAPI or a key in the macOS Keychain.
-- press **Check for updates**: it reads the latest version number from GitHub.
+- press **Check for updates**, or turn on the daily check: it reads the latest version number from GitHub. If you choose to update on Windows, it downloads the installer from there.
+
+Unexpected errors are written to a log file on your computer. The file is never sent.
 
 Read the full [privacy policy](https://emin-cool.github.io/planlayici/privacy/).
 

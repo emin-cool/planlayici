@@ -6,7 +6,7 @@ public enum Repeat
     Daily,
     Weekly,
 
-    /// <summary>Google'dan gelen, uygulamada kurulamayan kural; <see cref="EventRecord.Rule"/> içindedir.</summary>
+    /// <summary>Hafta içi, aylık, yıllık ya da Google'dan gelen kural; <see cref="EventRecord.Rule"/> içindedir.</summary>
     Custom,
 }
 
@@ -80,6 +80,9 @@ public sealed record EventRecord
 
     /// <summary>Zaman ayrılan görev. Serinin değiştirilmiş örneğinde boştur; bağ serinin kendisindedir.</summary>
     public Guid? TaskId { get; init; }
+
+    /// <summary>Ek Google takviminin kimliği; ana takvimde boş. Serinin değiştirilmiş örneğinde de boştur.</summary>
+    public string? Calendar { get; init; }
 }
 
 /// <summary>Birlikte kaydedilen bütün: etkinlik, değiştirilmiş örnekleri ve atlanan günleri.</summary>

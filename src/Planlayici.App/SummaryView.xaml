@@ -1,0 +1,108 @@
+<UserControl x:Class="Planlayici.App.SummaryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Planlayici.App"
+             Focusable="False">
+    <!-- DataContext: SummaryViewModel -->
+    <UserControl.Resources>
+        <Style x:Key="GroupTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="Body" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        </Style>
+        <!-- Uzunluk hem yazıyla hem çubukla söylenir; renk tek başına bir şey anlatmaz. -->
+        <DataTemplate x:Key="TimeBar">
+            <Grid Margin="0,0,0,12" Background="Transparent" ToolTip="{Binding Detail}" AutomationProperties.Name="{Binding Detail}">
+                <Grid.RowDefinitions>
+                    <RowDefinition />
+                    <RowDefinition Height="10" />
+                </Grid.RowDefinitions>
+                <DockPanel Margin="0,0,0,4">
+                    <TextBlock DockPanel.Dock="Right" Margin="12,0,0,0" Foreground="{DynamicResource TextSecondary}" Text="{Binding LengthText}" Typography.NumeralAlignment="Tabular" />
+                    <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                </DockPanel>
+                <Border Grid.Row="1" Height="8" CornerRadius="0,4,4,0" Background="{DynamicResource RaisedBackground}" />
+                <Grid Grid.Row="1" Height="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{Binding Share, Converter={x:Static local:ShareWidth.Filled}}" />
+                        <ColumnDefinition Width="{Binding Share, Converter={x:Static local:ShareWidth.Rest}}" />
+                    </Grid.ColumnDefinitions>
+                    <Border CornerRadius="0,4,4,0" local:Paint.Key="{Binding BrushKey}" />
+                </Grid>
+            </Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="TaskLine">
+            <Border x:Name="Body" Margin="-8,0" Background="Transparent" CornerRadius="8">
+                <Button Style="{StaticResource RowButton}" Padding="8,6" Command="{Binding Open}" ToolTip="{local:Tr 'Görevi aç'}">
+                    <AutomationProperties.Name>
+                        <MultiBinding StringFormat="{}{0}, {1}">
+                            <Binding Path="Title" />
+                            <Binding Path="Detail" />
+                        </MultiBinding>
+                    </AutomationProperties.Name>
+                    <StackPanel>
+                        <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                        <TextBlock x:Name="Detail" Margin="0,1,0,0" FontSize="13" Foreground="{DynamicResource TextSecondary}" Text="{Binding Detail}" />
+                    </StackPanel>
+                </Button>
+            </Border>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="Body" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Body" Property="Background" Value="{DynamicResource RaisedBackground}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding IsLate}" Value="True">
+                    <Setter TargetName="Detail" Property="Foreground" Value="{DynamicResource NoticeText}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="24,20,24,24">
+            <local:TwoSidedPanel Margin="0,0,0,20">
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource IconButton}" Content="&#xE76B;" Command="{Binding Previous}" ToolTip="{local:Tr 'Önceki hafta'}" AutomationProperties.Name="{local:Tr 'Önceki hafta'}" />
+                    <TextBlock Style="{StaticResource PageTitle}" Margin="16,0,0,0" VerticalAlignment="Center" Text="{Binding RangeTitle}" />
+                    <TextBlock Margin="12,5,16,0" VerticalAlignment="Center" FontSize="16" Foreground="{DynamicResource TextSecondary}" Text="{Binding YearTitle}" />
+                    <Button Style="{StaticResource IconButton}" Content="&#xE76C;" Command="{Binding Next}" ToolTip="{local:Tr 'Sonraki hafta'}" AutomationProperties.Name="{local:Tr 'Sonraki hafta'}" />
+                </StackPanel>
+                <Button Style="{StaticResource OutlineButton}" Content="{local:Tr 'Bu hafta'}" Command="{Binding GoToThisWeek}" Visibility="{Binding IsOtherWeek, Converter={StaticResource BoolToVisibility}}" />
+            </local:TwoSidedPanel>
+
+            <!-- Dar pencerede görevler sürelerin altına iner; yerini kod belirler. -->
+            <Grid MaxWidth="1040" HorizontalAlignment="Left" x:Name="Columns">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition x:Name="SecondColumn" Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel>
+                    <TextBlock Style="{StaticResource GroupTitle}" Text="{local:Tr 'Zaman nereye gitti'}" />
+                    <TextBlock Style="{StaticResource Body}" Margin="0,4,0,16" Text="{Binding TimeText, Mode=OneWay}" />
+                    <ItemsControl ItemsSource="{Binding Colors}" ItemTemplate="{StaticResource TimeBar}" Focusable="False" AutomationProperties.Name="{local:Tr 'Renklere göre süre'}" />
+                    <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0" FontSize="14" Text="{Binding NamesHint, Mode=OneWay}" Visibility="{Binding NamesHint, Converter={x:Static local:VisibleWhenSet.Instance}}" />
+                    <StackPanel Margin="0,20,0,0" Visibility="{Binding HasTime, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Style="{StaticResource GroupTitle}" Margin="0,0,0,16" Text="{local:Tr 'Günlere göre'}" />
+                        <ItemsControl ItemsSource="{Binding Days}" ItemTemplate="{StaticResource TimeBar}" Focusable="False" AutomationProperties.Name="{local:Tr 'Günlere göre süre'}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel x:Name="TasksPart">
+                    <TextBlock Style="{StaticResource GroupTitle}" Text="{local:Tr 'Bitirdiklerin'}" />
+                    <TextBlock Style="{StaticResource Body}" Margin="0,4,0,8" Text="{Binding FinishedText, Mode=OneWay}" />
+                    <ItemsControl ItemsSource="{Binding Finished}" ItemTemplate="{StaticResource TaskLine}" Focusable="False" AutomationProperties.Name="{local:Tr 'Bitirdiklerin'}" />
+                    <StackPanel Margin="0,24,0,0" Visibility="{Binding HasLeft, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Style="{StaticResource GroupTitle}" Margin="0,0,0,8" Text="{local:Tr 'Bu haftadan kalanlar'}" />
+                        <ItemsControl ItemsSource="{Binding Left}" ItemTemplate="{StaticResource TaskLine}" Focusable="False" AutomationProperties.Name="{local:Tr 'Bu haftadan kalanlar'}" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

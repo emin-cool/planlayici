@@ -1,0 +1,40 @@
+<UserControl x:Class="Planlayici.Mac.SearchView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Planlayici.Mac"
+             x:CompileBindings="False">
+    <!-- DataContext: CalendarViewModel. Ayrıntı paneliyle aynı yerde ve aynı ölçüde durur. -->
+    <Border Background="{DynamicResource SideBackground}" BorderBrush="{DynamicResource GridLine}" BorderThickness="1" CornerRadius="12">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="16,12,12,8">
+                <Button DockPanel.Dock="Right" Classes="IconButton" BorderBrush="Transparent" Content="{StaticResource IconClose}" Command="{Binding CloseSearch}" ToolTip.Tip="{local:Tr 'Kapat (Esc)'}" AutomationProperties.Name="{local:Tr 'Aramayı kapat'}" />
+                <TextBlock VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold" Text="{local:Tr 'Etkinlik ara'}" />
+            </DockPanel>
+            <TextBox x:Name="Box" DockPanel.Dock="Top" Margin="16,0,16,8" Watermark="{local:Tr 'Başlık, yer ya da not'}" MaxLength="200" AutomationProperties.Name="{local:Tr 'Etkinlik ara'}"
+                     Text="{Binding SearchText}" />
+            <TextBlock DockPanel.Dock="Top" Margin="16,4,16,8" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Text="{Binding SearchHint}" AutomationProperties.LiveSetting="Polite"
+                       IsVisible="{Binding SearchHint, Converter={x:Static local:IsSet.Instance}}" />
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <ItemsControl x:Name="Results" Margin="8,0,8,8" ItemsSource="{Binding SearchResults}" Focusable="False" AutomationProperties.Name="{local:Tr 'Bulunan etkinlikler'}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Classes="TaskRow" Padding="0">
+                                <Button Classes="RowButton" Padding="8,8" Command="{Binding Open}" ToolTip.Tip="{Binding Description}" AutomationProperties.Name="{Binding Description}">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <Ellipse Width="10" Height="10" Margin="2,6,12,0" VerticalAlignment="Top" local:Paint.Key="{Binding BrushKey}" />
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Classes.past="{Binding IsPast}" FontSize="15" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Margin="0,2,0,0" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Text="{Binding When}" />
+                                            <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Text="{Binding Place}"
+                                                       IsVisible="{Binding Place, Converter={x:Static local:IsSet.Instance}}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</UserControl>

@@ -38,6 +38,9 @@ public sealed partial record QuickEntry(string Title)
 
     public Repeat Repeat { get; private init; }
 
+    /// <summary>Hafta içi, aylık ve yıllık tekrarın kuralı.</summary>
+    public string? Rule { get; private init; }
+
     public bool IsImportant { get; private init; }
 
     public bool IsEvent => Start is not null;
@@ -52,12 +55,25 @@ public sealed partial record QuickEntry(string Title)
         TimeOnly? start = null, end = null;
         TimeSpan? length = null;
         var repeat = Repeat.None;
+        string? rule = null;
 
         var important = Take(@"!(?:yüksek|önemli|high|important)?(?=\s)") is not null;
 
         if (Take($@"(?:her|every)\s+({DayName})(?:\s+günü)?(?=\s)") is { } everyDay)
         {
             (repeat, date) = (Repeat.Weekly, Next(everyDay.Groups[1].Value));
+        }
+        else if (Take(@"(?:hafta\s+içi(?:\s+her\s+gün)?|her\s+iş\s+günü|every\s+weekday|weekdays)(?=\s)") is not null)
+        {
+            (repeat, rule) = (Repeat.Custom, RepeatRules.Weekdays);
+        }
+        else if (Take(@"(?:her\s+ay|every\s+month|monthly)(?=\s)") is not null)
+        {
+            (repeat, rule) = (Repeat.Custom, RepeatRules.Monthly);
+        }
+        else if (Take(@"(?:her\s+yıl|her\s+sene|every\s+year|yearly)(?=\s)") is not null)
+        {
+            (repeat, rule) = (Repeat.Custom, RepeatRules.Yearly);
         }
         else if (Take(@"(?:her\s+gün|every\s+day|daily)(?=\s)") is not null)
         {
@@ -110,10 +126,16 @@ public sealed partial record QuickEntry(string Title)
         title = char.ToUpper(title[0], L.Culture) + title[1..];
         if (start is not { } from)
         {
-            return new QuickEntry(title) { Date = date ?? (repeat == Repeat.None ? null : today), IsImportant = important };
+            return new QuickEntry(title)
+            {
+                Date = date ?? (repeat == Repeat.None ? null : RepeatRules.FirstDay(rule, today)),
+                Repeat = repeat,
+                Rule = rule,
+                IsImportant = important,
+            };
         }
 
-        var day = date ?? (from > TimeOnly.FromDateTime(now) ? today : today.AddDays(1));
+        var day = RepeatRules.FirstDay(rule, date ?? (from > TimeOnly.FromDateTime(now) ? today : today.AddDays(1)));
         var begins = day.ToDateTime(from);
         var ends = end is { } to ? day.ToDateTime(to) : begins + (length is { } l && l > TimeSpan.Zero ? l : TimeSpan.FromHours(1));
         return new QuickEntry(title)
@@ -122,6 +144,7 @@ public sealed partial record QuickEntry(string Title)
             Start = begins,
             End = ends > begins ? ends : ends.AddDays(1), // 23:00–01:00
             Repeat = repeat,
+            Rule = rule,
             IsImportant = important,
         };
 
@@ -197,12 +220,19 @@ public sealed partial record QuickEntry(string Title)
         }
     }
 
-    public EventDraft ToEvent() => new() { Title = Title, Start = Start!.Value, End = End!.Value, Repeat = Repeat };
+    public EventDraft ToEvent() => new() { Title = Title, Start = Start!.Value, End = End!.Value, Repeat = Repeat, Rule = Rule };
 
     public TaskDraft ToTask() => new()
     {
         Title = Title,
         PlannedDate = Date,
+        Repeat = Repeat switch
+        {
+            Repeat.None => null,
+            Repeat.Daily => RepeatRules.Daily,
+            Repeat.Weekly => RepeatRules.Weekly,
+            _ => Rule,
+        },
         Priority = IsImportant ? TaskPriority.High : TaskPriority.Normal,
     };
 

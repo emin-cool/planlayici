@@ -265,6 +265,7 @@ public sealed class DesktopViewModel : ObservableObject
     {
         Calendar.HidesDetails = Tasks.HidesDetails = Settings.HidesDetails;
         Calendar.HidesPastDays = Settings.HidesPastDays;
+        Calendar.HiddenCalendars = Settings.HiddenCalendars;
         Tasks.HidesDone = Settings.HidesDone;
     }
 

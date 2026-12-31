@@ -59,6 +59,7 @@ public sealed class MonthView : Grid
     public event Action<DateTime, DateTime>? RangeRequested;
     public event Action<DateOnly>? DayRequested;
     public event Action<CalendarEvent>? CopyRequested;
+    public event Action<CalendarEvent>? DeleteRequested;
     public event Action<CalendarEvent, EventColor>? ColorRequested;
     public event Action<DateOnly>? PasteRequested;
 
@@ -183,6 +184,7 @@ public sealed class MonthView : Grid
             }
 
             chip.Activated += e => EventActivated?.Invoke(e);
+            chip.DeleteRequested += e => DeleteRequested?.Invoke(e);
             list.Children.Add(chip);
         }
 
@@ -275,6 +277,7 @@ public sealed class MonthView : Grid
                 WeekView.FindBlock(e.OriginalSource),
                 CanPaste?.Invoke() == true,
                 item => CopyRequested?.Invoke(item),
+                item => DeleteRequested?.Invoke(item),
                 (item, color) => ColorRequested?.Invoke(item, color),
                 day is { } on ? () => PasteRequested?.Invoke(on) : null);
         }

@@ -12,7 +12,17 @@ public interface IFilePicker
     Task<string?> SaveAsync(string title, string name, string kind, string extension);
 }
 
-/// <summary>Ayarlar sayfasının ortak bölümü: dil, yedek, takvim dosyası ve sürüm.</summary>
+/// <summary>Kısayol listesinin bir satırı.</summary>
+public sealed record Shortcut(string Keys, string Text);
+
+/// <summary>Kurulu uygulamanın kendini yenilemesi; yalnız Windows'ta ve kurulumla gelen kopyada vardır.</summary>
+/// <param name="Install">
+/// Denetlenmiş kurulum dosyasını çalıştırır ve uygulamayı kapatır; kaydedilmemiş değişiklik varsa önce sorar.
+/// Başlatılamazsa false.
+/// </param>
+public sealed record SelfUpdate(UpdateDownload Download, Func<string, bool> Install);
+
+/// <summary>Ayarlar sayfasının ortak bölümü: renk adları, dil, yedek, takvim dosyası, kısayollar ve sürüm.</summary>
 public sealed class DataViewModel : ObservableObject
 {
     private const long LargestFile = 20 * 1024 * 1024;
@@ -28,15 +38,21 @@ public sealed class DataViewModel : ObservableObject
     private readonly Action<Func<bool>> _restart;
     private string? _notice;
     private bool _isChecking;
-    private bool _hasUpdate;
+    private readonly SelfUpdate? _selfUpdate;
+    private readonly ErrorLog? _log;
+    private Version? _found;
+    private DateTimeOffset? _checkedAt;
+    private double? _progress;
 
     /// <param name="restart">
     /// Kaydedilmemiş değişiklik varsa sorar, verilen işi yapar ve uygulamayı yeniden açar. İş false dönerse açık kalır.
     /// </param>
     public DataViewModel(
         PlannerData data, CalendarStore events, Backups backups, Preferences preferences, PromptHost prompts,
-        IFilePicker files, TimeProvider clock, UpdateCheck updates, Action<Uri> openBrowser, Action<Func<bool>> restart)
+        IFilePicker files, TimeProvider clock, UpdateCheck updates, Action<Uri> openBrowser, Action<Func<bool>> restart,
+        SelfUpdate? selfUpdate = null, ErrorLog? log = null, Action<string>? openFile = null)
     {
+        (_selfUpdate, _log) = (selfUpdate, log);
         (_data, _events, _backups, _preferences) = (data, events, backups, preferences);
         (_prompts, _files, _clock, _updates, _restart) = (prompts, files, clock, updates, restart);
 
@@ -45,7 +61,25 @@ public sealed class DataViewModel : ObservableObject
         Export = new RelayCommand(async () => await ExportAsync());
         Import = new RelayCommand(async () => await ImportAsync());
         CheckForUpdates = new RelayCommand(async () => await CheckAsync());
-        OpenDownloads = new RelayCommand(() => openBrowser(ProjectPages.Download));
+        Update = new RelayCommand(async () =>
+        {
+            if (_selfUpdate is null)
+            {
+                openBrowser(ProjectPages.Download);
+            }
+            else
+            {
+                await UpdateAsync(_selfUpdate);
+            }
+        });
+        OpenLog = new RelayCommand(() =>
+        {
+            if (_log is { HasEntries: true } entries)
+            {
+                openFile?.Invoke(entries.FilePath);
+            }
+        });
+        ColorNames = EventColors.All.Select(c => new ColorNameRow(c, preferences)).ToList();
         OpenSource = new RelayCommand(() => openBrowser(ProjectPages.Source));
     }
 
@@ -61,7 +95,29 @@ public sealed class DataViewModel : ObservableObject
 
     public ICommand CheckForUpdates { get; }
 
-    public ICommand OpenDownloads { get; }
+    /// <summary>Kurulu uygulamada indirip kurar, diğerlerinde indirme sayfasını açar.</summary>
+    public ICommand Update { get; }
+
+    public ICommand OpenLog { get; }
+
+    public IReadOnlyList<ColorNameRow> ColorNames { get; }
+
+    public static IReadOnlyList<Shortcut> Shortcuts { get; } = ListShortcuts(OperatingSystem.IsMacOS());
+
+    /// <summary>Hata olmadıkça düğme görünmez.</summary>
+    public bool HasLog => _log is { HasEntries: true };
+
+    /// <summary>Günde bir kez, yalnız kullanıcı açtıysa.</summary>
+    public bool ChecksForUpdates
+    {
+        get => _preferences.Current.ChecksForUpdates;
+        set
+        {
+            _preferences.Update(s => s with { ChecksForUpdates = value });
+            Raise();
+            CheckDaily();
+        }
+    }
 
     public ICommand OpenSource { get; }
 
@@ -100,10 +156,108 @@ public sealed class DataViewModel : ObservableObject
         private set => Set(ref _notice, value);
     }
 
-    public bool HasUpdate
+    public bool HasUpdate => _found is not null;
+
+    /// <summary>Menünün altındaki satır.</summary>
+    public string? UpdateTitle => _found is null ? null : L.F($"Yeni sürüm: {_found}");
+
+    public bool IsUpdating => _progress is not null;
+
+    public string UpdateText => _progress is { } part ? L.F($"İndiriliyor, %{(int)(part * 100)}")
+        : _selfUpdate is null ? L.T("İndirme sayfasını aç")
+        : L.T("Güncelle");
+
+    public string? UpdateHint => HasUpdate && _selfUpdate is not null
+        ? L.T("Yeni sürüm indirilir, denetlenir ve kurulur. Uygulama kapanıp kendiliğinden yeniden açılır; kayıtların ve ayarların kalır.")
+        : null;
+
+    /// <summary>Dakikada bir çağrılır; son denetimden bir gün geçmediyse bir şey yapmaz.</summary>
+    public void CheckDaily()
     {
-        get => _hasUpdate;
-        private set => Set(ref _hasUpdate, value);
+        Raise(nameof(HasLog));
+        var now = _clock.GetUtcNow();
+        if (ChecksForUpdates && !_isChecking && !HasUpdate && (_checkedAt is not { } last || now - last >= TimeSpan.FromDays(1)))
+        {
+            _checkedAt = now;
+            _ = CheckAsync(isQuiet: true);
+        }
+    }
+
+    private static IReadOnlyList<Shortcut> ListShortcuts(bool isMac)
+    {
+        string Key(string key) => isMac ? $"⌘{key}" : $"Ctrl + {key}";
+        return
+        [
+            new(Key("K"), L.T("Hızlı ekle")),
+            new(Key("N"), L.T("Yeni etkinlik ya da görev")),
+            new(Key("F"), L.T("Ara")),
+            new(Key("T"), L.T("Bugüne dön")),
+            new(isMac ? "⌘← / ⌘→" : "Alt + ← / →", L.T("Önceki ve sonraki tarih")),
+            new(isMac ? "⌘1 / ⌘2 / ⌘3" : "Ctrl + 1 / 2 / 3", L.T("Gün, hafta, ay")),
+            new(isMac ? "⌫" : "Delete", L.T("Seçili etkinliği sil")),
+            new(Key("Z"), L.T("Geri al")),
+        ];
+    }
+
+    private void RaiseUpdate()
+    {
+        Raise(nameof(HasUpdate));
+        Raise(nameof(UpdateTitle));
+        Raise(nameof(IsUpdating));
+        Raise(nameof(UpdateText));
+        Raise(nameof(UpdateHint));
+    }
+
+    private void ShowProgress(double? part)
+    {
+        _progress = part;
+        RaiseUpdate();
+    }
+
+    private async Task UpdateAsync(SelfUpdate self)
+    {
+        if (IsUpdating || _found is not { } version)
+        {
+            return;
+        }
+
+        Notice = null;
+        ShowProgress(0);
+        try
+        {
+            var shown = 0;
+            var path = await self.Download.FetchAsync(
+                version,
+                new Progress<double>(part =>
+                {
+                    if (IsUpdating && (int)(part * 100) is var percent && percent != shown)
+                    {
+                        shown = percent;
+                        ShowProgress(part);
+                    }
+                }),
+                CancellationToken.None);
+            if (!self.Install(path))
+            {
+                Notice = L.T("Kurulum başlatılamadı. Yeniden dene ya da indirme sayfasından kur.");
+            }
+        }
+        catch (HttpRequestException)
+        {
+            Notice = L.T("Yeni sürüm indirilemedi. İnternet bağlantını kontrol edip yeniden dene.");
+        }
+        catch (InvalidDataException)
+        {
+            Notice = L.T("İnen dosya yayımlanan dosyayla aynı değil; kurulmadı ve silindi. Yeniden dene.");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Notice = L.T("Yeni sürüm diske yazılamadı. Boş yer açıp yeniden dene.");
+        }
+        finally
+        {
+            ShowProgress(null);
+        }
     }
 
     private async Task BackupAsync()
@@ -177,7 +331,8 @@ public sealed class DataViewModel : ObservableObject
         });
     }
 
-    private async Task CheckAsync()
+    /// <param name="isQuiet">Kendiliğinden denetim: yeni sürüm yoksa ya da internet kesikse hiçbir şey yazmaz.</param>
+    private async Task CheckAsync(bool isQuiet = false)
     {
         if (_isChecking)
         {
@@ -185,12 +340,22 @@ public sealed class DataViewModel : ObservableObject
         }
 
         _isChecking = true;
-        Notice = L.T("Denetleniyor…");
+        if (!isQuiet)
+        {
+            Notice = L.T("Denetleniyor…");
+        }
+
         try
         {
-            var found = await _updates.FindNewerAsync();
-            HasUpdate = found is not null;
-            Notice = found is null ? L.T("En yeni sürümü kullanıyorsun.") : L.F($"Yeni sürüm var: {found}");
+            _found = await _updates.FindNewerAsync();
+            RaiseUpdate();
+            if (!isQuiet)
+            {
+                Notice = _found is null ? L.T("En yeni sürümü kullanıyorsun.") : L.F($"Yeni sürüm var: {_found}");
+            }
+        }
+        catch (HttpRequestException) when (isQuiet)
+        {
         }
         catch (HttpRequestException)
         {

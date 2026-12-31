@@ -76,6 +76,53 @@ internal static class ViewHelpers
     public static bool IsSave(this KeyEventArgs e, Visual view) => e.IsCommand(view, Key.S);
 }
 
+/// <summary>Bağlanan ada göre temadaki rengi verir: local:Paint.Key="{Binding BrushKey}".</summary>
+public static class Paint
+{
+    public static readonly AttachedProperty<string?> KeyProperty =
+        AvaloniaProperty.RegisterAttached<StyledElement, string?>("Key", typeof(Paint));
+
+    static Paint() => KeyProperty.Changed.AddClassHandler<StyledElement>((element, e) =>
+    {
+        if (e.NewValue is not string key)
+        {
+            return;
+        }
+
+        AvaloniaProperty property = element switch
+        {
+            Avalonia.Controls.Shapes.Shape => Avalonia.Controls.Shapes.Shape.FillProperty,
+            Border => Border.BackgroundProperty,
+            _ => Control.TagProperty,
+        };
+        element.Use(property, key);
+    });
+
+    public static string? GetKey(StyledElement element) => element.GetValue(KeyProperty);
+
+    public static void SetKey(StyledElement element, string? value) => element.SetValue(KeyProperty, value);
+}
+
+/// <summary>İçindekini kabın 0–1 arası payı kadar genişletir.</summary>
+public sealed class ShareBar : Decorator
+{
+    public static readonly StyledProperty<double> ShareProperty = AvaloniaProperty.Register<ShareBar, double>(nameof(Share));
+
+    static ShareBar() => AffectsArrange<ShareBar>(ShareProperty);
+
+    public double Share
+    {
+        get => GetValue(ShareProperty);
+        set => SetValue(ShareProperty, value);
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        Child?.Arrange(new Rect(0, 0, finalSize.Width * Share, finalSize.Height));
+        return finalSize;
+    }
+}
+
 /// <summary>Temanın renklerini Avalonia kaynaklarına yazar.</summary>
 internal static class ThemeResources
 {

@@ -145,6 +145,20 @@ public static class PlannerDatabase
             text TEXT NOT NULL
         ) STRICT;
         """,
+        """
+        ALTER TABLE events ADD COLUMN calendar TEXT;
+        ALTER TABLE tasks ADD COLUMN repeat_rule TEXT;
+        ALTER TABLE tasks ADD COLUMN completed_at TEXT;
+        ALTER TABLE tasks ADD COLUMN repeated_from TEXT;
+        ALTER TABLE sync_state ADD COLUMN color TEXT;
+
+        CREATE TABLE snoozed_reminders (
+            event_key TEXT NOT NULL,
+            start TEXT NOT NULL,
+            until TEXT NOT NULL,
+            PRIMARY KEY (event_key, start)
+        ) STRICT, WITHOUT ROWID;
+        """,
     ];
 
     /// <summary>Dosyayı açar, gerekirse oluşturur ve şemayı günceller.</summary>

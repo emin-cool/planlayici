@@ -68,6 +68,15 @@ public sealed record AppearanceSettings(string? Theme = null, PanelBounds? Panel
     /// <summary>"tr" ya da "en"; boşsa sistem diline göre.</summary>
     public string? Language { get; init; }
 
+    /// <summary>Kullanıcının renklere verdiği adlar, <see cref="EventColor"/> adıyla. Adı olmayan renk burada yoktur.</summary>
+    public IReadOnlyDictionary<string, string>? ColorNames { get; init; }
+
+    /// <summary>Etkinlikleri gizlenen takvimler: ek takvimde Google kimliği, ana takvimde "". Eşitleme ve hatırlatma sürer.</summary>
+    public IReadOnlyList<string>? HiddenCalendars { get; init; }
+
+    /// <summary>Günde bir kez yeni sürüme bakılsın mı? İstenmedikçe uygulama kendiliğinden hiçbir yere sormaz.</summary>
+    public bool ChecksForUpdates { get; init; }
+
     /// <summary>İlk açılıştaki kısa tanıtım bir kez gösterilir.</summary>
     public bool WelcomeShown { get; init; }
 

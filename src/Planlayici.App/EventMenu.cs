@@ -10,7 +10,7 @@ internal static class EventMenu
 {
     /// <param name="block">Sağ tıklanan etkinlik; boş yerde null.</param>
     /// <param name="paste">Yapıştırılacak bir yer yoksa null.</param>
-    public static void Open(EventBlock? block, bool canPaste, Action<CalendarEvent> copy, Action<CalendarEvent, EventColor> recolor, Action? paste)
+    public static void Open(EventBlock? block, bool canPaste, Action<CalendarEvent> copy, Action<CalendarEvent> delete, Action<CalendarEvent, EventColor> recolor, Action? paste)
     {
         var menu = new ContextMenu();
         menu.SetResourceReference(FrameworkElement.StyleProperty, "EventMenu");
@@ -26,14 +26,15 @@ internal static class EventMenu
             Add(menu, L.T("Yapıştır"), paste, canPaste);
         }
 
-        if (block is not null && menu.Items.Count > 0)
+        if (block is { Focusable: true })
         {
+            Add(menu, L.T("Sil"), () => delete(block.Event), isEnabled: true);
             var line = new Separator();
             line.SetResourceReference(FrameworkElement.StyleProperty, "EventMenuLine");
             menu.Items.Add(line);
-            foreach (var (color, name) in new[] { (EventColor.Sage, L.T("Yeşil")), (EventColor.Ice, L.T("Mavi")), (EventColor.Sand, L.T("Kum")) })
+            foreach (var color in EventColors.All)
             {
-                Add(menu, name, () => recolor(block.Event, color), isEnabled: true, Swatch(color, block.Event.Color == color));
+                Add(menu, EventColors.NameOf(color), () => recolor(block.Event, color), isEnabled: true, Swatch(color, block.Event.Color == color));
             }
         }
 
@@ -61,11 +62,12 @@ internal static class EventMenu
         {
             var check = new TextBlock
             {
-                Text = "✓",
-                FontSize = 12,
+                Text = "\uE73E",
+                FontSize = 10,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
             };
+            check.SetResourceReference(TextBlock.FontFamilyProperty, "IconFont");
             check.SetResourceReference(TextBlock.ForegroundProperty, "OnAccent");
             swatch.Child = check;
         }

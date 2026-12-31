@@ -1,7 +1,7 @@
 ﻿; Inno Setup 6 betiği. Derlemek için: ISCC.exe kurulum\Planlayici.iss
 ; Önce tools\paketle.ps1 çalıştırılmalı; uygulama dosyalarını dagitim\Planlayici\uygulama klasöründen alır.
 #ifndef Surum
-  #define Surum "1.3.0"
+  #define Surum "1.4.0"
 #endif
 
 [Setup]
@@ -50,11 +50,18 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\Planlayici.App.exe"; Description: "{cm:Ac}"; Flags: nowait postinstall skipifsilent
+; Uygulamanın içinden güncellenince sessiz kurulumun sonunda yeniden açılır.
+Filename: "{app}\Planlayici.App.exe"; Flags: nowait; Check: YenidenAcilsin
 
 [UninstallRun]
 Filename: "{app}\Planlayici.App.exe"; Parameters: "--kapat"; RunOnceId: "Kapat"
 
 [Code]
+function YenidenAcilsin: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:YENIDENAC|0}') = '1');
+end;
+
 function HasFiles(Folder: String): Boolean;
 var
   Find: TFindRec;

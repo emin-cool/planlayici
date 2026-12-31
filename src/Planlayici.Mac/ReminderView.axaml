@@ -1,0 +1,30 @@
+<UserControl x:Class="Planlayici.Mac.ReminderView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Planlayici.Mac"
+             x:CompileBindings="False">
+    <!-- DataContext: ReminderCards. Sistem bildiriminde düğme olamadığı için erteleme pencerenin içindedir. -->
+    <ItemsControl ItemsSource="{Binding Cards}" Focusable="False" Width="360" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,8">
+        <ItemsControl.ItemTemplate>
+            <DataTemplate>
+                <Border Margin="0,0,0,8" Background="{DynamicResource RaisedBackground}" BorderBrush="{DynamicResource ControlBorder}" BorderThickness="1" CornerRadius="12" BoxShadow="0 2 14 0 #59000000" AutomationProperties.LiveSetting="Assertive">
+                    <DockPanel Margin="16,12,12,16">
+                        <Button DockPanel.Dock="Right" VerticalAlignment="Top" Classes="IconButton" BorderBrush="Transparent" MinHeight="28" MinWidth="28" Content="{StaticResource IconClose}" Command="{Binding Close}" ToolTip.Tip="{local:Tr 'Kapat'}" AutomationProperties.Name="{local:Tr 'Hatırlatmayı kapat'}" />
+                        <StackPanel>
+                            <DockPanel>
+                                <Ellipse Width="10" Height="10" Margin="0,6,10,0" VerticalAlignment="Top" local:Paint.Key="{Binding BrushKey}" />
+                                <TextBlock FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                            </DockPanel>
+                            <TextBlock Margin="20,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Text="{Binding When}" />
+                            <TextBlock Margin="20,2,0,0" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextSecondary}" Text="{Binding Place}" IsVisible="{Binding Place, Converter={x:Static local:IsSet.Instance}}" />
+                            <StackPanel Orientation="Horizontal" Margin="20,12,0,0" Spacing="8">
+                                <Button Classes="AccentButton" Content="{local:Tr 'Aç'}" Command="{Binding Open}" />
+                                <Button Content="{local:Tr '5 dk ertele'}" Command="{Binding Snooze}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>

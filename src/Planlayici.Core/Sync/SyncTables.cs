@@ -7,13 +7,21 @@ public static class SyncServices
 {
     public const string Calendar = "calendar";
     public const string Tasks = "tasks";
+
+    /// <summary>Her ek takvim kendi işareti, eşleri ve kuyruğuyla ayrı bir hizmet gibi eşitlenir.</summary>
+    /// <param name="calendar">Ek takvimin Google kimliği; ana takvimde boş.</param>
+    public static string CalendarService(string? calendar) => calendar is null ? Calendar : $"{Calendar}:{calendar}";
 }
 
 /// <summary>Hizmetin hangi hesabın hangi takvimi ya da listesiyle eşlendiği.</summary>
 /// <param name="Cursor">Takvimde syncToken, görevlerde son görülen "updated" anı; tam okuma gerekiyorsa boş.</param>
 public sealed record SyncState(
     string Service, string Account, string Resource, string ResourceName,
-    string? Cursor, DateTimeOffset? FullAt, DateTimeOffset? SyncedAt);
+    string? Cursor, DateTimeOffset? FullAt, DateTimeOffset? SyncedAt)
+{
+    /// <summary>Google'da kendi rengi olmayan etkinliklerin rengi: takvimin rengi.</summary>
+    public EventColor Color { get; init; }
+}
 
 /// <summary>Yerel kaydın uzaktaki karşılığı ve son eşitlenen hali.</summary>
 /// <param name="ParentId">Seri örneğinde serinin, alt görevde görevin yerel kimliği.</param>
@@ -38,18 +46,33 @@ internal static class SyncTables
     /// </summary>
     public static void Enqueue(SqliteTransaction transaction, ChangeSet change, DateTimeOffset now)
     {
-        foreach (var (service, ids) in new[]
-                 {
-                     (SyncServices.Calendar, change.Events.Keys),
-                     (SyncServices.Tasks, change.Tasks.Keys),
-                 })
+        foreach (var id in change.Tasks.Keys)
         {
-            foreach (var id in ids)
+            Enqueue(transaction, SyncServices.Tasks, id, now);
+        }
+
+        foreach (var (id, item) in change.Events)
+        {
+            // Başka takvime alınan etkinlik iki takvimi de ilgilendirir: birinden kalkar, öbürüne girer.
+            var services = CalendarLinks(transaction, id).Select(l => l.Service).ToHashSet();
+            if (item is not null || services.Count == 0)
+            {
+                services.Add(SyncServices.CalendarService(item?.Root.Calendar));
+            }
+
+            foreach (var service in services)
             {
                 Enqueue(transaction, service, id, now);
             }
         }
     }
+
+    /// <summary>Etkinliğin eşinin bulunduğu takvimler; taşınma sürerken birden çok olabilir.</summary>
+    public static List<(string Service, SyncLink Link)> CalendarLinks(SqliteTransaction transaction, Guid id) => transaction.Rows(
+        "SELECT service, local_id, parent_id, remote_id, is_sent, etag, base FROM sync_links WHERE local_id = $id AND service <> $tasks",
+        r => (r.GetString(0), new SyncLink(
+            r.Id(1), r.IsDBNull(2) ? null : r.Id(2), r.TextOrNull(3), r.GetBoolean(4), r.TextOrNull(5), r.TextOrNull(6))),
+        ("$id", Sql.Key(id)), ("$tasks", SyncServices.Tasks));
 
     public static void Enqueue(SqliteTransaction transaction, string service, Guid id, DateTimeOffset now) => transaction.Run(
         """
@@ -62,17 +85,27 @@ internal static class SyncTables
         """,
         ("$service", service), ("$id", Sql.Key(id)), ("$now", Sql.Text(now)));
 
-    public static SyncState? State(SqliteTransaction transaction, string service) => transaction.Rows(
-        "SELECT account, resource, resource_name, cursor, full_at, synced_at FROM sync_state WHERE service = $service",
+    public static SyncState? State(SqliteTransaction transaction, string service) =>
+        States(transaction).Find(s => s.Service == service);
+
+    /// <summary>Eklenme sırasıyla; ana takvim ve liste önce.</summary>
+    public static List<SyncState> States(SqliteTransaction transaction) => transaction.Rows(
+        """
+        SELECT service, account, resource, resource_name, cursor, full_at, synced_at, color FROM sync_state
+        ORDER BY instr(service, ':') > 0, resource_name, service
+        """,
         r => new SyncState(
-            service, r.GetString(0), r.GetString(1), r.GetString(2), r.TextOrNull(3), r.MomentOrNull(4), r.MomentOrNull(5)),
-        ("$service", service)).FirstOrDefault();
+            r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.TextOrNull(4), r.MomentOrNull(5), r.MomentOrNull(6))
+        {
+            Color = Enum.TryParse<EventColor>(r.TextOrNull(7), out var color) ? color : EventColor.Sage,
+        });
 
     public static void SaveState(SqliteTransaction transaction, SyncState state) => transaction.Run(
         """
-        INSERT OR REPLACE INTO sync_state (service, account, resource, resource_name, cursor, full_at, synced_at)
-        VALUES ($service, $account, $resource, $name, $cursor, $full, $synced)
+        INSERT OR REPLACE INTO sync_state (service, account, resource, resource_name, cursor, full_at, synced_at, color)
+        VALUES ($service, $account, $resource, $name, $cursor, $full, $synced, $color)
         """,
+        ("$color", state.Color.ToString()),
         ("$service", state.Service), ("$account", state.Account), ("$resource", state.Resource),
         ("$name", state.ResourceName), ("$cursor", state.Cursor),
         ("$full", state.FullAt is { } full ? Sql.Text(full) : null),

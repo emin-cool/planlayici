@@ -82,6 +82,19 @@
                                 <TextBlock Style="{StaticResource Body}" VerticalAlignment="Center" FontSize="14" Text="{Binding DetailText}" />
                             </DockPanel>
 
+                            <StackPanel Margin="0,8,0,0" Visibility="{Binding ShowsExtras, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Tr 'Diğer takvimler'}" />
+                                <ItemsControl MaxWidth="360" HorizontalAlignment="Left" ItemsSource="{Binding ExtraRows}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <CheckBox MinWidth="320" Style="{StaticResource SwitchCheckBox}" Content="{Binding Name}" IsChecked="{Binding IsOn}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Style="{StaticResource OutlineButton}" HorizontalAlignment="Left" Margin="0,4,0,0" Content="{local:Tr 'Takvimlerimi göster'}" Command="{Binding ShowCalendars}" Visibility="{Binding CanShowCalendars, Converter={StaticResource BoolToVisibility}}" />
+                                <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0" FontSize="14" Text="{Binding ExtrasHint, Mode=OneWay}" Visibility="{Binding ExtrasHint, Converter={x:Static local:VisibleWhenSet.Instance}}" />
+                            </StackPanel>
+
                             <StackPanel Visibility="{Binding HasNotes, Converter={StaticResource BoolToVisibility}}">
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Tr 'Eşitleme notları'}" />
                                 <ItemsControl ItemsSource="{Binding Notes}" Focusable="False">

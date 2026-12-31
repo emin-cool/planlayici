@@ -14,6 +14,7 @@ internal sealed class WeekHoursPanel : Panel
     private const double Gap = 4;
 
     private readonly Lines _lines;
+    private readonly NowLine _now;
 
     public WeekHoursPanel()
     {
@@ -21,7 +22,21 @@ internal sealed class WeekHoursPanel : Panel
         _lines = new Lines(this) { IsHitTestVisible = false }
             .Use(Lines.LineProperty, "GridLine")
             .Use(Lines.LabelProperty, "TextPrimary");
-        Children.Add(_lines);
+        _now = new NowLine(this) { IsHitTestVisible = false }
+            .Use(NowLine.LineProperty, "Accent")
+            .Use(NowLine.RimProperty, "AppBackground");
+        Children.AddRange([_lines, _now]);
+    }
+
+    /// <summary>Şu an; gün görünmüyorsa çizgi yoktur.</summary>
+    public DateTime? Now
+    {
+        get;
+        set
+        {
+            field = value;
+            _now.InvalidateVisual();
+        }
     }
 
     public IReadOnlyList<DateOnly> Days { get; set; } = [];
@@ -34,10 +49,12 @@ internal sealed class WeekHoursPanel : Panel
 
     public void Replace(IEnumerable<EventBlock> blocks)
     {
-        Children.RemoveRange(1, Children.Count - 1);
-        Children.AddRange(blocks);
+        // Çizgiler en altta, şu anki saat en üstte kalır.
+        Children.RemoveRange(1, Children.Count - 2);
+        Children.InsertRange(1, blocks);
         InvalidateMeasure();
         _lines.InvalidateVisual();
+        _now.InvalidateVisual();
     }
 
     public double OffsetOfHour(int hour) => hour * HourHeight;
@@ -55,7 +72,16 @@ internal sealed class WeekHoursPanel : Panel
         var size = new Size(double.IsInfinity(available.Width) ? 700 : available.Width, 24 * HourHeight + 2 * VerticalInset);
         foreach (var child in Children)
         {
-            child.Measure(child is EventBlock block ? SlotOf(block.Placement!, size.Width).Size : size);
+            if (child is EventBlock block)
+            {
+                var slot = SlotOf(block.Placement!, size.Width).Size;
+                block.Fit(slot.Width);
+                block.Measure(slot);
+            }
+            else
+            {
+                child.Measure(size);
+            }
         }
 
         return size;
@@ -80,6 +106,35 @@ internal sealed class WeekHoursPanel : Panel
             VerticalInset + placement.StartMinute / 60.0 * HourHeight + 1,
             Math.Max(0, columnWidth - (placement.ColumnCount > 1 ? 2 : 0)),
             Math.Max(0, (placement.EndMinute - placement.StartMinute) / 60.0 * HourHeight - 2));
+    }
+
+    /// <summary>Bugünün sütununda solda bir nokta, etkinliklerin üstünden geçen ince çizgi.</summary>
+    internal sealed class NowLine(WeekHoursPanel owner) : Control
+    {
+        public static readonly StyledProperty<IBrush?> LineProperty = AvaloniaProperty.Register<NowLine, IBrush?>("Line");
+        public static readonly StyledProperty<IBrush?> RimProperty = AvaloniaProperty.Register<NowLine, IBrush?>("Rim");
+
+        static NowLine() => AffectsRender<NowLine>(LineProperty, RimProperty);
+
+        public override void Render(DrawingContext drawing)
+        {
+            const double radius = 4.5;
+            if (owner.Now is not { } now || owner.Days.Count == 0
+                || DateOnly.FromDateTime(now).DayNumber - owner.Days[0].DayNumber is not (>= 0 and var day) || day >= owner.Days.Count)
+            {
+                return;
+            }
+
+            var (line, rim) = (GetValue(LineProperty), GetValue(RimProperty));
+            var x = GutterWidth + (day * owner.DayWidth);
+            var y = Math.Round(VerticalInset + (now.TimeOfDay.TotalHours * owner.HourHeight));
+
+            // Aynı renkteki bir etkinliğin üstünde de ayrılsın diye çevresinde zemin renginde pay vardır.
+            drawing.FillRectangle(rim!, new Rect(x, y - 2, owner.DayWidth, 4));
+            drawing.DrawEllipse(rim, null, new Point(x, y), radius + 1, radius + 1);
+            drawing.FillRectangle(line!, new Rect(x, y - 1, owner.DayWidth, 2));
+            drawing.DrawEllipse(line, null, new Point(x, y), radius, radius);
+        }
     }
 
     /// <summary>Panel'in kendi çizimi kapalıdır; çizgileri en alttaki bu öğe çizer.</summary>

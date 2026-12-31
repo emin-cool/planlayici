@@ -12,16 +12,23 @@ namespace Planlayici.Tests;
 /// Google Calendar, Tasks ve OAuth'un belgelenen davranışını bellekte taklit eder. Ağa çıkmaz; gerçek
 /// hizmetin bu davranışa uyduğunu kanıtlamaz.
 /// </summary>
-internal sealed class FakeGoogle(FixedClock clock) : HttpMessageHandler
+internal sealed class FakeGoogle(FixedClock clock, string calendar = FakeGoogle.Calendar) : HttpMessageHandler
 {
     public const string Calendar = "ben@example.test";
     public const string List = "liste1";
 
+    /// <summary>Aynı hesaptaki ikinci takvim.</summary>
+    public const string Lessons = "ders";
+
+    private FakeGoogle? _lessons;
     private long _version;
     private int _nextId;
 
     /// <summary>Uzak kayıtlar. "_v" değişiklik sırasıdır ve istemciye gönderilmez.</summary>
     public Dictionary<string, JsonObject> Events { get; } = [];
+
+    /// <summary>İkinci takvimin etkinlikleri; işaretleri ana takvimden ayrıdır.</summary>
+    public FakeGoogle Second => _lessons ??= new FakeGoogle(clock, Lessons);
 
     public Dictionary<string, JsonObject> Tasks { get; } = [];
 
@@ -179,7 +186,7 @@ internal sealed class FakeGoogle(FixedClock clock) : HttpMessageHandler
         return Json(answer);
     }
 
-    private HttpResponseMessage HandleCalendar(HttpRequestMessage request, string content)
+    private HttpResponseMessage HandleCalendar(HttpRequestMessage request, string content, FakeGoogle? main = null)
     {
         var query = HttpUtility.ParseQueryString(request.RequestUri!.Query);
         var path = Uri.UnescapeDataString(request.RequestUri.AbsolutePath).Replace("/calendar/v3/", "").Split('/');
@@ -194,12 +201,28 @@ internal sealed class FakeGoogle(FixedClock clock) : HttpMessageHandler
             });
         }
 
-        if (path[1] != Calendar)
+        if (path[1] != calendar)
         {
-            return Error(HttpStatusCode.NotFound, "notFound");
+            return path[1] == Lessons && calendar == Calendar
+                ? Second.HandleCalendar(request, content, this)
+                : Error(HttpStatusCode.NotFound, "notFound");
         }
 
         var id = path.Length > 3 ? path[3] : null;
+        if (path.Length > 4 && path[4] == "move")
+        {
+            // Kimlik korunur; eski takvimde silinmiş, yenisinde yeni görünür.
+            var target = query["destination"] == Lessons ? Second : query["destination"] == Calendar ? main : null;
+            if (target is null || Events.GetValueOrDefault(id!) is not { } moving || Text(moving, "status") == "cancelled")
+            {
+                return Error(HttpStatusCode.NotFound, "notFound");
+            }
+
+            target.Events[id!] = (JsonObject)moving.DeepClone();
+            DeleteEvent(id!);
+            return Json(Public(target.Touch(target.Events[id!])));
+        }
+
         var body = content.Length == 0 ? [] : JsonNode.Parse(content)!.AsObject();
         if (id is null)
         {

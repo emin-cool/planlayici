@@ -74,6 +74,7 @@ public sealed class TaskEditorViewModel : ObservableObject
     private TaskPriority _priority;
     private DateOnly? _plannedDate;
     private DateOnly? _dueDate;
+    private string? _repeat;
     private string _note;
     private string _newSubtask = "";
     private string? _error;
@@ -91,6 +92,7 @@ public sealed class TaskEditorViewModel : ObservableObject
         _priority = task?.Priority ?? TaskPriority.Normal;
         _plannedDate = task?.PlannedDate;
         _dueDate = task?.DueDate;
+        _repeat = task?.Repeat;
         _note = task?.Note ?? "";
         Subtasks = new ObservableCollection<SubtaskViewModel>(
             (task?.Subtasks ?? []).Select(s => new SubtaskViewModel(s, this)));
@@ -103,6 +105,16 @@ public sealed class TaskEditorViewModel : ObservableObject
         new(TaskPriority.High, L.T("Yüksek")),
         new(TaskPriority.Normal, L.T("Normal")),
         new(TaskPriority.Low, L.T("Düşük")),
+    ];
+
+    public static IReadOnlyList<Choice<string>> RepeatChoices { get; } =
+    [
+        new("", L.T("Tekrarlanmaz")),
+        new(RepeatRules.Daily, L.T("Her gün")),
+        new(RepeatRules.Weekdays, L.T("Hafta içi her gün")),
+        new(RepeatRules.Weekly, L.T("Her hafta")),
+        new(RepeatRules.Monthly, L.T("Her ay")),
+        new(RepeatRules.Yearly, L.T("Her yıl")),
     ];
 
     /// <summary>Düzenlenen görev; yeni kayıtta boş.</summary>
@@ -155,6 +167,34 @@ public sealed class TaskEditorViewModel : ObservableObject
         get => _dueDate ?? _today;
         set => SetDueDate(value);
     }
+
+    /// <summary>Seçilince tamamlanan görevin yerine sıradaki gelir. Sayılacak bir gün gerekir.</summary>
+    public string Repeat
+    {
+        get => _repeat is null ? "" : RepeatRules.IsMonthly(_repeat) ? RepeatRules.Monthly : _repeat;
+        set
+        {
+            if (value is null || value == Repeat)
+            {
+                return;
+            }
+
+            _repeat = value.Length == 0 ? null : value;
+            if (_repeat is not null && _plannedDate is null && _dueDate is null)
+            {
+                SetPlannedDate(RepeatRules.FirstDay(_repeat, _today));
+            }
+
+            Raise();
+            Raise(nameof(RepeatHint));
+            Check();
+        }
+    }
+
+    /// <summary>Bitmiş görevde tekrar kalmaz; sıradaki göreve geçmiştir.</summary>
+    public bool CanRepeat => Item is not { IsDone: true };
+
+    public string? RepeatHint => _repeat is null ? null : L.T("Tamamlayınca sıradaki kendiliğinden eklenir.");
 
     public string Note
     {
@@ -216,7 +256,7 @@ public sealed class TaskEditorViewModel : ObservableObject
     }
 
     private Snapshot Fields => new(
-        Title, Priority, _plannedDate, _dueDate, Note, NewSubtask.Trim(), string.Join('\n', Subtasks.Select(s => $"{s.Id} {s.Title}")));
+        Title, Priority, _plannedDate, _dueDate, _repeat, Note, NewSubtask.Trim(), string.Join('\n', Subtasks.Select(s => $"{s.Id} {s.Title}")));
 
     /// <summary>Alanlar geçerliyse taslağı verir; değilse nedenini <see cref="Error"/> içine yazar.</summary>
     public TaskDraft? Read()
@@ -258,6 +298,7 @@ public sealed class TaskEditorViewModel : ObservableObject
             Priority = Priority,
             PlannedDate = _plannedDate,
             DueDate = _dueDate,
+            Repeat = _repeat,
             Note = Note,
             Subtasks = subtasks.ToList(),
         };
@@ -299,5 +340,5 @@ public sealed class TaskEditorViewModel : ObservableObject
     }
 
     private sealed record Snapshot(
-        string Title, TaskPriority Priority, DateOnly? PlannedDate, DateOnly? DueDate, string Note, string NewSubtask, string Subtasks);
+        string Title, TaskPriority Priority, DateOnly? PlannedDate, DateOnly? DueDate, string? Repeat, string Note, string NewSubtask, string Subtasks);
 }

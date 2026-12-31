@@ -10,9 +10,30 @@ public enum CalendarMode
     Month,
 }
 
+/// <summary>Arama panelindeki satır.</summary>
+public sealed class SearchResult(CalendarEvent item, CalendarEvent shown, DateTime now, Action open)
+{
+    public string Title { get; } = shown.Title;
+
+    public string When { get; } = EventText.When(item);
+
+    public string? Place { get; } = shown.Location;
+
+    public string BrushKey { get; } = $"{item.Color}Strip";
+
+    /// <summary>Geçmiş etkinlik soluk görünür.</summary>
+    public bool IsPast { get; } = item.End <= now;
+
+    public string Description { get; } = EventText.Describe(shown);
+
+    public ICommand Open { get; } = new RelayCommand(open);
+}
+
 /// <summary>Takvim sayfası: gezinti, ayrıntı paneli, kaydetme, sorular ve geri alma.</summary>
 public sealed class CalendarViewModel : ObservableObject
 {
+    private const int MostResults = 60;
+
     private readonly CalendarStore _store;
     private readonly TimeProvider _clock;
     private readonly PromptHost _prompts;
@@ -25,6 +46,10 @@ public sealed class CalendarViewModel : ObservableObject
     private bool _hidesDetails;
     private bool _hidesPastDays;
     private string? _message;
+    private DateTime _now;
+    private IReadOnlySet<string> _hiddenCalendars = new HashSet<string>();
+    private bool _isSearching;
+    private string _searchText = "";
 
     public CalendarViewModel(CalendarStore store, TimeProvider clock, PromptHost prompts)
     {
@@ -32,6 +57,7 @@ public sealed class CalendarViewModel : ObservableObject
         _clock = clock;
         _prompts = prompts;
         _today = _date = ReadToday();
+        _now = ReadNow();
 
         Previous = new RelayCommand(() => Step(-1));
         Next = new RelayCommand(() => Step(1));
@@ -52,6 +78,8 @@ public sealed class CalendarViewModel : ObservableObject
                 LeaveEditor(() => TaskRequested?.Invoke(task.Id));
             }
         });
+        OpenSearch = new RelayCommand(() => LeaveEditor(() => IsSearching = true));
+        CloseSearch = new RelayCommand(() => IsSearching = false);
         _store.Changed += ShowChanges;
         ShowEvents();
     }
@@ -68,6 +96,8 @@ public sealed class CalendarViewModel : ObservableObject
     public ICommand CloseEditor { get; }
     public ICommand Undo { get; }
     public ICommand OpenTask { get; }
+    public ICommand OpenSearch { get; }
+    public ICommand CloseSearch { get; }
 
     public CalendarMode Mode
     {
@@ -89,6 +119,13 @@ public sealed class CalendarViewModel : ObservableObject
     {
         get => _today;
         private set => Set(ref _today, value);
+    }
+
+    /// <summary>Dakikasıyla şu an; bugünün sütunundaki çizgi buradadır.</summary>
+    public DateTime Now
+    {
+        get => _now;
+        private set => Set(ref _now, value);
     }
 
     /// <summary>Bakılan gün; hafta ve ay bu günü içerir.</summary>
@@ -156,6 +193,59 @@ public sealed class CalendarViewModel : ObservableObject
         }
     }
 
+    /// <summary>Gizlenen takvimler; ana takvimin anahtarı "" dir. Yalnız gösterimi etkiler.</summary>
+    public IReadOnlyList<string>? HiddenCalendars
+    {
+        set
+        {
+            var next = (value ?? []).ToHashSet();
+            if (!next.SetEquals(_hiddenCalendars))
+            {
+                _hiddenCalendars = next;
+                _message = null;
+                ShowEvents();
+                Raise(nameof(SearchResults));
+            }
+        }
+    }
+
+    /// <summary>Arama paneli; açılan sonuç ayrıntı panelini üstüne getirir, kapanınca arama geri görünür.</summary>
+    public bool IsSearching
+    {
+        get => _isSearching;
+        private set
+        {
+            if (Set(ref _isSearching, value))
+            {
+                Raise(nameof(ShowsSearch));
+                SearchText = "";
+            }
+        }
+    }
+
+    public bool ShowsSearch => IsSearching && !IsEditing;
+
+    public string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            if (Set(ref _searchText, value))
+            {
+                RaiseSearch();
+            }
+        }
+    }
+
+    public IReadOnlyList<SearchResult> SearchResults => !IsSearching ? [] : _store.Search(SearchText, MostResults * 2)
+        .Where(IsShown).Take(MostResults)
+        .Select(e => new SearchResult(e, HidesDetails ? e.Masked() : e, Now, () => Reveal(e))).ToList();
+
+    /// <summary>Sonuç yokken ne yapılacağı ya da neden boş olduğu.</summary>
+    public string? SearchHint => string.IsNullOrWhiteSpace(SearchText)
+        ? L.T("Başlık, yer ya da nottan bir sözcük yaz.")
+        : SearchResults.Count == 0 ? L.F($"“{SearchText.Trim()}” ile eşleşen etkinlik yok.") : null;
+
     /// <summary>Görünen günlerdeki etkinlikler.</summary>
     public IReadOnlyList<CalendarEvent> Events
     {
@@ -180,6 +270,7 @@ public sealed class CalendarViewModel : ObservableObject
             {
                 Raise(nameof(IsEditing));
                 Raise(nameof(Selected));
+                Raise(nameof(ShowsSearch));
             }
         }
     }
@@ -216,6 +307,7 @@ public sealed class CalendarViewModel : ObservableObject
     {
         var before = Today;
         Today = ReadToday();
+        Now = ReadNow();
         if (!HidesPastDays || before == Today)
         {
             ShowEvents();
@@ -264,7 +356,8 @@ public sealed class CalendarViewModel : ObservableObject
                 Editor = new EventEditorViewModel(
                     EventDraft.From(current),
                     current,
-                    draft => Shown(_store.FindOverlap(draft, current, EditScope.Occurrence)))
+                    draft => Shown(_store.FindOverlap(draft, current, EditScope.Occurrence)),
+                    _store.Calendars)
                 {
                     Task = _store.TaskOf(current),
                 };
@@ -283,7 +376,8 @@ public sealed class CalendarViewModel : ObservableObject
         Editor = new EventEditorViewModel(
             new EventDraft { Title = "", Start = start, End = end },
             null,
-            draft => Shown(_store.FindOverlap(draft, null, EditScope.Series))));
+            draft => Shown(_store.FindOverlap(draft, null, EditScope.Series)),
+            _store.Calendars));
 
     /// <summary>Hızlı ekleme: panel açılmadan kaydeder ve etkinliğin gününe gider.</summary>
     public bool AddNow(EventDraft draft)
@@ -412,12 +506,18 @@ public sealed class CalendarViewModel : ObservableObject
         });
     }
 
-    /// <summary>Esc ayrıntı panelini kapatır. Kapatacak bir şey yoksa false.</summary>
+    /// <summary>Esc önce ayrıntı panelini, sonra aramayı kapatır. Kapatacak bir şey yoksa false.</summary>
     public bool HandleEscape()
     {
         if (IsEditing)
         {
             LeaveEditor(null);
+            return true;
+        }
+
+        if (IsSearching)
+        {
+            IsSearching = false;
             return true;
         }
 
@@ -459,11 +559,13 @@ public sealed class CalendarViewModel : ObservableObject
             }
         }
 
-        if (item.Repeat != Repeat.None && editor.ChangesRepeat)
+        if (item.Repeat != Repeat.None && (editor.ChangesRepeat || editor.ChangesCalendar))
         {
             _prompts.Ask(
                 L.T("Bütün seri değişecek"),
-                L.T("Tekrar ayarı tek bir etkinlik için değiştirilemez."),
+                editor.ChangesRepeat
+                    ? L.T("Tekrar ayarı tek bir etkinlik için değiştirilemez.")
+                    : L.T("Takvim tek bir etkinlik için değiştirilemez."),
                 L.T("Vazgeç"),
                 (L.T("Seriyi değiştir"), () => CommitWith(EditScope.Series)));
         }
@@ -479,11 +581,22 @@ public sealed class CalendarViewModel : ObservableObject
 
     private void DeleteEdited()
     {
-        if (Selected is not { } item)
+        if (Selected is { } item)
         {
-            return;
+            DeleteNow(item);
         }
+    }
 
+    /// <summary>Ayrıntı açılmadan siler (Delete tuşu); Geri al ile döner.</summary>
+    public void Remove(CalendarEvent item) => LeaveEditor(() =>
+    {
+        if (Find(item) is { } current)
+        {
+            DeleteNow(current);
+        }
+    });
+
+    private void DeleteNow(CalendarEvent item) =>
         ChooseScope(
             item,
             L.T("Tekrarlayan etkinliği sil"),
@@ -495,7 +608,6 @@ public sealed class CalendarViewModel : ObservableObject
                     Finish(item.Title, scope == EditScope.Series ? L.T("serisi silindi") : L.T("silindi"), null);
                 }
             });
-    }
 
     private void UndoLast()
     {
@@ -512,6 +624,11 @@ public sealed class CalendarViewModel : ObservableObject
         _message = null;
         ShowEvents();
         Raise(nameof(CanUndo));
+        if (IsSearching)
+        {
+            RaiseSearch();
+        }
+
         if (Editor is { IsDirty: false, Item: { } item } && Find(item) != item)
         {
             Editor = null;
@@ -632,11 +749,30 @@ public sealed class CalendarViewModel : ObservableObject
     {
         var days = Days;
         _items = _store.Between(EmptyBefore ?? days[0], days[^1].AddDays(1));
+        if (_hiddenCalendars.Count > 0)
+        {
+            _items = _items.Where(IsShown).ToList();
+        }
+
         Events = HidesDetails ? _items.Select(e => e.Masked()).ToList() : _items;
         Raise(nameof(Message));
     }
 
+    private bool IsShown(CalendarEvent item) => !_hiddenCalendars.Contains(item.Calendar ?? "");
+
+    private void RaiseSearch()
+    {
+        Raise(nameof(SearchResults));
+        Raise(nameof(SearchHint));
+    }
+
     private CalendarEvent? Shown(CalendarEvent? item) => HidesDetails ? item?.Masked() : item;
+
+    private DateTime ReadNow()
+    {
+        var now = _clock.GetLocalNow().DateTime;
+        return now.Date.AddMinutes(Math.Floor(now.TimeOfDay.TotalMinutes));
+    }
 
     private DateOnly ReadToday()
     {

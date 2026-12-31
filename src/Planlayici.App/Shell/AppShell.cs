@@ -35,7 +35,9 @@ internal sealed class AppShell : IDisposable
     private readonly CalendarStore _events;
     private readonly TaskStore _tasks;
     private readonly Preferences _preferences;
-    private readonly Reminders _reminders;
+    private readonly ReminderWindow _reminders;
+    private readonly DataViewModel _dataSection;
+    private readonly CalendarListViewModel _calendars;
     private readonly MainViewModel _main;
     private readonly SettingsViewModel _settings;
     private readonly MainWindow _window;
@@ -44,6 +46,9 @@ internal sealed class AppShell : IDisposable
     private readonly HwndSource _messages;
     private readonly GlobalHotkey _hotkey;
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(30) };
+
+    /// <summary>Kurulum dosyası büyüktür; yavaş bağlantıda da inebilsin.</summary>
+    private readonly HttpClient _downloads = new() { Timeout = TimeSpan.FromMinutes(30) };
     private readonly SyncSchedule _schedule;
     private readonly int _taskbarCreated;
     private readonly DispatcherTimer _minuteTimer = new() { Interval = TimeSpan.FromSeconds(20) };
@@ -54,7 +59,7 @@ internal sealed class AppShell : IDisposable
     private int _attemptsLeft;
 
     /// <exception cref="PlannerDataException">Veri dosyası açılamıyor.</exception>
-    public AppShell(IReadOnlyList<string> arguments, string dataFile, PlannerProfile profile, SettingsStore settings)
+    public AppShell(IReadOnlyList<string> arguments, string dataFile, PlannerProfile profile, SettingsStore settings, ErrorLog log)
     {
         _isDemo = profile.IsDemo;
         _forceNormalWindow = Has(arguments, NormalWindowArgument);
@@ -74,8 +79,11 @@ internal sealed class AppShell : IDisposable
 
         _events = new CalendarStore(_data, _clock);
         _tasks = new TaskStore(_data);
-        _reminders = new Reminders(_data, _clock);
         _preferences = new Preferences(settings);
+        _reminders = new ReminderWindow(new ReminderCards(
+            new Reminders(_data, _clock), _clock, () => _preferences.Current.HidesDetails, OpenReminded));
+        _calendars = new CalendarListViewModel(_events, _preferences);
+        _data.Changed += _calendars.Refresh;
         var themes = new ThemePicker(settings);
 
         _desktop = CreateDesktop(themes);
@@ -109,6 +117,12 @@ internal sealed class AppShell : IDisposable
             ? new AccountsViewModel(prompts)
             : CreateAccounts(prompts, Path.Combine(Path.GetDirectoryName(dataFile)!, "google"));
         accounts.PropertyChanged += (_, _) => ShowSyncState();
+        var version = typeof(AppShell).Assembly.GetName().Version!;
+        _dataSection = new DataViewModel(
+            _data, _events, backups, _preferences, prompts, _files, _clock,
+            new UpdateCheck(_http, version), OpenBrowser, Restart,
+            CanUpdateItself ? new SelfUpdate(new UpdateDownload(_downloads, Path.Combine(Path.GetDirectoryName(dataFile)!, "guncelleme")), Install) : null,
+            log, OpenFile);
         _settings = new SettingsViewModel(
             _preferences,
             themes,
@@ -117,9 +131,7 @@ internal sealed class AppShell : IDisposable
             TryUseHotkey,
             PickImage,
             ListMonitors(),
-            new DataViewModel(
-                _data, _events, backups, _preferences, prompts, _files, _clock,
-                new UpdateCheck(_http, typeof(AppShell).Assembly.GetName().Version!), OpenBrowser, Restart));
+            _dataSection);
         _main = new MainViewModel(
             new CalendarViewModel(_events, _clock, prompts),
             new TasksViewModel(_tasks, _events, _clock, prompts),
@@ -127,7 +139,10 @@ internal sealed class AppShell : IDisposable
             accounts,
             _settings,
             _isDemo,
-            _clock);
+            _clock,
+            new SummaryViewModel(_events, _tasks, _clock),
+            _calendars,
+            _dataSection);
         _window = new MainWindow(_main);
         _window.HiddenToTray += ShowTrayHint;
         _schedule = new SyncSchedule(_data, accounts.Services.Select(s => s.Connection).ToList());
@@ -180,6 +195,7 @@ internal sealed class AppShell : IDisposable
         _messages.Dispose();
         _connection.Dispose();
         _http.Dispose();
+        _downloads.Dispose();
     }
 
     private AccountsViewModel CreateAccounts(PromptHost prompts, string folder)
@@ -275,7 +291,8 @@ internal sealed class AppShell : IDisposable
     {
         var settings = _preferences.Current;
         _desktop.Settings = settings;
-        _main.Calendar.HidesDetails = _main.Tasks.HidesDetails = settings.HidesDetails;
+        _main.Calendar.HidesDetails = _main.Tasks.HidesDetails = _main.Summary!.HidesDetails = settings.HidesDetails;
+        _main.Calendar.HiddenCalendars = _main.Summary.HiddenCalendars = settings.HiddenCalendars;
 
         if (settings.ShowPanel && _panel is null)
         {
@@ -335,7 +352,74 @@ internal sealed class AppShell : IDisposable
             RefreshDay(_preview);
         }
 
-        Remind();
+        _dataSection.CheckDaily();
+        try
+        {
+            _reminders.Tick();
+        }
+        catch (PlannerDataException)
+        {
+            // Dosya o an kullanılamıyor; sıradaki denetim yeniden bakar.
+        }
+    }
+
+    private void OpenReminded(CalendarEvent item)
+    {
+        ShowWindow();
+        _main.IsCalendar = true;
+        _main.Calendar.Reveal(item);
+    }
+
+    /// <summary>Yalnız kurulumla gelen kopya; ZIP'ten açılan ya da geliştirirken çalışan kendini değiştirmez.</summary>
+    private bool CanUpdateItself => !_isDemo && File.Exists(Path.Combine(AppContext.BaseDirectory, "unins000.exe"));
+
+    /// <summary>
+    /// Denetlenmiş kurulumu sessizce başlatır ve çıkar; kurulum bitince uygulamayı kendisi yeniden açar.
+    /// </summary>
+    private bool Install(string installer)
+    {
+        if (!_main.CanLeave(() => Install(installer)))
+        {
+            ShowWindow();
+            return true;
+        }
+
+        if (!_desktop.CanLeave(() => Install(installer)))
+        {
+            return true;
+        }
+
+        try
+        {
+            var start = new ProcessStartInfo(installer) { UseShellExecute = true };
+            foreach (var argument in new[] { "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/YENIDENAC=1" })
+            {
+                start.ArgumentList.Add(argument);
+            }
+
+            Process.Start(start)?.Dispose();
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException)
+        {
+            return false;
+        }
+
+        Exit();
+        return true;
+    }
+
+    /// <summary>Uygulamanın kendi yazdığı hata kaydı; Not Defteri gibi varsayılan programda açılır.</summary>
+    private static void OpenFile(string path)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose();
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // .txt dosyalarını açan bir program yoksa klasörü gösterilir.
+            Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { "/select," + path } })?.Dispose();
+        }
     }
 
     private static void RefreshDay(DesktopViewModel desktop)
@@ -346,33 +430,6 @@ internal sealed class AppShell : IDisposable
         if (desktop.Calendar.Today != before && desktop.IsLocked)
         {
             desktop.Calendar.GoToToday.Execute(null);
-        }
-    }
-
-    private void Remind()
-    {
-        IReadOnlyList<CalendarEvent> due;
-        try
-        {
-            due = _reminders.TakeDue();
-        }
-        catch (PlannerDataException)
-        {
-            return; // Dosya o an kullanılamıyor; sıradaki denetim yeniden bakar.
-        }
-
-        foreach (var item in due)
-        {
-            var shown = _preferences.Current.HidesDetails ? item.Masked() : item;
-            _tray.Notify(
-                shown.Title,
-                EventText.When(shown) + (shown.Location is null ? "" : $"\n{shown.Location}"),
-                () =>
-                {
-                    ShowWindow();
-                    _main.IsCalendar = true;
-                    _main.Calendar.Reveal(item);
-                });
         }
     }
 

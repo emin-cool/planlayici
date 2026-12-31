@@ -18,7 +18,8 @@ internal sealed class AppShell : IDisposable
     private readonly SqliteConnection _connection;
     private readonly PlannerData _data;
     private readonly Preferences _preferences;
-    private readonly Reminders _reminders;
+    private readonly ReminderCards _reminders;
+    private readonly DataViewModel _dataSection;
     private readonly FilePicker _files;
     private readonly MainViewModel _main;
     private readonly MainWindow _window;
@@ -29,7 +30,7 @@ internal sealed class AppShell : IDisposable
 
     /// <exception cref="PlannerDataException">Veri dosyası açılamıyor.</exception>
     public AppShell(
-        Application application, IClassicDesktopStyleApplicationLifetime desktop, PlannerProfile profile, string dataFile, SettingsStore settings)
+        Application application, IClassicDesktopStyleApplicationLifetime desktop, PlannerProfile profile, string dataFile, SettingsStore settings, ErrorLog log)
     {
         _desktop = desktop;
         _files = new FilePicker(() => _window!);
@@ -48,22 +49,34 @@ internal sealed class AppShell : IDisposable
 
         var events = new CalendarStore(_data, _clock);
         var tasks = new TaskStore(_data);
-        _reminders = new Reminders(_data, _clock);
         _preferences = new Preferences(settings);
+        _reminders = new ReminderCards(new Reminders(_data, _clock), _clock, () => _preferences.Current.HidesDetails, OpenReminded);
+        _reminders.Cards.CollectionChanged += (_, e) =>
+        {
+            foreach (var card in e.NewItems?.OfType<ReminderCard>() ?? [])
+            {
+                Notify(card.Title, card.When + (card.Place is null ? "" : $"\n{card.Place}"));
+            }
+        };
+        var calendars = new CalendarListViewModel(events, _preferences);
+        _data.Changed += calendars.Refresh;
         var prompts = new PromptHost();
         var accounts = CreateAccounts(prompts, profile.IsDemo, Path.Combine(Path.GetDirectoryName(dataFile)!, "google"));
-        var data = new DataViewModel(
+        _dataSection = new DataViewModel(
             _data, events, backups, _preferences, prompts, _files, _clock,
-            new UpdateCheck(_http, typeof(AppShell).Assembly.GetName().Version!), OpenBrowser, Restart);
+            new UpdateCheck(_http, typeof(AppShell).Assembly.GetName().Version!), OpenBrowser, Restart, log: log, openFile: OpenFile);
         _main = new MainViewModel(
             new CalendarViewModel(events, _clock, prompts),
             new TasksViewModel(tasks, events, _clock, prompts),
             prompts,
             accounts,
-            new MacSettingsViewModel(_preferences, new ThemePicker(settings), data),
+            new MacSettingsViewModel(_preferences, new ThemePicker(settings), _dataSection),
             profile.IsDemo,
-            _clock);
-        _window = new MainWindow(_main);
+            _clock,
+            new SummaryViewModel(events, tasks, _clock),
+            calendars,
+            _dataSection);
+        _window = new MainWindow(_main) { Reminders = _reminders };
         _schedule = new SyncSchedule(_data, accounts.Services.Select(s => s.Connection).ToList());
         _tray = CreateTray(application, accounts);
         _preferences.Changed += ApplyPreferences;
@@ -210,19 +223,40 @@ internal sealed class AppShell : IDisposable
         }
     }
 
-    private void ApplyPreferences() =>
-        _main.Calendar.HidesDetails = _main.Tasks.HidesDetails = _preferences.Current.HidesDetails;
+    private void ApplyPreferences()
+    {
+        var settings = _preferences.Current;
+        _main.Calendar.HidesDetails = _main.Tasks.HidesDetails = _main.Summary!.HidesDetails = settings.HidesDetails;
+        _main.Calendar.HiddenCalendars = _main.Summary.HiddenCalendars = settings.HiddenCalendars;
+    }
+
+    private void OpenReminded(CalendarEvent item)
+    {
+        ShowWindow();
+        _main.IsCalendar = true;
+        _main.Calendar.Reveal(item);
+    }
+
+    /// <summary>Uygulamanın kendi yazdığı hata kaydı; varsayılan metin düzenleyicide açılır.</summary>
+    private static void OpenFile(string path)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose();
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // Açacak program yoksa dosya yerinde durur.
+        }
+    }
 
     private void OnMinute()
     {
         _main.RefreshToday();
+        _dataSection.CheckDaily();
         try
         {
-            foreach (var item in _reminders.TakeDue())
-            {
-                var shown = _preferences.Current.HidesDetails ? item.Masked() : item;
-                Notify(shown.Title, EventText.When(shown) + (shown.Location is null ? "" : $"\n{shown.Location}"));
-            }
+            _reminders.Tick(canShow: true);
         }
         catch (PlannerDataException)
         {

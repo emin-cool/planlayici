@@ -130,6 +130,7 @@ public static class Occurrences
         {
             RootId = root.Id,
             TaskId = root.TaskId,
+            Calendar = root.Calendar,
             Note = record.Note,
             IsAllDay = timing is AllDaySpan,
             Repeat = record.Repeat,

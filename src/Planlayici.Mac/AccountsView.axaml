@@ -70,6 +70,19 @@
                                 <TextBlock Classes="Body" VerticalAlignment="Center" FontSize="14" Text="{Binding DetailText}" />
                             </DockPanel>
 
+                            <StackPanel Margin="0,8,0,0" IsVisible="{Binding ShowsExtras}">
+                                <TextBlock Classes="FieldLabel" Text="{local:Tr 'Diğer takvimler'}" />
+                                <ItemsControl ItemsSource="{Binding ExtraRows}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsOn}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button HorizontalAlignment="Left" Margin="0,4,0,0" Content="{local:Tr 'Takvimlerimi göster'}" Command="{Binding ShowCalendars}" IsVisible="{Binding CanShowCalendars}" />
+                                <TextBlock Classes="Body" Margin="0,4,0,0" FontSize="14" Text="{Binding ExtrasHint}" IsVisible="{Binding ExtrasHint, Converter={x:Static local:IsSet.Instance}}" />
+                            </StackPanel>
+
                             <StackPanel IsVisible="{Binding HasNotes}">
                                 <TextBlock Classes="FieldLabel" Text="{local:Tr 'Eşitleme notları'}" />
                                 <ItemsControl ItemsSource="{Binding Notes}" Focusable="False">

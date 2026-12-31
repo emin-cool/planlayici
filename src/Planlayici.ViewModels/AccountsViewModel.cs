@@ -5,6 +5,25 @@ using Planlayici.Core;
 
 namespace Planlayici.App;
 
+/// <summary>Ana takvimin yanında eşitlenebilecek takvim.</summary>
+public sealed class ExtraCalendarRow(string name, bool isOn, Action<bool> change) : ObservableObject
+{
+    public string Name { get; } = name;
+
+    public bool IsOn
+    {
+        get => isOn;
+        set
+        {
+            if (value != isOn)
+            {
+                change(value);
+                Raise(); // Kaldırma önce sorulur; vazgeçilirse anahtar eski yerine döner.
+            }
+        }
+    }
+}
+
 /// <summary>Hesaplar sayfasındaki tek hizmet: Google Takvim ya da Google Tasks.</summary>
 public sealed class AccountViewModel : ObservableObject
 {
@@ -12,13 +31,18 @@ public sealed class AccountViewModel : ObservableObject
     private readonly TimeProvider _clock;
     private GoogleResource? _selected;
     private bool _uploadsExisting;
+    private readonly Action<AccountViewModel, SyncState>? _removeCalendar;
 
     /// <param name="disconnect">Soruyu sorar ve bağlantıyı keser.</param>
+    /// <param name="removeCalendar">Soruyu sorar ve ek takvimi kaldırır.</param>
     public AccountViewModel(
-        string name, string resourceLabel, GoogleConnection connection, TimeProvider clock, Action<AccountViewModel> disconnect)
+        string name, string resourceLabel, GoogleConnection connection, TimeProvider clock, Action<AccountViewModel> disconnect,
+        Action<AccountViewModel, SyncState>? removeCalendar = null)
     {
         (Name, ResourceLabel, _connection, _clock) = (name, resourceLabel, connection, clock);
         Connect = new RelayCommand(() => _ = _connection.ConnectAsync());
+        _removeCalendar = removeCalendar;
+        ShowCalendars = new RelayCommand(() => _ = connection.LoadCalendarsAsync());
         Cancel = new RelayCommand(_connection.Cancel);
         Sync = new RelayCommand(() => _ = _connection.SyncAsync());
         ChooseAgain = new RelayCommand(() => _ = _connection.ChooseAgainAsync());
@@ -54,6 +78,33 @@ public sealed class AccountViewModel : ObservableObject
     public ICommand Disconnect { get; }
 
     public ICommand UseSelected { get; }
+
+    /// <summary>Hesaptaki takvimleri okur; seçenekler ancak ondan sonra bilinir.</summary>
+    public ICommand ShowCalendars { get; }
+
+    /// <summary>Eşitlenen ek takvimler ve okunduysa hesaptaki diğerleri.</summary>
+    public IReadOnlyList<ExtraCalendarRow> ExtraRows
+    {
+        get
+        {
+            var extras = _connection.Extras;
+            return extras.Select(e => new ExtraCalendarRow(e.ResourceName, true, _ => _removeCalendar?.Invoke(this, e)))
+                .Concat(Resources.Where(r => r.Id != _connection.State?.Resource && extras.All(e => e.Resource != r.Id))
+                    .Select(r => new ExtraCalendarRow(r.Name, false, _ => _connection.AddCalendarAsync(r))))
+                .OrderBy(r => r.Name, StringComparer.Create(L.Culture, ignoreCase: true)).ToList();
+        }
+    }
+
+    public bool HasExtraRows => ShowsExtras && ExtraRows.Count > 0;
+
+    public bool ShowsExtras => _removeCalendar is not null && IsConnected;
+
+    public bool CanShowCalendars => ShowsExtras && CanSync && Resources.Count == 0;
+
+    /// <summary>Hesapta başka takvim yoksa neden boş olduğu.</summary>
+    public string? ExtrasHint => ShowsExtras && Resources.Count > 0 && ExtraRows.Count == 0
+        ? L.T("Bu hesapta sana ait başka takvim yok. Google Takvim'de yeni bir takvim açarsan burada görünür.")
+        : null;
 
     public IReadOnlyList<GoogleResource> Resources => _connection.Resources;
 
@@ -93,6 +144,7 @@ public sealed class AccountViewModel : ObservableObject
         ConnectionStatus.Syncing => L.T("Eşitleniyor…"),
         ConnectionStatus.ChoosingResource => L.T("İzin verildi, seçim bekliyor"),
         _ when _connection.NeedsSignIn => L.T("Yeniden giriş gerekli"),
+        _ when _connection.Extras.Count is > 0 and var count => L.F($"Bağlı: {_connection.State!.ResourceName} ve {count} takvim daha"),
         _ => L.F($"Bağlı: {_connection.State!.ResourceName}"),
     };
 
@@ -153,7 +205,7 @@ public sealed class AccountsViewModel : ObservableObject
             ? []
             :
             [
-                new AccountViewModel(L.T("Google Takvim"), L.T("Eşitlenecek takvim"), calendar, clock, AskDisconnect),
+                new AccountViewModel(L.T("Google Takvim"), L.T("Eşitlenecek takvim"), calendar, clock, AskDisconnect, AskRemoveCalendar),
                 new AccountViewModel("Google Tasks", L.T("Eşitlenecek liste"), tasks, clock, AskDisconnect),
             ];
         _hasClient = secrets?.LoadClient() is not null;
@@ -263,6 +315,12 @@ public sealed class AccountsViewModel : ObservableObject
 
         Raise("");
     }
+
+    private void AskRemoveCalendar(AccountViewModel service, SyncState calendar) => _prompts.Ask(
+        L.F($"“{calendar.ResourceName}” kaldırılsın mı?"),
+        L.T("Etkinlikleri bu uygulamadan kalkar, Google'da olduğu gibi durur. Takvimi yeniden açınca geri gelirler."),
+        L.T("Vazgeç"),
+        (L.T("Kaldır"), () => _ = service.Connection.RemoveCalendarAsync(calendar.Resource)));
 
     private void AskDisconnect(AccountViewModel service) => _prompts.Ask(
         L.F($"{service.Name} bağlantısı kesilsin mi?"),

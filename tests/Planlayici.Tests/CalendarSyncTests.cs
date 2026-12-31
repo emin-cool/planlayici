@@ -447,7 +447,7 @@ public sealed class CalendarSyncTests : SyncTestBase
         item["colorId"] = "11";
         Select();
         await Sync();
-        Assert.Equal(("Gündem\nBütçe & plan", EventColor.Sand), (Item("Görüşme").Note, Item("Görüşme").Color));
+        Assert.Equal(("Gündem\nBütçe & plan", EventColor.Coral), (Item("Görüşme").Note, Item("Görüşme").Color));
 
         Change(Item("Görüşme").RootId, d => d with { ReminderMinutes = 15 });
         await Sync();

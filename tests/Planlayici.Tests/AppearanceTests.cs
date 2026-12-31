@@ -104,6 +104,7 @@ public class AppearanceTests
             ("TextPrimary", "SelectedBackground"), ("TextPrimary", "SageFill"), ("TextPrimary", "IceFill"),
             ("TextPrimary", "SandFill"), ("TextSecondary", "AppBackground"), ("TextSecondary", "SideBackground"),
             ("OnAccent", "Accent"), ("Accent", "AppBackground"), ("NoticeText", "AppBackground"),
+            .. Enum.GetNames<EventColor>().Select(color => ("TextPrimary", $"{color}Fill")),
         ];
 
         Assert.Equal(Themes.All[0].Colors.Keys.Order(), theme.Colors.Keys.Order());
@@ -112,5 +113,9 @@ public class AppearanceTests
             var ratio = PanelLook.Contrast(theme.Color(p.Text), theme.Color(p.Background));
             Assert.True(ratio >= 4.5, $"{id}: {p.Text}/{p.Background} = {ratio:0.00}");
         });
+
+        // Özetteki çubuk ve listedeki renk noktası zeminden ayrılır.
+        Assert.All(Enum.GetNames<EventColor>(), color => Assert.True(
+            PanelLook.Contrast(theme.Color($"{color}Strip"), theme.Color("AppBackground")) >= 3, $"{id}: {color}"));
     }
 }

@@ -338,21 +338,21 @@ public sealed class TasksSync : ServiceSync
                         return;
                     }
 
-                    Add(remoteId, parentId, remote);
+                    Add(remoteId, parentId, remote, CompletedAt(item));
                     return;
                 }
             }
 
             Merge(link with { RemoteId = remoteId, IsSent = true, Base = remote.ToString() },
-                Snapshot.Parse(link.Base)!, remote, UpdatedAt(item));
+                Snapshot.Parse(link.Base)!, remote, UpdatedAt(item), CompletedAt(item));
         }
 
-        private void Add(string remoteId, Guid? parentId, Snapshot remote)
+        private void Add(string remoteId, Guid? parentId, Snapshot remote, DateTimeOffset completed)
         {
             var id = Guid.NewGuid();
             if (parentId is not { } owner)
             {
-                Put(Fill(remote, new PlannerTask(id, "", false)));
+                Put(Fill(remote, new PlannerTask(id, "", false)) with { CompletedAt = remote["done"] is null ? null : completed });
                 _added.Add(id);
             }
             else if (_tasks.TryGetValue(owner, out var task))
@@ -367,7 +367,7 @@ public sealed class TasksSync : ServiceSync
             Save(new SyncLink(id, parentId, remoteId, true, null, remote.ToString()));
         }
 
-        private void Merge(SyncLink link, Snapshot last, Snapshot remote, DateTimeOffset updated)
+        private void Merge(SyncLink link, Snapshot last, Snapshot remote, DateTimeOffset updated, DateTimeOffset completed)
         {
             var ownerId = link.ParentId ?? link.LocalId;
             var pending = _queue.GetValueOrDefault(ownerId);
@@ -385,7 +385,7 @@ public sealed class TasksSync : ServiceSync
             if (!merged.SameAs(mine))
             {
                 Put(subtask is null
-                    ? Fill(merged, owner)
+                    ? FillOwn(merged, owner, completed)
                     : owner with
                     {
                         Subtasks = owner.Subtasks.Select(s => s.Id == link.LocalId
@@ -407,6 +407,32 @@ public sealed class TasksSync : ServiceSync
                 }
             });
         }
+
+        /// <summary>
+        /// Telefonda tamamlanan tekrarlayan görevin sıradakini de burada ekler; Google bu görevleri tekrar
+        /// olarak bilmediği için kendisi eklemez.
+        /// </summary>
+        private PlannerTask FillOwn(Snapshot merged, PlannerTask owner, DateTimeOffset completed)
+        {
+            var filled = Fill(merged, owner);
+            if (!filled.IsDone || owner.IsDone)
+            {
+                return filled.IsDone ? filled : filled with { CompletedAt = null };
+            }
+
+            var today = DateOnly.FromDateTime(_sync.Clock.GetLocalNow().DateTime);
+            var (done, next) = filled.Complete(completed, today);
+            if (next is not null)
+            {
+                Put(next);
+                _batch.Also(t => SyncTables.Enqueue(t, _sync.Service, next.Id, _sync.Clock.GetUtcNow()));
+            }
+
+            return done;
+        }
+
+        private static DateTimeOffset CompletedAt(JsonObject item) =>
+            DateTimeOffset.TryParse(item.Text("completed"), CultureInfo.InvariantCulture, out var moment) ? moment : UpdatedAt(item);
 
         /// <summary>Burada silinmiş, silmesi bekliyor. Google'da bu arada değiştiyse düzenleme üstün gelir.</summary>
         private void Restore(SyncLink link, PlannerTask? owner, Snapshot last, Snapshot remote)

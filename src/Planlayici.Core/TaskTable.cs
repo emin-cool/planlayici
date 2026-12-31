@@ -20,7 +20,7 @@ internal static class TaskTable
         var byTask = subtasks.ToLookup(s => s.Task, s => s.Subtask);
         var tasks = new List<PlannerTask>();
         using (var command = transaction.Command(
-            "SELECT id, title, is_done, priority, due_date, note, position, planned_date FROM tasks ORDER BY position, id"))
+            "SELECT id, title, is_done, priority, due_date, note, position, planned_date, repeat_rule, completed_at, repeated_from FROM tasks ORDER BY position, id"))
         using (var reader = command.ExecuteReader())
         {
             while (reader.Read())
@@ -35,6 +35,9 @@ internal static class TaskTable
                     Note = reader.TextOrNull(5),
                     Position = reader.GetInt32(6),
                     PlannedDate = reader.DateOrNull(7),
+                    Repeat = reader.TextOrNull(8),
+                    CompletedAt = reader.MomentOrNull(9),
+                    RepeatedFrom = reader.IsDBNull(10) ? null : reader.Id(10),
                     Subtasks = byTask[id].ToList(),
                 });
             }
@@ -57,12 +60,14 @@ internal static class TaskTable
 
         transaction.Run(
             """
-            INSERT INTO tasks (id, title, is_done, priority, due_date, note, position, planned_date)
-            VALUES ($id, $title, $done, $priority, $due, $note, $position, $planned)
+            INSERT INTO tasks (id, title, is_done, priority, due_date, note, position, planned_date,
+                               repeat_rule, completed_at, repeated_from)
+            VALUES ($id, $title, $done, $priority, $due, $note, $position, $planned, $repeat, $completed, $from)
             ON CONFLICT (id) DO UPDATE SET
                 title = excluded.title, is_done = excluded.is_done, priority = excluded.priority,
                 due_date = excluded.due_date, note = excluded.note, position = excluded.position,
-                planned_date = excluded.planned_date
+                planned_date = excluded.planned_date, repeat_rule = excluded.repeat_rule,
+                completed_at = excluded.completed_at, repeated_from = excluded.repeated_from
             """,
             ("$id", Sql.Key(id)),
             ("$title", next.Title),
@@ -71,6 +76,9 @@ internal static class TaskTable
             ("$due", Sql.Text(next.DueDate)),
             ("$note", next.Note),
             ("$planned", Sql.Text(next.PlannedDate)),
+            ("$repeat", next.Repeat),
+            ("$completed", next.CompletedAt is { } completed ? Sql.Text(completed) : null),
+            ("$from", next.RepeatedFrom is { } from ? Sql.Key(from) : null),
             ("$position", next.Position));
 
         transaction.Run("DELETE FROM subtasks WHERE task_id = $id", ("$id", Sql.Key(id)));

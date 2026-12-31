@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using Planlayici.Core;
 
 namespace Planlayici.Mac;
@@ -17,6 +18,32 @@ public partial class App : Application
         AvaloniaXamlLoader.Load(this);
     }
 
+    /// <summary>Tek bir ekran hatası takvimi kapatmasın: kaydedilir ve sürer. Arka arkaya gelirse sürdürülmez.</summary>
+    private void Watch(ErrorLog log)
+    {
+        var problems = new Queue<DateTime>();
+        Dispatcher.UIThread.UnhandledException += (_, e) =>
+        {
+            log.Write(e.Exception, "arayüz");
+            var now = DateTime.UtcNow;
+            problems.Enqueue(now);
+            while (problems.Peek() < now.AddSeconds(-10))
+            {
+                problems.Dequeue();
+            }
+
+            e.Handled = _shell is not null && problems.Count < 5;
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            if (e.ExceptionObject is Exception problem)
+            {
+                log.Write(problem, "uygulama kapandı");
+            }
+        };
+        TaskScheduler.UnobservedTaskException += (_, e) => log.Write(e.Exception, "arka plan");
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -26,7 +53,11 @@ public partial class App : Application
             var profile = PlannerProfile.FromArguments(arguments, DateOnly.FromDateTime(DateTime.Now));
             try
             {
-                _shell = new AppShell(this, desktop, profile, DataPaths.DatabaseFile(arguments, profile.IsDemo), Program.Settings);
+                var dataFile = DataPaths.DatabaseFile(arguments, profile.IsDemo);
+                var log = new ErrorLog(
+                    Path.Combine(Path.GetDirectoryName(dataFile)!, "kayit"), typeof(App).Assembly.GetName().Version!, TimeProvider.System);
+                Watch(log);
+                _shell = new AppShell(this, desktop, profile, dataFile, Program.Settings, log);
                 _shell.Start();
             }
             catch (PlannerDataException problem)

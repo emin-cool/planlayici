@@ -27,9 +27,9 @@ Mac sürümü yeni ve beta. Masaüstü paneli yalnız Windows'ta var; geri kalan
 
 - **Masaüstünde durur (Windows).** Hafta ve bugünün işleri duvar kâğıdının üstünde, pencerelerinin altında. Kilitliyken tıklamalar içinden geçer; düzenlemek için Ctrl+Alt+C.
 - **Tek satırla ekler.** `yarın 15:00 diş hekimi` ya da `cuma 18:00-20:00 akşam yemeği` yaz. Kaydetmeden önce ne ekleneceğini gösterir.
-- **Göreve zaman ayırır.** Görev takvimde bir saat alır, ikisi bağlı kalır.
-- **Gün, hafta, ay.** Sürükleyerek taşı, kenarından uzat, tekrarla, hatırlatma al.
-- **İstersen Google Takvim ve Google Tasks.** İki yönlü ve isteğe bağlı. Şimdilik [kendi Google istemci dosyan](docs/GOOGLE-BAGLAMA.md) gerekir.
+- **Göreve zaman ayırır.** Görev takvimde bir saat alır, ikisi bağlı kalır. Görevler tekrarlayabilir.
+- **Gün, hafta, ay.** Sürükleyerek taşı, kenarından uzat, ara, tekrarla, hatırlatma al. Sekiz renge ad ver, haftanın nereye gittiğini haftalık özette gör.
+- **İstersen Google Takvim ve Google Tasks.** İki yönlü ve isteğe bağlı; takvimlerinden istediğin kadarını açarsın. Şimdilik [kendi Google istemci dosyan](docs/GOOGLE-BAGLAMA.md) gerekir.
 - **Kayıtların sende.** Bilgisayarında tek dosya, 14 gün saklanan günlük yedek, `.ics` içe ve dışa aktarma.
 - Beş tema, adları gizleyen mod ve her değişiklik için geri alma.
 
@@ -40,7 +40,9 @@ Mac sürümü yeni ve beta. Masaüstü paneli yalnız Windows'ta var; geri kalan
 Hesap, sunucu ve izleme yok. Uygulama yalnız sen istediğinde internete çıkar:
 
 - Google'ı bağlarsan bilgisayarından doğrudan Google ile konuşur. İzinler Windows DPAPI ya da macOS Anahtar Zinciri'ndeki bir anahtarla şifrelenir.
-- **Güncellemeleri denetle** dersen GitHub'dan son sürüm numarasını okur.
+- **Güncellemeleri denetle** dersen ya da günlük denetimi açarsan GitHub'dan son sürüm numarasını okur. Windows'ta güncellemeyi seçersen kurulum dosyasını oradan indirir.
+
+Beklenmeyen hatalar bilgisayarındaki bir kayıt dosyasına yazılır, hiçbir yere gönderilmez.
 
 Ayrıntılar [gizlilik sayfasında](https://emin-cool.github.io/planlayici/tr/gizlilik/).
 

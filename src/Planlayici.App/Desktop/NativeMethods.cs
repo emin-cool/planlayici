@@ -54,6 +54,18 @@ internal static class NativeMethods
     [DllImport("shell32.dll")]
     public static extern nint SHAppBarMessage(uint message, ref AppBarData data);
 
+    /// <summary>Tam ekran uygulama, oyun, sunum ya da kilitli ekran varken bildirim gösterilmez. Yalnız okur.</summary>
+    public static bool CanInterrupt()
+    {
+        const int accepts = 5;
+        const int quietHour = 6;
+        const int storeApp = 7;
+        return SHQueryUserNotificationState(out var state) != 0 || state is accepts or quietHour or storeApp;
+    }
+
+    [DllImport("shell32.dll")]
+    private static extern int SHQueryUserNotificationState(out int state);
+
     /// <summary>Yalnız okur; duvar kâğıdını değiştiren bir çağrı yoktur.</summary>
     public static string? WallpaperPath()
     {

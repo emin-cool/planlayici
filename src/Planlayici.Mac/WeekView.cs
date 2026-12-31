@@ -25,6 +25,7 @@ public sealed class WeekView : Grid
     public static readonly StyledProperty<IReadOnlyList<DateOnly>?> DaysProperty = AvaloniaProperty.Register<WeekView, IReadOnlyList<DateOnly>?>(nameof(Days));
     public static readonly StyledProperty<DateOnly> TodayProperty = AvaloniaProperty.Register<WeekView, DateOnly>(nameof(Today));
     public static readonly StyledProperty<IReadOnlyList<CalendarEvent>?> EventsProperty = AvaloniaProperty.Register<WeekView, IReadOnlyList<CalendarEvent>?>(nameof(Events));
+    public static readonly StyledProperty<DateTime?> NowProperty = AvaloniaProperty.Register<WeekView, DateTime?>(nameof(Now));
     public static readonly StyledProperty<CalendarEvent?> SelectedProperty = AvaloniaProperty.Register<WeekView, CalendarEvent?>(nameof(Selected));
 
     private readonly UniformGrid _header = new() { Rows = 1 };
@@ -66,6 +67,7 @@ public sealed class WeekView : Grid
     public event Action<DateTime, DateTime>? RangeRequested;
     public event Action<DateOnly>? DayRequested;
     public event Action<CalendarEvent>? CopyRequested;
+    public event Action<CalendarEvent>? DeleteRequested;
     public event Action<CalendarEvent, EventColor>? ColorRequested;
     public event Action<DateTime>? PasteRequested;
 
@@ -90,6 +92,13 @@ public sealed class WeekView : Grid
     {
         get => GetValue(TodayProperty);
         set => SetValue(TodayProperty, value);
+    }
+
+    /// <summary>Bugünün sütunundaki çizginin saati.</summary>
+    public DateTime? Now
+    {
+        get => GetValue(NowProperty);
+        set => SetValue(NowProperty, value);
     }
 
     public IReadOnlyList<CalendarEvent>? Events
@@ -127,6 +136,11 @@ public sealed class WeekView : Grid
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == NowProperty)
+        {
+            _hours.Now = Now;
+        }
+
         if (change.Property == DaysProperty || change.Property == TodayProperty || change.Property == EventsProperty
             || change.Property == SelectedProperty || change.Property == IsVisibleProperty)
         {
@@ -192,6 +206,7 @@ public sealed class WeekView : Grid
             var isPreview = ReferenceEquals(placement.Event, _drag?.Preview);
             var block = new EventBlock(placement.Event, isPreview || placement.Event.IsSameAs(Selected), placement);
             block.Activated += e => EventActivated?.Invoke(e);
+            block.DeleteRequested += e => DeleteRequested?.Invoke(e);
             if (isPreview || isDay)
             {
                 block.ShowTimeAfterTitle(withLocation: isDay);
@@ -225,6 +240,7 @@ public sealed class WeekView : Grid
         {
             var block = new EventBlock(placement.Event, placement.Event.IsSameAs(Selected)) { Margin = new Thickness(4, 0, 4, 2) };
             block.Activated += e => EventActivated?.Invoke(e);
+            block.DeleteRequested += e => DeleteRequested?.Invoke(e);
             block.PointerReleased += (_, _) => EventActivated?.Invoke(placement.Event);
             SetRow(block, placement.Lane);
             SetColumn(block, placement.Column + 1);
@@ -318,7 +334,7 @@ public sealed class WeekView : Grid
         return EventDrag.Range(_hours.Days[dayIndex], minute, minute + 60);
     }
 
-    /// <summary>Etkinlikte "Kopyala" ve renkler, saat ızgarasında "Yapıştır".</summary>
+    /// <summary>Etkinlikte "Kopyala", "Sil" ve renkler, saat ızgarasında "Yapıştır".</summary>
     private void OpenMenu(object? sender, ContextRequestedEventArgs e)
     {
         e.Handled = true;
@@ -337,6 +353,7 @@ public sealed class WeekView : Grid
             EventBlock.Find(e.Source),
             CanPaste?.Invoke() == true,
             item => CopyRequested?.Invoke(item),
+            item => DeleteRequested?.Invoke(item),
             (item, color) => ColorRequested?.Invoke(item, color),
             start is { } at ? () => PasteRequested?.Invoke(at) : null);
     }
