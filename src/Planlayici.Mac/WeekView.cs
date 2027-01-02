@@ -33,6 +33,7 @@ public sealed class WeekView : Grid
     private readonly ScrollViewer _allDayScroll;
     private readonly WeekHoursPanel _hours = new() { Margin = new Thickness(0, 0, RightInset, 0) };
     private readonly ScrollViewer _scroll;
+    private readonly Tints _tints;
     private DragState? _drag;
     private bool _placed;
 
@@ -44,7 +45,10 @@ public sealed class WeekView : Grid
         RowDefinitions = new RowDefinitions("Auto,Auto,*");
         SetRow(_allDayScroll, 1);
         SetRow(_scroll, 2);
-        Children.AddRange([_header, _allDayScroll, _scroll]);
+        _tints = new Tints(this) { IsHitTestVisible = false }.Use(Tints.TodayProperty, "Accent").Use(Tints.WeekendProperty, "TextPrimary");
+        SetRow(_tints, 1);
+        SetRowSpan(_tints, 2);
+        Children.AddRange([_tints, _header, _allDayScroll, _scroll]);
 
         _hours.PointerPressed += Press;
         _hours.PointerMoved += Drag;
@@ -148,9 +152,23 @@ public sealed class WeekView : Grid
             if (change.Property == SelectedProperty)
             {
                 Dispatcher.UIThread.Post(
-                    () => _hours.Blocks.FirstOrDefault(b => b.Event.IsSameAs(Selected))?.BringIntoView(), DispatcherPriority.Background);
+                    () =>
+                    {
+                        if (_hours.Blocks.FirstOrDefault(b => b.Event.IsSameAs(Selected)) is { } block && !IsHeadVisible(block))
+                        {
+                            block.BringIntoView();
+                        }
+                    },
+                    DispatcherPriority.Background);
             }
         }
+    }
+
+    /// <summary>Basılan etkinliğin başı zaten görünüyorsa ızgara yerinden oynamaz.</summary>
+    private bool IsHeadVisible(EventBlock block)
+    {
+        var top = block.Bounds.Top - _scroll.Offset.Y;
+        return top >= 0 && top + Math.Min(40, block.Bounds.Height) <= _scroll.Viewport.Height;
     }
 
     protected override Size ArrangeOverride(Size arrangeSize)
@@ -181,6 +199,7 @@ public sealed class WeekView : Grid
             Dispatcher.UIThread.Post(() => _scroll.Offset = new Vector(0, offset), DispatcherPriority.Loaded);
         }
 
+        _tints.InvalidateVisual();
         _hours.Days = days;
         _hours.HourHeight = height;
         _header.Columns = days.Count;
@@ -200,23 +219,50 @@ public sealed class WeekView : Grid
             events.Add(preview);
         }
 
-        var isDay = _hours.Days.Count == 1;
         _hours.Replace(_hours.Days.SelectMany(day => DayLayout.Arrange(events, day)).Select(placement =>
         {
             var isPreview = ReferenceEquals(placement.Event, _drag?.Preview);
-            var block = new EventBlock(placement.Event, isPreview || placement.Event.IsSameAs(Selected), placement);
+            var block = new EventBlock(placement.Event, isPreview || placement.Event.IsSameAs(Selected), placement, alwaysShowsTime: isPreview);
             block.Activated += e => EventActivated?.Invoke(e);
             block.DeleteRequested += e => DeleteRequested?.Invoke(e);
-            if (isPreview || isDay)
-            {
-                block.ShowTimeAfterTitle(withLocation: isDay);
-            }
 
             // 15 dakikalık kutu 13–16 birim yüksektir; yazı ona göre küçülür.
             var minutes = placement.EndMinute - placement.StartMinute;
             block.TextSize = Math.Clamp((minutes / 60.0 * _hours.HourHeight - 2) * 0.8, 9, 14);
             return block;
         }).ToList());
+    }
+
+    /// <summary>Bugünün sütunu belli belirsiz renkli, hafta sonu çok hafif açıktır.</summary>
+    private sealed class Tints(WeekView owner) : Control
+    {
+        public static readonly StyledProperty<IBrush?> TodayProperty = AvaloniaProperty.Register<Tints, IBrush?>("Today");
+        public static readonly StyledProperty<IBrush?> WeekendProperty = AvaloniaProperty.Register<Tints, IBrush?>("Weekend");
+
+        static Tints() => AffectsRender<Tints>(TodayProperty, WeekendProperty);
+
+        public override void Render(DrawingContext drawing)
+        {
+            if (owner.Days is not { Count: > 1 } days)
+            {
+                return;
+            }
+
+            var width = Math.Max(0, Bounds.Width - WeekHoursPanel.GutterWidth - RightInset) / days.Count;
+            foreach (var (index, day) in days.Index())
+            {
+                var isToday = day == owner.Today;
+                if (isToday || day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+                {
+                    using (drawing.PushOpacity(isToday ? 0.06 : 0.025))
+                    {
+                        drawing.FillRectangle(
+                            GetValue(isToday ? TodayProperty : WeekendProperty)!,
+                            new Rect(WeekHoursPanel.GutterWidth + (index * width), 0, width, Bounds.Height));
+                    }
+                }
+            }
+        }
     }
 
     private void RebuildAllDay(IReadOnlyList<DateOnly> days)
@@ -421,7 +467,13 @@ public sealed class WeekView : Grid
             return row;
         }
 
-        var button = new Button { Content = row, HorizontalAlignment = HorizontalAlignment.Center }.Class("PlainButton");
+        // Dar sütunda ad ile sayı kırpılmak yerine birlikte küçülür.
+        var button = new Button
+        {
+            Content = new Viewbox { Child = row, StretchDirection = StretchDirection.DownOnly },
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Padding = new Thickness(2, 0),
+        }.Class("PlainButton");
         ToolTip.SetTip(button, L.T("Günü aç"));
         AutomationProperties.SetName(
             button, day.ToString(L.T("d MMMM dddd"), L.Culture) + (isToday ? L.T(", bugün") : "") + L.T(", günü aç"));

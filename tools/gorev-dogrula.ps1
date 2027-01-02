@@ -38,6 +38,7 @@ $tr = [Globalization.CultureInfo]::GetCultureInfo('tr-TR')
 $results = New-Object System.Collections.Generic.List[object]
 $quiz = 'Quiz notlarını düzenle'
 $sponsor = 'Sponsor e-postasını gönder'
+$undated = 'Uğrak taslağını çiz' # "Tarihsiz" başlığının ilk görevi
 
 function Check([string]$name, [bool]$ok, [string]$detail = '') {
     $results.Add([pscustomobject]@{ Sonuç = $(if ($ok) { 'GEÇTİ' } else { 'KALDI' }); Kontrol = $name; Ayrıntı = $detail })
@@ -51,12 +52,17 @@ function Find([string]$name) {
 }
 # Satırda yalnız gelecekteki zaman yazar; 16.00'dan sonra bugünün 14.00–16.00'sı görünmemelidir.
 function Shows-Time([string]$text) { ((Row $quiz).Current.Name -like "*$text") -eq ((Get-Date).Hour -lt 16) }
+# Adlar tek seferde alınır; küçük aydaki günlerle birlikte düğme çok, tek tek sormak yavaştır.
+$names = New-Object Windows.Automation.CacheRequest
+$names.Add($element::NameProperty)
 function Buttons {
     $condition = New-Object Windows.Automation.PropertyCondition $element::ControlTypeProperty, ([Windows.Automation.ControlType]::Button)
-    foreach ($button in $window.FindAll('Descendants', $condition)) { $button }
+    $scope = $names.Activate()
+    try { $found = $window.FindAll('Descendants', $condition) } finally { $scope.Dispose() }
+    foreach ($button in $found) { $button }
 }
 function Row([string]$title) { # ayrıntıyı açan bölüm; adı başlıkla başlar, bilgileri virgülden sonra gelir
-    Buttons | Where-Object { $_.Current.Name -eq $title -or $_.Current.Name.StartsWith("$title,") } | Select-Object -First 1
+    Buttons | Where-Object { $_.Cached.Name -eq $title -or $_.Cached.Name.StartsWith("$title,") } | Select-Object -First 1
 }
 function Top([string]$title) { (Row $title).Current.BoundingRectangle.Top }
 function Box([string]$title) { Find "${title}: tamamlandı" }
@@ -145,7 +151,9 @@ try {
     $count = $window.FindAll('Descendants', $condition).Count
     Check 'Çift basılan kaydet tek etkinlik üretir' ($count -eq 1) "$count etkinlik"
 
-    (Block $quiz).GetCurrentPattern($invoke).Invoke()
+    (Block $quiz).GetCurrentPattern($invoke).Invoke() # Önce kart açılır, düzenleme oradan.
+    Check 'Etkinliğe basınca kartı açılır' (Until { Find 'Düzenle' })
+    Click 'Düzenle'
     $linked = Until { Find "Görev: $quiz" }
     if ($linked) { Click "Görev: $quiz" }
     Check 'Etkinlikten bağlı göreve dönülür' ($linked -and (Until { Find 'Görev ayrıntıları' }) -and (Read-Field 'Başlık') -eq $quiz)
@@ -190,7 +198,7 @@ try {
     Start-Sleep -Milliseconds 200
     $kept = (Read-Field 'Başlık') -eq 'Deneme görevi'
     Press-Or 0x0D 'Kaydet'
-    Check 'Yarım görev sorulur, Enter kaydeder, yeni görev üsttedir' ($asked -and $kept -and (Until { (Row 'Deneme görevi') -and -not (Find 'Başlık') -and (Top 'Deneme görevi') -lt (Top $sponsor) }))
+    Check 'Yarım görev sorulur, Enter kaydeder, yeni görev tarihsizlerin üstündedir' ($asked -and $kept -and (Until { (Row 'Deneme görevi') -and -not (Find 'Başlık') -and (Top 'Deneme görevi') -gt (Top $sponsor) -and (Top 'Deneme görevi') -lt (Top $undated) }))
 
     if (-not $ArkaPlanda) {
         (Box 'Deneme görevi').SetFocus()
@@ -198,7 +206,7 @@ try {
         Press 0x20
         $done = Until { IsDone 'Deneme görevi' }
         Start-Sleep -Milliseconds 200
-        $focused = (Box $sponsor).Current.HasKeyboardFocus
+        $focused = (Box $undated).Current.HasKeyboardFocus
         Check 'Boşluk tamamlar, odak sıradaki göreve geçer' ($done -and $focused)
     }
 }

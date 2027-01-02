@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Planlayici.App"
              xmlns:vm="clr-namespace:Planlayici.App;assembly=Planlayici.ViewModels"
+             xmlns:core="clr-namespace:Planlayici.Core;assembly=Planlayici.Core"
              Focusable="True" FocusVisualStyle="{x:Null}" IsTabStop="False">
     <!-- DataContext: TasksViewModel -->
     <DockPanel Margin="24,20,24,8">
@@ -20,7 +21,7 @@
             </StackPanel>
         </local:TwoSidedPanel>
 
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,2">
             <ComboBox Width="176" Style="{StaticResource FieldComboBox}" AutomationProperties.Name="{local:Tr 'Filtre'}"
                       ItemsSource="{x:Static vm:TasksViewModel.FilterChoices}" SelectedValuePath="Value" SelectedValue="{Binding Filter}" />
             <ComboBox Width="176" Margin="8,0,0,0" Style="{StaticResource FieldComboBox}" AutomationProperties.Name="{local:Tr 'Sıralama'}"
@@ -46,25 +47,71 @@
                 <ItemsControl x:Name="Rows" ItemsSource="{Binding Rows}" Focusable="False" AutomationProperties.Name="{local:Tr 'Görev listesi'}" PreviewKeyUp="OnRowKeyUp">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border BorderBrush="{DynamicResource GridLine}" BorderThickness="0,0,0,1">
-                                <Border x:Name="Body" Background="Transparent" CornerRadius="8" Padding="8,0,0,0">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <CheckBox Style="{StaticResource RoundCheckBox}" IsChecked="{Binding IsDone}" AutomationProperties.Name="{Binding DoneName}" />
-                                        <Button Grid.Column="1" Style="{StaticResource RowButton}" MinHeight="56" Padding="12,6,12,6" Command="{Binding Open}" AutomationProperties.Name="{Binding Description}">
-                                            <StackPanel>
-                                                <TextBlock x:Name="Title" FontSize="16" Text="{Binding Title}" ToolTip="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock x:Name="Detail" Margin="0,2,0,0" FontSize="13" Foreground="{DynamicResource TextSecondary}" Text="{Binding Detail}" ToolTip="{Binding Detail}" TextTrimming="CharacterEllipsis"
-                                                           Visibility="{Binding Detail, Converter={x:Static local:VisibleWhenSet.Instance}}" />
-                                            </StackPanel>
-                                        </Button>
-                                    </Grid>
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="8,14,0,4" Visibility="{Binding GroupTitle, Converter={x:Static local:VisibleWhenSet.Instance}}">
+                                    <TextBlock x:Name="Group" FontFamily="{StaticResource TitleFont}" FontSize="16" FontWeight="SemiBold" Text="{Binding GroupTitle}" AutomationProperties.HeadingLevel="Level2" />
+                                    <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource TextSecondary}" Text="{Binding GroupCount}" />
+                                </StackPanel>
+                                <Border x:Name="Line" BorderBrush="{DynamicResource GridLine}" BorderThickness="0,1,0,0">
+                                    <Border x:Name="Body" Background="Transparent" CornerRadius="8" Padding="8,0,0,0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <CheckBox Style="{StaticResource RoundCheckBox}" IsChecked="{Binding IsDone}" AutomationProperties.Name="{Binding DoneName}" />
+                                            <Button Grid.Column="1" Style="{StaticResource RowButton}" MinHeight="44" Padding="12,5,12,5" Command="{Binding Open}" AutomationProperties.Name="{Binding Description}">
+                                                <DockPanel>
+                                                    <ItemsControl x:Name="Facts" DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center" ItemsSource="{Binding Facts}" Focusable="False">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <StackPanel Orientation="Horizontal" />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <StackPanel x:Name="Fact" Orientation="Horizontal" Margin="18,0,0,0" TextElement.FontSize="13" TextElement.Foreground="{DynamicResource TextSecondary}">
+                                                                    <TextBlock FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,1,6,0" Text="{Binding Kind, Converter={x:Static local:FactIcon.Instance}}" />
+                                                                    <TextBlock VerticalAlignment="Center" Text="{Binding Text}" />
+                                                                </StackPanel>
+                                                                <DataTemplate.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsLate}" Value="True">
+                                                                        <Setter TargetName="Fact" Property="TextElement.Foreground" Value="{DynamicResource NoticeText}" />
+                                                                    </DataTrigger>
+                                                                </DataTemplate.Triggers>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock x:Name="Title" FontSize="16" Text="{Binding Title}" ToolTip="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                        <Grid x:Name="Narrow" Visibility="Collapsed">
+                                                            <TextBlock x:Name="Detail" Margin="0,2,0,0" FontSize="13" Foreground="{DynamicResource TextSecondary}" Text="{Binding Detail}" ToolTip="{Binding Detail}" TextTrimming="CharacterEllipsis"
+                                                                       Visibility="{Binding Detail, Converter={x:Static local:VisibleWhenSet.Instance}}" />
+                                                        </Grid>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
                                 </Border>
-                            </Border>
+                            </StackPanel>
                             <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsWide, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="False">
+                                    <Setter TargetName="Facts" Property="Visibility" Value="Collapsed" />
+                                    <Setter TargetName="Narrow" Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Group}" Value="{x:Static core:TaskGroup.Overdue}">
+                                    <Setter TargetName="Group" Property="Foreground" Value="{DynamicResource NoticeText}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Group}" Value="{x:Static core:TaskGroup.Done}">
+                                    <Setter TargetName="Group" Property="Foreground" Value="{DynamicResource TextSecondary}" />
+                                </DataTrigger>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding GroupTitle, Converter={x:Static local:VisibleWhenSet.Instance}}" Value="{x:Static Visibility.Visible}" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter TargetName="Line" Property="BorderBrush" Value="Transparent" />
+                                </MultiDataTrigger>
                                 <Trigger SourceName="Body" Property="IsMouseOver" Value="True">
                                     <Setter TargetName="Body" Property="Background" Value="{DynamicResource RaisedBackground}" />
                                 </Trigger>

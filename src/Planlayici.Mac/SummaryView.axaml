@@ -5,32 +5,55 @@
              x:CompileBindings="False">
     <!-- DataContext: SummaryViewModel -->
     <UserControl.Resources>
-        <!-- Uzunluk hem yazıyla hem çubukla söylenir; renk tek başına bir şey anlatmaz. -->
-        <DataTemplate x:Key="TimeBar">
-            <StackPanel Margin="0,0,0,12" Background="Transparent" ToolTip.Tip="{Binding Detail}" AutomationProperties.Name="{Binding Detail}">
-                <DockPanel Margin="0,0,0,4">
-                    <TextBlock DockPanel.Dock="Right" Margin="12,0,0,0" Foreground="{DynamicResource TextSecondary}" FontFeatures="+tnum" Text="{Binding LengthText}" />
-                    <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
-                </DockPanel>
-                <Panel Height="8">
-                    <Border CornerRadius="0,4,4,0" Background="{DynamicResource RaisedBackground}" />
-                    <local:ShareBar Share="{Binding Share}">
-                        <Border CornerRadius="0,4,4,0" local:Paint.Key="{Binding BrushKey}" />
-                    </local:ShareBar>
-                </Panel>
+        <ItemsPanelTemplate x:Key="Row">
+            <UniformGrid Rows="1" Columns="7" />
+        </ItemsPanelTemplate>
+        <!-- Günün sütunu: süre hem yazıyla hem yükseklikle söylenir, renk adları ipucunda ve yandaki listededir. -->
+        <DataTemplate x:Key="DayColumn">
+            <StackPanel VerticalAlignment="Bottom" Background="Transparent" ToolTip.Tip="{Binding Detail}" AutomationProperties.Name="{Binding Detail}">
+                <TextBlock HorizontalAlignment="Center" Margin="0,0,0,4" FontSize="13" Foreground="{DynamicResource TextSecondary}" Text="{Binding LengthText}" />
+                <ItemsControl ItemsSource="{Binding Parts}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Classes="Part" Classes.top="{Binding IsTop}" Width="52" Margin="0,2,0,0" Height="{Binding Share, Converter={x:Static local:ShareHeight.Instance}}" local:Paint.Key="{Binding BrushKey}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="DayName">
+            <TextBlock Classes="DayName" Classes.today="{Binding IsToday}" TextAlignment="Center" FontSize="14" Text="{Binding Name}" />
+        </DataTemplate>
+        <DataTemplate x:Key="ColorLine">
+            <DockPanel Height="34" Background="Transparent" ToolTip.Tip="{Binding Detail}" AutomationProperties.Name="{Binding Detail}">
+                <Border DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" CornerRadius="3" local:Paint.Key="{Binding BrushKey}" />
+                <TextBlock DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" FontFeatures="+tnum" Text="{Binding LengthText}" />
+                <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+            </DockPanel>
         </DataTemplate>
         <DataTemplate x:Key="TaskLine">
             <Border Classes="TaskRow" Margin="-8,0" Padding="0">
-                <Button Classes="RowButton" Padding="8,6" Command="{Binding Open}" ToolTip.Tip="{local:Tr 'Görevi aç'}" AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Detail}">
-                    <StackPanel>
+                <Button Classes="RowButton" MinHeight="34" Padding="8,4" Command="{Binding Open}" ToolTip.Tip="{Binding Detail}" AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Detail}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Classes="TaskDetail" Classes.overdue="{Binding IsLate}" Margin="12,0,0,0" Text="{Binding Day}" />
                         <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
-                        <TextBlock Classes="TaskDetail" Classes.overdue="{Binding IsLate}" Margin="0,1,0,0" FontSize="13" Text="{Binding Detail}" />
-                    </StackPanel>
+                    </DockPanel>
                 </Button>
             </Border>
         </DataTemplate>
     </UserControl.Resources>
+    <UserControl.Styles>
+        <Style Selector="Border.Part.top">
+            <Setter Property="CornerRadius" Value="5,5,0,0" />
+        </Style>
+        <Style Selector="TextBlock.DayName">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        </Style>
+        <Style Selector="TextBlock.DayName.today">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+    </UserControl.Styles>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="24,20,24,24">
             <local:TwoSidedPanel Margin="0,0,0,20">
@@ -45,27 +68,34 @@
                 </Panel>
             </local:TwoSidedPanel>
 
-            <!-- Dar pencerede görevler sürelerin altına iner; yerini kod belirler. -->
-            <Grid x:Name="Columns" MaxWidth="1040" HorizontalAlignment="Left" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
-                <StackPanel>
-                    <TextBlock Classes="GroupTitle" Text="{local:Tr 'Zaman nereye gitti'}" />
-                    <TextBlock Classes="Body" Margin="0,4,0,16" Text="{Binding TimeText}" />
-                    <ItemsControl ItemsSource="{Binding Colors}" ItemTemplate="{StaticResource TimeBar}" Focusable="False" AutomationProperties.Name="{local:Tr 'Renklere göre süre'}" />
-                    <TextBlock Classes="Body" Margin="0,4,0,0" FontSize="14" Text="{Binding NamesHint}" IsVisible="{Binding NamesHint, Converter={x:Static local:IsSet.Instance}}" />
-                    <StackPanel Margin="0,20,0,0" IsVisible="{Binding HasTime}">
-                        <TextBlock Classes="GroupTitle" Margin="0,0,0,16" Text="{local:Tr 'Günlere göre'}" />
-                        <ItemsControl ItemsSource="{Binding Days}" ItemTemplate="{StaticResource TimeBar}" Focusable="False" AutomationProperties.Name="{local:Tr 'Günlere göre süre'}" />
-                    </StackPanel>
+            <TextBlock Classes="Body" Margin="0,0,0,28" Text="{local:Tr 'Takvimde saatli etkinlik yok.'}" IsVisible="{Binding HasNoTime}" />
+
+            <!-- Dar pencerede dört bölüm alt alta iner; yerlerini kod belirler. -->
+            <Grid x:Name="Columns" MaxWidth="960" HorizontalAlignment="Left" ColumnDefinitions="518,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                <StackPanel x:Name="ChartPart" HorizontalAlignment="Left" Margin="0,0,0,34" IsVisible="{Binding HasTime}">
+                    <TextBlock FontSize="40" FontWeight="SemiBold" LineHeight="44" Text="{Binding TotalText}" />
+                    <TextBlock Classes="Body" Margin="0,4,0,0" Text="{Binding ChangeText}" IsVisible="{Binding ChangeText, Converter={x:Static local:IsSet.Instance}}" />
+                    <Border Margin="0,18,0,0" BorderBrush="{DynamicResource ControlBorder}" BorderThickness="0,0,0,1">
+                        <ItemsControl ItemsSource="{Binding Days}" ItemTemplate="{StaticResource DayColumn}" ItemsPanel="{StaticResource Row}" Focusable="False" AutomationProperties.Name="{local:Tr 'Günlere göre süre'}" />
+                    </Border>
+                    <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding Days}" ItemTemplate="{StaticResource DayName}" ItemsPanel="{StaticResource Row}" Focusable="False" />
                 </StackPanel>
 
-                <StackPanel x:Name="TasksPart">
+                <StackPanel x:Name="ColorsPart" IsVisible="{Binding HasTime}">
+                    <TextBlock Classes="GroupTitle" Margin="0,0,0,8" Text="{local:Tr 'Zaman nereye gitti'}" />
+                    <ItemsControl ItemsSource="{Binding Colors}" ItemTemplate="{StaticResource ColorLine}" Focusable="False" AutomationProperties.Name="{local:Tr 'Renklere göre süre'}" />
+                    <TextBlock Classes="Body" Margin="0,8,0,0" FontSize="13" Text="{Binding NamesHint}" IsVisible="{Binding NamesHint, Converter={x:Static local:IsSet.Instance}}" />
+                </StackPanel>
+
+                <StackPanel x:Name="FinishedPart">
                     <TextBlock Classes="GroupTitle" Text="{local:Tr 'Bitirdiklerin'}" />
-                    <TextBlock Classes="Body" Margin="0,4,0,8" Text="{Binding FinishedText}" />
+                    <TextBlock Classes="Body" Margin="0,2,0,6" FontSize="14" Text="{Binding FinishedText}" />
                     <ItemsControl ItemsSource="{Binding Finished}" ItemTemplate="{StaticResource TaskLine}" Focusable="False" AutomationProperties.Name="{local:Tr 'Bitirdiklerin'}" />
-                    <StackPanel Margin="0,24,0,0" IsVisible="{Binding HasLeft}">
-                        <TextBlock Classes="GroupTitle" Margin="0,0,0,8" Text="{local:Tr 'Bu haftadan kalanlar'}" />
-                        <ItemsControl ItemsSource="{Binding Left}" ItemTemplate="{StaticResource TaskLine}" Focusable="False" AutomationProperties.Name="{local:Tr 'Bu haftadan kalanlar'}" />
-                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel x:Name="LeftPart" IsVisible="{Binding HasLeft}">
+                    <TextBlock Classes="GroupTitle" Margin="0,0,0,6" Text="{local:Tr 'Bu haftadan kalanlar'}" />
+                    <ItemsControl ItemsSource="{Binding Left}" ItemTemplate="{StaticResource TaskLine}" Focusable="False" AutomationProperties.Name="{local:Tr 'Bu haftadan kalanlar'}" />
                 </StackPanel>
             </Grid>
         </StackPanel>

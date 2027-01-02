@@ -74,6 +74,20 @@
         <Setter Property="Padding" Value="0" />
     </Style>
 
+    <!-- Etkinlik kartının üstündeki eylemler; kartın zemininde de fark edilir. -->
+    <Style x:Key="CardButton" TargetType="ButtonBase" BasedOn="{StaticResource IconButton}">
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="MinWidth" Value="32" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource ControlBorder}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <Style x:Key="AccentButton" TargetType="ButtonBase" BasedOn="{StaticResource OutlineButton}">
         <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -396,18 +410,23 @@
         </Setter>
     </Style>
 
+    <!-- Windows'un simge yazı tipinde olmayan iki çizim. -->
+    <Geometry x:Key="IconBars">M3,15 L3,9 M9,15 L9,3 M15,15 L15,6</Geometry>
+    <Geometry x:Key="IconPin">M9,16 C9,16 14,11.4 14,7.5 A5,5 0 0 0 4,7.5 C4,11.4 9,16 9,16 Z M10.8,7.3 A1.8,1.8 0 1 1 7.2,7.3 A1.8,1.8 0 1 1 10.8,7.3</Geometry>
+
     <Style x:Key="NavigationItem" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         <Setter Property="FontSize" Value="15" />
-        <Setter Property="Height" Value="44" />
-        <Setter Property="Margin" Value="0,0,0,8" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Margin" Value="0,0,0,2" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Border x:Name="Body" Background="Transparent" CornerRadius="8" Padding="16,0">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Style="{StaticResource Icon}" Text="{TemplateBinding Tag}" />
+                            <!-- Simge yazı tipinden bir harf ya da çizim olabilir. -->
+                            <ContentPresenter Width="18" VerticalAlignment="Center" Content="{TemplateBinding Tag}" TextElement.FontFamily="{StaticResource IconFont}" TextElement.FontSize="18" />
                             <ContentPresenter Margin="16,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>

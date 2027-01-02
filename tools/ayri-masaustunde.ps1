@@ -37,7 +37,7 @@ public static class AyriMasaustu
             if (!CreateProcess(null, new StringBuilder(command), IntPtr.Zero, IntPtr.Zero, false, 0x08000000, IntPtr.Zero, null, ref startup, out info)) throw new Win32Exception();
             try
             {
-                if (WaitForSingleObject(info.Process, 120000) != 0) { TerminateProcess(info.Process, 1); return -1; }
+                if (WaitForSingleObject(info.Process, 240000) != 0) { TerminateProcess(info.Process, 1); return -1; }
                 int code; GetExitCodeProcess(info.Process, out code);
                 return code;
             }

@@ -15,6 +15,14 @@
         <StreamGeometry x:Key="IconGear">M11.6,9 A2.6,2.6 0 1 1 6.4,9 A2.6,2.6 0 1 1 11.6,9 M9,1.8 L9,4 M9,14 L9,16.2 M1.8,9 L4,9 M14,9 L16.2,9 M3.9,3.9 L5.5,5.5 M12.5,12.5 L14.1,14.1 M3.9,14.1 L5.5,12.5 M12.5,5.5 L14.1,3.9</StreamGeometry>
         <StreamGeometry x:Key="IconCalendar">M2.5,5 A1.8,1.8 0 0 1 4.3,3.2 L13.7,3.2 A1.8,1.8 0 0 1 15.5,5 L15.5,13.7 A1.8,1.8 0 0 1 13.7,15.5 L4.3,15.5 A1.8,1.8 0 0 1 2.5,13.7 Z M2.5,7 L15.5,7 M6,1.6 L6,4.2 M12,1.6 L12,4.2</StreamGeometry>
         <StreamGeometry x:Key="IconSummary">M2.5,15.5 L15.5,15.5 M4.5,15.5 L4.5,9 M9,15.5 L9,3 M13.5,15.5 L13.5,6.5</StreamGeometry>
+        <StreamGeometry x:Key="IconPen">M3,15 L3.8,11.5 L12,3.3 L14.7,6 L6.5,14.2 Z</StreamGeometry>
+        <StreamGeometry x:Key="IconCopy">M8,6 L13,6 A2,2 0 0 1 15,8 L15,13 A2,2 0 0 1 13,15 L8,15 A2,2 0 0 1 6,13 L6,8 A2,2 0 0 1 8,6 Z M12,3 L5,3 A2,2 0 0 0 3,5 L3,12</StreamGeometry>
+        <StreamGeometry x:Key="IconPin">M9,16 C9,16 14,11.4 14,7.5 A5,5 0 0 0 4,7.5 C4,11.4 9,16 9,16 Z M10.8,7.3 A1.8,1.8 0 1 1 7.2,7.3 A1.8,1.8 0 1 1 10.8,7.3</StreamGeometry>
+        <StreamGeometry x:Key="IconBell">M4,12.5 C5.2,11.2 5.2,9.5 5.2,7.3 A3.8,3.8 0 0 1 12.8,7.3 C12.8,9.5 12.8,11.2 14,12.5 Z M7.5,14.8 A1.7,1.7 0 0 0 10.5,14.8</StreamGeometry>
+        <StreamGeometry x:Key="IconFlag">M4,16 L4,3 L14,3 L11.5,6.5 L14,10 L4,10</StreamGeometry>
+        <StreamGeometry x:Key="IconSubtasks">M2.5,4.5 L3.8,5.8 L6,3.3 M8.5,4.5 L15.5,4.5 M2.5,9.5 L3.8,10.8 L6,8.3 M8.5,9.5 L15.5,9.5 M2.5,14.5 L3.8,15.8 L6,13.3 M8.5,14.5 L15.5,14.5</StreamGeometry>
+        <StreamGeometry x:Key="IconRepeat">M3,8.5 A4,4 0 0 1 7,4.5 L15,4.5 M12.5,2 L15,4.5 L12.5,7 M15,9.5 A4,4 0 0 1 11,13.5 L3,13.5 M5.5,11 L3,13.5 L5.5,16</StreamGeometry>
+        <StreamGeometry x:Key="IconClock">M16,9 A7,7 0 1 1 2,9 A7,7 0 1 1 16,9 M9,5 L9,9.3 L11.8,11</StreamGeometry>
         <StreamGeometry x:Key="IconCheck">M16,9 A7,7 0 1 1 2,9 A7,7 0 1 1 16,9 M6,9.3 L8.2,11.4 L12.2,6.9</StreamGeometry>
     </Application.Resources>
     <Application.Styles>

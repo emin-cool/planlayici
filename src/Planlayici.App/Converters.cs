@@ -15,6 +15,24 @@ public sealed class EqualsParameter : IValueConverter
         value is true ? parameter : Binding.DoNothing;
 }
 
+/// <summary>Görev satırındaki bilginin simgesi.</summary>
+public sealed class FactIcon : IValueConverter
+{
+    public static FactIcon Instance { get; } = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+    {
+        TaskFactKind.Subtasks => "\uE9D5",
+        TaskFactKind.Priority => "\uE7C1",
+        TaskFactKind.Repeat => "\uE8EE",
+        TaskFactKind.Time => "\uE823",
+        _ => "\uE787",
+    };
+
+    public object ConvertBack(object value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 /// <summary>Değer varsa görünür; boş metin de yok sayılır.</summary>
 public sealed class VisibleWhenSet : IValueConverter
 {

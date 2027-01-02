@@ -230,6 +230,46 @@ public sealed class TasksViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Gorevler_gunune_gore_baslikla_ayrilir()
+    {
+        var store = new TaskStore(_database.Open());
+        void Add(string title, DateOnly? due = null, DateOnly? planned = null, bool done = false)
+        {
+            var id = Guid.NewGuid();
+            store.Add(id, new TaskDraft { Title = title, DueDate = due, PlannedDate = planned });
+            if (done)
+            {
+                store.SetDone(id, true);
+            }
+        }
+
+        Add("Ocak", new(2027, 1, 20));
+        Add("Günsüz");
+        Add("Pazar", new(2027, 1, 3));
+        Add("Plan", new(2027, 2, 1), new(2026, 12, 28)); // Planı kaçan görev bugünündür.
+        Add("Bugün", new(2026, 12, 29));
+        Add("Geç", new(2026, 12, 28));
+        Add("Bitti", new(2026, 12, 1), done: true);
+
+        var tasks = Open().Tasks;
+        Assert.Equal(
+            [("Geç", "Gecikti", "1"), ("Bugün", "Bugün", "2"), ("Plan", null, ""), ("Pazar", "Bu hafta", "1"), ("Ocak", "Daha sonra", "1"),
+                ("Günsüz", "Tarihsiz", "1"), ("Bitti", "Tamamlananlar", "1")],
+            tasks.Rows.Select(r => (r.Title, r.GroupTitle, r.GroupCount)));
+        Assert.Equal([new TaskFact(TaskFactKind.Date, "28 Ara Pzt", IsLate: true)], Row(tasks, "Geç").Facts);
+        Assert.Equal(["Yapılacak: 28 Ara Pzt", "1 Şub 2027"], Row(tasks, "Plan").Facts.Select(f => f.Text));
+
+        Row(tasks, "Geç").IsDone = true;
+        Assert.Equal(("Bugün", "Bugün"), (tasks.Rows[0].Title, tasks.Rows[0].GroupTitle));
+        Assert.Equal("2", tasks.Rows.Last(r => r.GroupTitle is not null).GroupCount);
+
+        tasks.Sort = TaskSort.Priority;
+        Assert.Equal(TaskGroup.Done, tasks.Rows[^1].Group);
+        tasks.IsGrouped = false; // Masaüstü paneli düz liste gösterir.
+        Assert.All(tasks.Rows, r => Assert.Null(r.GroupTitle));
+    }
+
+    [Fact]
     public void Bos_profilde_neden_bos_oldugu_yazar()
     {
         var tasks = Open().Tasks;

@@ -212,7 +212,13 @@ public sealed class MacWindowTests : IDisposable
         _main.IsSummary = true;
         Shoot("ozet");
         Assert.True(_main.Summary!.HasTime);
-        Assert.Contains(_window.GetVisualDescendants().OfType<ShareBar>(), b => b.Child!.Bounds.Width > 0);
+        Assert.Contains(_window.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("Part") && b.Bounds.Height > 20);
+        _window.Width = 800;
+        Shoot("ozet-dar");
+        _main.IsTasks = true;
+        Shoot("gorev-dar");
+        _window.Width = 1280;
+        Shoot("gorev-liste");
         _main.IsSettings = true;
         Shoot("ayarlar");
         _main.IsCalendar = true;
@@ -275,6 +281,73 @@ public sealed class MacWindowTests : IDisposable
         {
             protector.Forget();
         }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("orman")]
+    [InlineData("acik")]
+    public void Etkinlige_basinca_yaninda_kart_acilir(string theme)
+    {
+        Open(theme);
+        var at = PointInHours(1, 14 * 60 + 30);
+        Click(at);
+        var card = _window.GetVisualDescendants().OfType<EventCardView>().Single();
+        Assert.True(card.IsEffectivelyVisible);
+        Assert.False(Calendar.IsEditing);
+        Shoot("kart");
+
+        // Kart etkinliğin üstünü örtmez ve pencerenin içinde kalır.
+        var block = _window.GetVisualDescendants().OfType<EventBlock>().Single(b => b.Placement is not null && b.Event.IsSameAs(Calendar.Selected));
+        Rect Place(Visual v) => new(v.TranslatePoint(default, _window)!.Value, v.Bounds.Size);
+        Assert.False(Place(card).Intersects(Place(block)));
+        Assert.True(new Rect(_window.Bounds.Size).Contains(Place(card)));
+
+        _window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        Settle();
+        Assert.False(Calendar.HasCard);
+        Assert.IsType<EventBlock>(_window.FocusManager!.GetFocusedElement());
+
+        // Boşluğa basınca kapanır; aynı etkinliğe ikinci basış düzenlemeyi açar.
+        Click(at);
+        Click(PointInHours(4, 13 * 60));
+        Assert.False(Calendar.HasCard);
+        Click(at);
+        Click(at);
+        Assert.Equal((false, true), (Calendar.HasCard, Calendar.IsEditing));
+        Calendar.CloseEditor.Execute(null);
+
+        // Kart açıkken Enter düzenler, ⌫ siler.
+        Click(at);
+        var count = Calendar.Events.Count;
+        _window.KeyPress(Key.Back, RawInputModifiers.None, PhysicalKey.Backspace, null);
+        Settle();
+        Assert.Equal((count - 1, false), (Calendar.Events.Count, Calendar.HasCard));
+
+        Calendar.Mode = CalendarMode.Month;
+        Settle();
+        Calendar.ShowCard(Calendar.Events[^1]);
+        Shoot("ay-kart");
+        Assert.True(new Rect(_window.Bounds.Size).Contains(Place(card)));
+    }
+
+    [AvaloniaFact]
+    public void Kucuk_ayda_gune_basinca_takvim_o_haftaya_gider()
+    {
+        Open();
+        _main.IsTasks = true;
+        Settle();
+        var month = _window.GetVisualDescendants().OfType<MiniMonthView>().Single();
+        var day = month.GetVisualDescendants().OfType<Button>().Single(b => b.DataContext is MiniDay { IsInMonth: true, Text: "10" });
+        Click(day.TranslatePoint(new Point(13, 13), _window)!.Value);
+        Assert.Equal((true, new DateOnly(2026, 12, 7)), (_main.IsCalendar, Calendar.Days[0]));
+        Shoot("kucuk-ay");
+
+        _window.Height = 440;
+        Shoot("alcak");
+        Assert.False(month.IsVisible);
+        _window.Height = 800;
+        Settle();
+        Assert.True(month.IsVisible);
     }
 
     private void Open(string theme = "orman", bool isDemo = true)

@@ -5,6 +5,19 @@ using Planlayici.Core;
 
 namespace Planlayici.App;
 
+/// <summary>Satırın sağındaki bilginin türü; simgesini görünüm seçer.</summary>
+public enum TaskFactKind
+{
+    Subtasks,
+    Priority,
+    Repeat,
+    Time,
+    Date,
+}
+
+/// <param name="IsLate">Son tarih geçti.</param>
+public sealed record TaskFact(TaskFactKind Kind, string Text, bool IsLate = false);
+
 /// <summary>Listedeki görev. Satıra tıklamak ayrıntıyı açar, yalnız kutu tamamlar.</summary>
 public sealed class TaskRowViewModel : ObservableObject
 {
@@ -14,6 +27,10 @@ public sealed class TaskRowViewModel : ObservableObject
     private bool _isDone;
     private bool _isOverdue;
     private bool _isSelected;
+    private IReadOnlyList<TaskFact> _facts = [];
+    private TaskGroup _group;
+    private string? _groupTitle;
+    private string _groupCount = "";
 
     public TaskRowViewModel(Guid id, Action<Guid> open, Action<Guid, bool> setDone)
     {
@@ -37,6 +54,39 @@ public sealed class TaskRowViewModel : ObservableObject
     {
         get => _detail;
         private set => Set(ref _detail, value);
+    }
+
+    /// <summary>Aynı bilgiler kısa ve ayrı ayrı; geniş listede başlığın sağında, en sonda tarih.</summary>
+    public IReadOnlyList<TaskFact> Facts
+    {
+        get => _facts;
+        private set
+        {
+            if (!_facts.SequenceEqual(value))
+            {
+                _facts = value;
+                Raise();
+            }
+        }
+    }
+
+    /// <summary>"Bugün"; yalnız başlığın ilk satırında, yoksa null.</summary>
+    public string? GroupTitle
+    {
+        get => _groupTitle;
+        private set => Set(ref _groupTitle, value);
+    }
+
+    public string GroupCount
+    {
+        get => _groupCount;
+        private set => Set(ref _groupCount, value);
+    }
+
+    public TaskGroup Group
+    {
+        get => _group;
+        private set => Set(ref _group, value);
     }
 
     public string Description => Detail.Length == 0 ? Title : $"{Title}, {Detail}";
@@ -72,27 +122,90 @@ public sealed class TaskRowViewModel : ObservableObject
         Title = hidesTitle ? L.T("Görev") : task.Title;
         IsOverdue = !task.IsDone && task.DueDate < today;
         Detail = string.Join(" · ", Details(task, nextBlock, today));
+        Facts = ShortFacts(task, nextBlock, today).ToList();
         Set(ref _isDone, task.IsDone, nameof(IsDone));
         Raise(nameof(Description));
         Raise(nameof(DoneName));
+    }
+
+    /// <param name="count">Başlığın ilk satırında gruptaki görev sayısı, diğer satırlarda null.</param>
+    internal void ShowGroup(TaskGroup group, int? count)
+    {
+        Group = group;
+        GroupCount = $"{count}";
+        GroupTitle = count is null ? null : group switch
+        {
+            TaskGroup.Overdue => L.T("Gecikti"),
+            TaskGroup.Today => L.T("Bugün"),
+            TaskGroup.ThisWeek => L.T("Bu hafta"),
+            TaskGroup.Later => L.T("Daha sonra"),
+            TaskGroup.Undated => L.T("Tarihsiz"),
+            _ => L.T("Tamamlananlar"),
+        };
+    }
+
+    private static IEnumerable<TaskFact> ShortFacts(PlannerTask task, CalendarEvent? nextBlock, DateOnly today)
+    {
+        if (task.Subtasks.Count > 0)
+        {
+            yield return new(TaskFactKind.Subtasks, $"{task.Subtasks.Count(s => s.IsDone)}/{task.Subtasks.Count}");
+        }
+
+        if (task.Priority != TaskPriority.Normal)
+        {
+            yield return new(TaskFactKind.Priority, task.Priority == TaskPriority.High ? L.T("Yüksek") : L.T("Düşük"));
+        }
+
+        if (task.Repeat is { } rule)
+        {
+            yield return new(TaskFactKind.Repeat, RepeatRules.Describe(rule));
+        }
+
+        if (nextBlock is not null)
+        {
+            yield return new(TaskFactKind.Time, nextBlock.Start.ToString("d MMM HH:mm", L.Culture));
+        }
+
+        if (!task.IsDone && task.PlannedDate is { } planned)
+        {
+            yield return new(TaskFactKind.Date, PlannedText(planned, today));
+        }
+
+        if (task.DueDate is { } due)
+        {
+            yield return new(TaskFactKind.Date, (due.DayNumber - today.DayNumber) switch
+            {
+                0 => L.T("Bugün"),
+                1 => L.T("Yarın"),
+                _ => DayText(due, today),
+            }, IsLate: !task.IsDone && due < today);
+        }
+    }
+
+    private static string DayText(DateOnly day, DateOnly today) =>
+        day.ToString(day.Year == today.Year ? L.T("d MMM ddd") : "d MMM yyyy", L.Culture);
+
+    private static string PlannedText(DateOnly planned, DateOnly today)
+    {
+        var day = (planned.DayNumber - today.DayNumber) switch
+        {
+            0 => L.T("bugün"),
+            1 => L.T("yarın"),
+            _ => DayText(planned, today),
+        };
+        return L.F($"Yapılacak: {day}");
     }
 
     private static IEnumerable<string> Details(PlannerTask task, CalendarEvent? nextBlock, DateOnly today)
     {
         if (!task.IsDone && task.PlannedDate is { } planned)
         {
-            var day = (planned.DayNumber - today.DayNumber) switch
-            {
-                0 => L.T("bugün"),
-                1 => L.T("yarın"),
-                _ => planned.ToString(planned.Year == today.Year ? L.T("d MMM ddd") : "d MMM yyyy", L.Culture),
-            };
-            yield return L.F($"Yapılacak: {day}");
+            yield return PlannedText(planned, today);
         }
 
         if (task.DueDate is { } due)
         {
-            var text = due.ToString(due.Year == today.Year ? L.T("d MMM ddd") : "d MMM yyyy", L.Culture);
+            var text = DayText(due, today);
             yield return (due.DayNumber - today.DayNumber) switch
             {
                 < 0 when !task.IsDone => L.F($"Gecikti: {text}"),
@@ -138,6 +251,7 @@ public sealed class TasksViewModel : ObservableObject
     private readonly HashSet<Guid> _justDone = [];
     private bool _hidesDetails;
     private bool _hidesDone;
+    private bool _isGrouped;
     private string? _emptyText;
     private string? _message;
 
@@ -270,6 +384,13 @@ public sealed class TasksViewModel : ObservableObject
         set => Requery(ref _hidesDone, value);
     }
 
+    /// <summary>Görevler "Gecikti", "Bugün" gibi başlıklara ayrılır; masaüstü paneli düz liste gösterir.</summary>
+    public bool IsGrouped
+    {
+        get => _isGrouped;
+        set => Requery(ref _isGrouped, value);
+    }
+
     /// <summary>Liste boşken neden boş olduğu.</summary>
     public string? EmptyText
     {
@@ -293,7 +414,7 @@ public sealed class TasksViewModel : ObservableObject
     /// <summary>Gün değişince "Bugün" ve "Gecikti" bilgisi de değişir.</summary>
     public void Refresh()
     {
-        var tasks = TaskQuery.Apply(_store.Tasks, SearchText, Filter, Sort, Today)
+        var tasks = TaskQuery.Apply(_store.Tasks, SearchText, Filter, Sort, Today, IsGrouped)
             .Where(t => !HidesDone || !t.IsDone || _justDone.Contains(t.Id)).ToList();
         foreach (var (index, task) in tasks.Index())
         {
@@ -314,6 +435,14 @@ public sealed class TasksViewModel : ObservableObject
         while (Rows.Count > tasks.Count)
         {
             Rows.RemoveAt(Rows.Count - 1);
+        }
+
+        var groups = tasks.Select(t => TaskQuery.GroupOf(t, Today)).ToList();
+        foreach (var (index, row) in Rows.Index())
+        {
+            var group = groups[index];
+            var isFirst = index == 0 || groups[index - 1] != group;
+            row.ShowGroup(group, IsGrouped && isFirst ? groups.Count(g => g == group) : null);
         }
 
         EmptyText = Rows.Count > 0 ? null

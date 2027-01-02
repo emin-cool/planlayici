@@ -72,7 +72,7 @@ public sealed class EventEditorViewModel : ObservableObject
         Colors = EventColors.All.Select(c => new ColorOption(c, () => Color, next => Color = next)).ToList();
         ReminderChoices = CommonReminders.Any(c => c.Value == _reminder)
             ? CommonReminders
-            : [.. CommonReminders, new(_reminder, L.F($"{_reminder} dakika önce"))];
+            : [.. CommonReminders, new(_reminder, ReminderText(_reminder)!)];
         _original = Fields;
         Check();
     }
@@ -108,6 +108,11 @@ public sealed class EventEditorViewModel : ObservableObject
         new(120, L.T("2 saat önce")),
         new(1440, L.T("1 gün önce")),
     ];
+
+    /// <summary>"30 dakika önce"; hatırlatma yoksa null.</summary>
+    internal static string? ReminderText(int? minutes) => minutes is null
+        ? null
+        : CommonReminders.FirstOrDefault(c => c.Value == minutes)?.Text ?? L.F($"{minutes} dakika önce");
 
     /// <summary>Düzenlenen etkinlik; yeni kayıtta boş.</summary>
     public CalendarEvent? Item { get; }

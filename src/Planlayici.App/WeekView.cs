@@ -47,6 +47,12 @@ public sealed class WeekView : Grid
     public static readonly DependencyProperty IsInteractiveProperty = DependencyProperty.Register(
         nameof(IsInteractive), typeof(bool), typeof(WeekView), new PropertyMetadata(false, OnInteractiveChanged));
 
+    private static readonly DependencyProperty TodayTintProperty = DependencyProperty.Register(
+        "TodayTint", typeof(Brush), typeof(WeekView), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    private static readonly DependencyProperty WeekendTintProperty = DependencyProperty.Register(
+        "WeekendTint", typeof(Brush), typeof(WeekView), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
     private readonly UniformGrid _header = NewDayRow();
     private readonly Grid _allDay = new();
     private readonly ScrollViewer _allDayScroll;
@@ -63,6 +69,8 @@ public sealed class WeekView : Grid
             row.SetResourceReference(EffectProperty, GlassLook.GroupHaloKey);
         }
 
+        SetResourceReference(TodayTintProperty, "Accent");
+        SetResourceReference(WeekendTintProperty, "TextPrimary");
         _allDayScroll = new ScrollViewer
         {
             Content = _allDay,
@@ -214,6 +222,33 @@ public sealed class WeekView : Grid
         Math.Abs(to.X - from.X) >= SystemParameters.MinimumHorizontalDragDistance
         || Math.Abs(to.Y - from.Y) >= SystemParameters.MinimumVerticalDragDistance;
 
+    /// <summary>Bugünün sütunu belli belirsiz renkli, hafta sonu çok hafif açıktır. Masaüstü panelinde zemin boş kalır.</summary>
+    protected override void OnRender(DrawingContext drawing)
+    {
+        base.OnRender(drawing);
+        if (FitToHeight || Days is not { Count: > 1 } days)
+        {
+            return;
+        }
+
+        var top = _header.ActualHeight;
+        var width = Math.Max(0, ActualWidth - WeekHoursPanel.GutterWidth - ScrollBarWidth) / days.Count;
+        foreach (var (index, day) in days.Index())
+        {
+            var isToday = day == Today;
+            if (!isToday && day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
+            {
+                continue;
+            }
+
+            drawing.PushOpacity(isToday ? 0.06 : 0.025);
+            drawing.DrawRectangle(
+                (Brush)GetValue(isToday ? TodayTintProperty : WeekendTintProperty), null,
+                new Rect(WeekHoursPanel.GutterWidth + (index * width), top, width, Math.Max(0, ActualHeight - top)));
+            drawing.Pop();
+        }
+    }
+
     private static UniformGrid NewDayRow() => new() { Rows = 1 };
 
     private static void OnChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e) =>
@@ -223,7 +258,18 @@ public sealed class WeekView : Grid
     {
         var view = (WeekView)sender;
         view.Rebuild();
-        view._hours.Blocks.FirstOrDefault(b => b.Event.IsSameAs(view.Selected))?.BringIntoView();
+        if (view._hours.Blocks.FirstOrDefault(b => b.Event.IsSameAs(view.Selected)) is { } block && !view.IsHeadVisible(block))
+        {
+            block.BringIntoView();
+        }
+    }
+
+    /// <summary>Basılan etkinliğin başı zaten görünüyorsa ızgara yerinden oynamaz.</summary>
+    private bool IsHeadVisible(EventBlock block)
+    {
+        _scroll.UpdateLayout();
+        var top = _hours.TopOf(block.Placement!) - _scroll.VerticalOffset;
+        return top >= 0 && top + Math.Min(40, block.ActualHeight) <= _scroll.ViewportHeight;
     }
 
     private static void OnInteractiveChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
@@ -261,6 +307,8 @@ public sealed class WeekView : Grid
             _scroll.ScrollToVerticalOffset(_scroll.VerticalOffset * current / old);
         }
 
+        InvalidateVisual();
+        _hours.IsPlain = FitToHeight;
         _hours.Days = days;
         _hours.StartHour = fits ? FirstVisibleHour : 0;
         _hours.EndHour = fits ? LastVisibleHour : 24;
@@ -309,7 +357,7 @@ public sealed class WeekView : Grid
             foreach (var placement in DayLayout.Arrange(shown, day).Where(p => !IsEarlier(p) && !IsLater(p)))
             {
                 var isPreview = ReferenceEquals(placement.Event, _drag?.Preview);
-                var block = new EventBlock(placement.Event, placement);
+                var block = new EventBlock(placement.Event, placement, isPlain: FitToHeight);
                 if (IsInteractive)
                 {
                     block.MakeInteractive(isPreview || placement.Event.IsSameAs(Selected));
@@ -317,9 +365,9 @@ public sealed class WeekView : Grid
                     block.DeleteRequested += e => DeleteRequested?.Invoke(e);
                 }
 
-                if (isPreview || _hours.Days.Count == 1)
+                if (isPreview)
                 {
-                    block.ShowTimeAfterTitle(withLocation: _hours.Days.Count == 1);
+                    block.AlwaysShowTime();
                 }
 
                 if (_hours.HourHeight is { } height)
@@ -371,7 +419,7 @@ public sealed class WeekView : Grid
 
         foreach (var placement in placements)
         {
-            var block = new EventBlock(placement.Event) { Margin = new Thickness(4, 0, 4, 2) };
+            var block = new EventBlock(placement.Event, isPlain: FitToHeight) { Margin = new Thickness(4, 0, 4, 2) };
             if (IsInteractive)
             {
                 block.MakeInteractive(placement.Event.IsSameAs(Selected));
@@ -604,8 +652,15 @@ public sealed class WeekView : Grid
             return row;
         }
 
-        var button = new Button { Content = row, HorizontalAlignment = HorizontalAlignment.Center, ToolTip = L.T("Günü aç") };
+        // Dar sütunda ad ile sayı kırpılmak yerine birlikte küçülür.
+        var button = new Button
+        {
+            Content = new Viewbox { Child = row, StretchDirection = StretchDirection.DownOnly },
+            HorizontalAlignment = HorizontalAlignment.Center,
+            ToolTip = L.T("Günü aç"),
+        };
         button.SetResourceReference(StyleProperty, "PlainButton");
+        button.Padding = new Thickness(2, 0, 2, 0);
         AutomationProperties.SetName(button, fullName + L.T(", günü aç"));
         button.Click += (_, _) => DayRequested?.Invoke(day);
         return button;

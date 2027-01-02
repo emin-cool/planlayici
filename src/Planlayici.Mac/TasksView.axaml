@@ -4,8 +4,49 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Planlayici.Mac"
              xmlns:vm="clr-namespace:Planlayici.App;assembly=Planlayici.ViewModels"
+             xmlns:core="clr-namespace:Planlayici.Core;assembly=Planlayici.Core"
              Focusable="True" IsTabStop="False">
     <!-- DataContext: TasksViewModel -->
+    <UserControl.Styles>
+        <Style Selector="TextBlock.Group">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.Group.overdue">
+            <Setter Property="Foreground" Value="{DynamicResource NoticeText}" />
+        </Style>
+        <Style Selector="TextBlock.Group.finished">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        </Style>
+        <Style Selector="Border.Line">
+            <Setter Property="BorderBrush" Value="{DynamicResource GridLine}" />
+        </Style>
+        <Style Selector="Border.Line.first">
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="StackPanel.Fact > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        </Style>
+        <Style Selector="StackPanel.Fact > Path">
+            <Setter Property="Stroke" Value="{DynamicResource TextSecondary}" />
+        </Style>
+        <Style Selector="StackPanel.Fact.late > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource NoticeText}" />
+        </Style>
+        <Style Selector="StackPanel.Fact.late > Path">
+            <Setter Property="Stroke" Value="{DynamicResource NoticeText}" />
+        </Style>
+        <!-- Bilgiler geniş listede başlığın sağında, dar listede altında durur. -->
+        <Style Selector="Panel.Below">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="ItemsControl.narrow Panel.Below">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="ItemsControl.narrow ItemsControl.Facts">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+    </UserControl.Styles>
     <DockPanel Margin="24,20,24,8">
         <local:TwoSidedPanel DockPanel.Dock="Top" Margin="0,0,0,12">
             <TextBlock Classes="PageTitle" VerticalAlignment="Center" Text="{local:Tr 'Yapılacaklar'}" />
@@ -21,7 +62,7 @@
             </StackPanel>
         </local:TwoSidedPanel>
 
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,2">
             <ComboBox Width="176" Classes="FieldComboBox" AutomationProperties.Name="{local:Tr 'Filtre'}"
                       ItemsSource="{x:Static vm:TasksViewModel.FilterChoices}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding Filter}" />
             <ComboBox Width="176" Margin="8,0,0,0" Classes="FieldComboBox" AutomationProperties.Name="{local:Tr 'Sıralama'}"
@@ -47,24 +88,47 @@
                 <ItemsControl x:Name="Rows" ItemsSource="{Binding Rows}" Focusable="False" AutomationProperties.Name="{local:Tr 'Görev listesi'}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border BorderBrush="{DynamicResource GridLine}" BorderThickness="0,0,0,1">
-                                <Border Classes="TaskRow" Classes.selected="{Binding IsSelected}">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <CheckBox Classes="RoundCheckBox" IsChecked="{Binding IsDone}" AutomationProperties.Name="{Binding DoneName}" />
-                                        <Button Grid.Column="1" Classes="RowButton" MinHeight="56" Padding="12,6,12,6" Command="{Binding Open}" AutomationProperties.Name="{Binding Description}">
-                                            <StackPanel>
-                                                <TextBlock Classes.done="{Binding IsDone}" FontSize="16" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Classes="TaskDetail" Classes.overdue="{Binding IsOverdue}" Margin="0,2,0,0" FontSize="13" Text="{Binding Detail}" ToolTip.Tip="{Binding Detail}" TextTrimming="CharacterEllipsis"
-                                                           IsVisible="{Binding Detail, Converter={x:Static local:IsSet.Instance}}" />
-                                            </StackPanel>
-                                        </Button>
-                                    </Grid>
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="8,14,0,4" IsVisible="{Binding GroupTitle, Converter={x:Static local:IsSet.Instance}}">
+                                    <TextBlock Classes="Group" Classes.overdue="{Binding Group, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static core:TaskGroup.Overdue}}"
+                                               Classes.finished="{Binding Group, Converter={x:Static local:EqualsParameter.Instance}, ConverterParameter={x:Static core:TaskGroup.Done}}"
+                                               Text="{Binding GroupTitle}" AutomationProperties.HeadingLevel="2" />
+                                    <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource TextSecondary}" Text="{Binding GroupCount}" />
+                                </StackPanel>
+                                <Border Classes="Line" Classes.first="{Binding GroupTitle, Converter={x:Static local:IsSet.Instance}}" BorderThickness="0,1,0,0">
+                                    <Border Classes="TaskRow" Classes.selected="{Binding IsSelected}">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <CheckBox Classes="RoundCheckBox" IsChecked="{Binding IsDone}" AutomationProperties.Name="{Binding DoneName}" />
+                                            <Button Grid.Column="1" Classes="RowButton" MinHeight="44" Padding="12,5,12,5" Command="{Binding Open}" AutomationProperties.Name="{Binding Description}">
+                                                <DockPanel>
+                                                    <ItemsControl Classes="Facts" DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center" ItemsSource="{Binding Facts}" Focusable="False">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <StackPanel Orientation="Horizontal" />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <StackPanel Classes="Fact" Classes.late="{Binding IsLate}" Orientation="Horizontal" Margin="18,0,0,0">
+                                                                    <Path Width="14" Height="14" Margin="0,1,6,0" Stretch="Uniform" VerticalAlignment="Center" StrokeThickness="1.2" StrokeLineCap="Round" StrokeJoin="Round" Data="{Binding Kind, Converter={x:Static local:FactIcon.Instance}}" />
+                                                                    <TextBlock FontSize="13" VerticalAlignment="Center" Text="{Binding Text}" />
+                                                                </StackPanel>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Classes.done="{Binding IsDone}" FontSize="16" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                        <Panel Classes="Below">
+                                                            <TextBlock Classes="TaskDetail" Classes.overdue="{Binding IsOverdue}" Margin="0,2,0,0" FontSize="13" Text="{Binding Detail}" ToolTip.Tip="{Binding Detail}" TextTrimming="CharacterEllipsis"
+                                                                       IsVisible="{Binding Detail, Converter={x:Static local:IsSet.Instance}}" />
+                                                        </Panel>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
                                 </Border>
-                            </Border>
+                            </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

@@ -26,39 +26,49 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <Border Background="{DynamicResource SideBackground}" BorderBrush="{DynamicResource GridLine}" BorderThickness="0,0,1,0" Padding="16,24">
+        <Border Background="{DynamicResource SideBackground}" BorderBrush="{DynamicResource GridLine}" BorderThickness="0,0,1,0" Padding="16,22,16,14">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Margin="16,0,0,20" FontFamily="{StaticResource TitleFont}" FontSize="22" FontWeight="SemiBold" Text="{local:Tr 'Planlayıcı'}" />
+                <TextBlock DockPanel.Dock="Top" Margin="16,0,0,14" FontFamily="{StaticResource TitleFont}" FontSize="22" FontWeight="SemiBold" Text="{local:Tr 'Planlayıcı'}" />
                 <StackPanel DockPanel.Dock="Bottom">
-                    <StackPanel Margin="16,0,0,16" Visibility="{Binding Data.HasUpdate, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                    <StackPanel Margin="16,8,0,8" Visibility="{Binding Data.HasUpdate, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                         <TextBlock FontSize="14" Text="{Binding Data.UpdateTitle, Mode=OneWay}" AutomationProperties.LiveSetting="Polite" />
                         <Button Style="{StaticResource LinkButton}" Margin="-6,2,0,0" HorizontalAlignment="Left" Content="{Binding Data.UpdateText, Mode=OneWay}" ToolTip="{Binding Data.UpdateHint, Mode=OneWay}" Command="{Binding Data.Update}" />
                     </StackPanel>
-                    <TextBlock Margin="16,0,0,12" Foreground="{DynamicResource TextSecondary}" FontSize="14" Text="{local:Tr 'Demo profili'}" ToolTip="{local:Tr 'Örnek etkinlikler ve görevler ayrı bir dosyada tutulur, kendi kayıtlarına karışmaz.'}"
+                    <TextBlock Margin="16,8,0,0" Foreground="{DynamicResource TextSecondary}" FontSize="14" Text="{local:Tr 'Demo profili'}" ToolTip="{local:Tr 'Örnek etkinlikler ve görevler ayrı bir dosyada tutulur, kendi kayıtlarına karışmaz.'}"
                                Visibility="{Binding IsDemo, Converter={StaticResource BoolToVisibility}, Mode=OneTime}" />
-                    <Separator Margin="0,0,0,12" Background="{DynamicResource GridLine}" />
+                    <Separator Margin="0,8" Background="{DynamicResource GridLine}" />
                     <RadioButton Style="{StaticResource NavigationItem}" GroupName="Menu" Margin="0" Tag="&#xE77B;" Content="{local:Tr 'Hesaplar'}" IsChecked="{Binding IsAccounts}" />
-                    <TextBlock Margin="48,0,0,12" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Text="{Binding Accounts.Summary, Mode=OneWay}" />
+                    <TextBlock Margin="50,0,0,6" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Text="{Binding Accounts.Summary, Mode=OneWay}" />
                     <RadioButton Style="{StaticResource NavigationItem}" GroupName="Menu" Margin="0" Tag="&#xE713;" Content="{local:Tr 'Ayarlar'}" IsChecked="{Binding IsSettings}" />
                 </StackPanel>
-                <StackPanel>
+                <StackPanel DockPanel.Dock="Top">
                     <RadioButton Style="{StaticResource NavigationItem}" GroupName="Menu" Tag="&#xE787;" Content="{local:Tr 'Takvim'}" IsChecked="{Binding IsCalendar}" />
                     <RadioButton Style="{StaticResource NavigationItem}" GroupName="Menu" Tag="&#xE930;" Content="{local:Tr 'Yapılacaklar'}" IsChecked="{Binding IsTasks}" />
-                    <RadioButton Style="{StaticResource NavigationItem}" GroupName="Menu" Tag="&#xE9D2;" Content="{local:Tr 'Haftalık özet'}" IsChecked="{Binding IsSummary}" />
-                    <Button Style="{StaticResource OutlineButton}" Margin="0,16,0,0" Content="{local:Tr 'Hızlı ekle'}" Command="{Binding QuickAdd.Open}" ToolTip="{local:Tr 'Tek satırdan etkinlik ya da görev ekle (Ctrl+K)'}" />
-                    <StackPanel Margin="0,20,0,0" Visibility="{Binding Calendars.IsUseful, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
-                        <TextBlock Style="{StaticResource FieldLabel}" Margin="16,0,0,4" Text="{local:Tr 'Google takvimleri'}" />
+                    <RadioButton Style="{StaticResource NavigationItem}" GroupName="Menu" Content="{local:Tr 'Haftalık özet'}" IsChecked="{Binding IsSummary}">
+                        <RadioButton.Tag>
+                            <Path Width="18" Height="18" Data="{StaticResource IconBars}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        </RadioButton.Tag>
+                    </RadioButton>
+                    <Button Style="{StaticResource OutlineButton}" Margin="0,10,0,0" Content="{local:Tr 'Hızlı ekle'}" Command="{Binding QuickAdd.Open}" ToolTip="{local:Tr 'Tek satırdan etkinlik ya da görev ekle (Ctrl+K)'}" />
+                </StackPanel>
+                <!-- Alçak pencerede küçük ay gizlenir; kararı kod verir. -->
+                <ScrollViewer x:Name="MenuRest" Margin="0,16,0,0" VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <StackPanel>
+                    <local:MiniMonthView x:Name="MiniMonth" Margin="0,0,0,8" DataContext="{Binding MiniMonth}" />
+                    <StackPanel Visibility="{Binding Calendars.IsUseful, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                        <TextBlock Style="{StaticResource FieldLabel}" Margin="12,8,0,2" FontSize="13" Text="{local:Tr 'Google takvimleri'}" />
                         <ItemsControl ItemsSource="{Binding Calendars.Rows}" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <CheckBox Style="{StaticResource FieldCheckBox}" Margin="16,0,0,0" IsChecked="{Binding IsShown}" ToolTip="{local:Tr 'Kapatınca etkinlikleri yalnız görünmez; eşitleme ve hatırlatmalar sürer.'}" AutomationProperties.Name="{Binding Name}">
+                                    <CheckBox Style="{StaticResource FieldCheckBox}" MinHeight="30" FontSize="14" Margin="12,0,0,0" IsChecked="{Binding IsShown}" ToolTip="{local:Tr 'Kapatınca etkinlikleri yalnız görünmez; eşitleme ve hatırlatmalar sürer.'}" AutomationProperties.Name="{Binding Name}">
                                         <TextBlock MaxWidth="136" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
                                     </CheckBox>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
-                </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
             </DockPanel>
         </Border>
 
@@ -92,7 +102,7 @@
             </DockPanel>
 
             <!-- Dar pencerede ayrıntı paneli takvimin üstüne biner; yeri kod belirler. -->
-            <Grid>
+            <Grid x:Name="Area">
                 <Grid x:Name="Views">
                     <local:WeekView x:Name="Hours" IsInteractive="True" Days="{Binding Days}" Today="{Binding Today}" Now="{Binding Now}" Events="{Binding Events}" Selected="{Binding Selected}"
                                     Visibility="{Binding ShowsHours, Converter={StaticResource BoolToVisibility}}" />
@@ -100,6 +110,10 @@
                                      Visibility="{Binding ShowsMonth, Converter={StaticResource BoolToVisibility}}" />
                 </Grid>
                 <local:SearchView x:Name="SearchPanel" Width="340" Margin="0,0,8,0" HorizontalAlignment="Right" Visibility="{Binding ShowsSearch, Converter={StaticResource BoolToVisibility}}" />
+                <!-- Tuval kartın boyunu kısıtlamaz; yerini kod verir. -->
+                <Canvas>
+                    <local:EventCardView x:Name="CardPanel" Width="292" Visibility="{Binding HasCard, Converter={StaticResource BoolToVisibility}}" />
+                </Canvas>
                 <local:EventEditorView x:Name="EditorPanel" Width="340" Margin="0,0,8,0" HorizontalAlignment="Right" Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}" />
             </Grid>
         </DockPanel>

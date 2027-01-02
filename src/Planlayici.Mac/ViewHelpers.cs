@@ -103,24 +103,34 @@ public static class Paint
     public static void SetKey(StyledElement element, string? value) => element.SetValue(KeyProperty, value);
 }
 
-/// <summary>İçindekini kabın 0–1 arası payı kadar genişletir.</summary>
-public sealed class ShareBar : Decorator
+/// <summary>0–1 arası payı grafikteki yüksekliğe çevirir; üst üste duran parçaların arasında iki birim boşluk kalır.</summary>
+public sealed class ShareHeight : IValueConverter
 {
-    public static readonly StyledProperty<double> ShareProperty = AvaloniaProperty.Register<ShareBar, double>(nameof(Share));
+    private const double ChartHeight = 270;
 
-    static ShareBar() => AffectsArrange<ShareBar>(ShareProperty);
+    public static ShareHeight Instance { get; } = new();
 
-    public double Share
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is double share ? Math.Max(2, (share * ChartHeight) - 2) : 0.0;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Görev satırındaki bilginin simgesi.</summary>
+public sealed class FactIcon : IValueConverter
+{
+    public static FactIcon Instance { get; } = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => Application.Current!.FindResource(value switch
     {
-        get => GetValue(ShareProperty);
-        set => SetValue(ShareProperty, value);
-    }
+        TaskFactKind.Subtasks => "IconSubtasks",
+        TaskFactKind.Priority => "IconFlag",
+        TaskFactKind.Repeat => "IconRepeat",
+        TaskFactKind.Time => "IconClock",
+        _ => "IconCalendar",
+    });
 
-    protected override Size ArrangeOverride(Size finalSize)
-    {
-        Child?.Arrange(new Rect(0, 0, finalSize.Width * Share, finalSize.Height));
-        return finalSize;
-    }
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
 /// <summary>Temanın renklerini Avalonia kaynaklarına yazar.</summary>

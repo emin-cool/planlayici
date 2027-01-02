@@ -29,6 +29,22 @@ public sealed class SearchResult(CalendarEvent item, CalendarEvent shown, DateTi
     public ICommand Open { get; } = new RelayCommand(open);
 }
 
+/// <summary>Etkinliğe basınca yanında açılan küçük kart; düzenleme ayrı bir adımdır.</summary>
+public sealed class EventCard(CalendarEvent item)
+{
+    public CalendarEvent Item { get; } = item;
+
+    public string Title => Item.Title;
+
+    public string When => EventText.When(Item);
+
+    public string? Place => Item.Location;
+
+    public string? Reminder => EventEditorViewModel.ReminderText(Item.ReminderMinutes);
+
+    public string BrushKey => $"{Item.Color}Strip";
+}
+
 /// <summary>Takvim sayfası: gezinti, ayrıntı paneli, kaydetme, sorular ve geri alma.</summary>
 public sealed class CalendarViewModel : ObservableObject
 {
@@ -42,6 +58,7 @@ public sealed class CalendarViewModel : ObservableObject
     private DateOnly _date;
     private IReadOnlyList<CalendarEvent> _events = [];
     private EventEditorViewModel? _editor;
+    private EventCard? _card;
     private IReadOnlyList<CalendarEvent> _items = [];
     private bool _hidesDetails;
     private bool _hidesPastDays;
@@ -80,6 +97,14 @@ public sealed class CalendarViewModel : ObservableObject
         });
         OpenSearch = new RelayCommand(() => LeaveEditor(() => IsSearching = true));
         CloseSearch = new RelayCommand(() => IsSearching = false);
+        EditCard = new RelayCommand(() => WithCard(Open));
+        CopyCard = new RelayCommand(() => WithCard(item =>
+        {
+            Card = null;
+            Copy(item);
+        }));
+        DeleteCard = new RelayCommand(() => WithCard(Remove));
+        CloseCard = new RelayCommand(() => Card = null);
         _store.Changed += ShowChanges;
         ShowEvents();
     }
@@ -98,6 +123,10 @@ public sealed class CalendarViewModel : ObservableObject
     public ICommand OpenTask { get; }
     public ICommand OpenSearch { get; }
     public ICommand CloseSearch { get; }
+    public ICommand EditCard { get; }
+    public ICommand CopyCard { get; }
+    public ICommand DeleteCard { get; }
+    public ICommand CloseCard { get; }
 
     public CalendarMode Mode
     {
@@ -277,7 +306,24 @@ public sealed class CalendarViewModel : ObservableObject
 
     public bool IsEditing => Editor is not null;
 
-    public CalendarEvent? Selected => Editor?.Item;
+    /// <summary>Basılan etkinliğin kartı; ayrıntı paneliyle birlikte açık olmaz.</summary>
+    public EventCard? Card
+    {
+        get => _card;
+        private set
+        {
+            if (Set(ref _card, value))
+            {
+                Raise(nameof(HasCard));
+                Raise(nameof(Selected));
+            }
+        }
+    }
+
+    public bool HasCard => Card is not null;
+
+    /// <summary>Ayrıntısı ya da kartı açık olan etkinlik.</summary>
+    public CalendarEvent? Selected => Editor?.Item ?? Card?.Item;
 
     public bool HasUnsavedChanges => Editor is { IsDirty: true };
 
@@ -342,9 +388,24 @@ public sealed class CalendarViewModel : ObservableObject
         RaiseRange();
     }
 
-    public void Open(CalendarEvent item)
+    /// <summary>Haftayı ya da ayı verilen güne götürür; görünüm değişmez.</summary>
+    public void GoTo(DateOnly day) => LeaveEditor(() => Date = day);
+
+    /// <summary>Etkinliğin kartını açar; kartı açık etkinliğe yeniden basınca (çift tıklama) düzenleme açılır.</summary>
+    public void ShowCard(CalendarEvent item)
     {
         if (item.IsSameAs(Selected))
+        {
+            Open(item);
+            return;
+        }
+
+        LeaveEditor(() => Card = Find(item) is { } current ? new EventCard(current) : null);
+    }
+
+    public void Open(CalendarEvent item)
+    {
+        if (item.IsSameAs(Editor?.Item))
         {
             return;
         }
@@ -495,6 +556,7 @@ public sealed class CalendarViewModel : ObservableObject
         if (!HasUnsavedChanges)
         {
             Editor = null;
+            Card = null;
             then?.Invoke();
             return;
         }
@@ -506,9 +568,15 @@ public sealed class CalendarViewModel : ObservableObject
         });
     }
 
-    /// <summary>Esc önce ayrıntı panelini, sonra aramayı kapatır. Kapatacak bir şey yoksa false.</summary>
+    /// <summary>Esc önce kartı, sonra ayrıntı panelini, sonra aramayı kapatır. Kapatacak bir şey yoksa false.</summary>
     public bool HandleEscape()
     {
+        if (HasCard)
+        {
+            Card = null;
+            return true;
+        }
+
         if (IsEditing)
         {
             LeaveEditor(null);
@@ -581,7 +649,7 @@ public sealed class CalendarViewModel : ObservableObject
 
     private void DeleteEdited()
     {
-        if (Selected is { } item)
+        if (Editor?.Item is { } item)
         {
             DeleteNow(item);
         }
@@ -731,9 +799,18 @@ public sealed class CalendarViewModel : ObservableObject
         _ => new DateOnly(Date.Year, Date.Month, 1).AddMonths(direction),
     };
 
+    private void WithCard(Action<CalendarEvent> action)
+    {
+        if (Card is { } card)
+        {
+            action(card.Item);
+        }
+    }
+
     private void RaiseRange()
     {
         _message = null;
+        Card = null;
         ShowEvents();
         Raise(nameof(Days));
         Raise(nameof(EmptyBefore));
@@ -755,6 +832,12 @@ public sealed class CalendarViewModel : ObservableObject
         }
 
         Events = HidesDetails ? _items.Select(e => e.Masked()).ToList() : _items;
+        if (Card is { } card && Find(card.Item) is var current && current != card.Item)
+        {
+            // Etkinlik başka yerden değişmiş ya da silinmiş olabilir.
+            Card = current is null ? null : new EventCard(current);
+        }
+
         Raise(nameof(Message));
     }
 

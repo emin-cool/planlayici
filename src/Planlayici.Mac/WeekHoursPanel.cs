@@ -21,10 +21,12 @@ internal sealed class WeekHoursPanel : Panel
         Background = Brushes.Transparent; // Boş saatler de fareyi alır.
         _lines = new Lines(this) { IsHitTestVisible = false }
             .Use(Lines.LineProperty, "GridLine")
-            .Use(Lines.LabelProperty, "TextPrimary");
+            .Use(Lines.LabelProperty, "TextSecondary")
+            .Use(Lines.NowProperty, "Accent");
         _now = new NowLine(this) { IsHitTestVisible = false }
             .Use(NowLine.LineProperty, "Accent")
-            .Use(NowLine.RimProperty, "AppBackground");
+            .Use(NowLine.RimProperty, "AppBackground")
+            .Use(NowLine.LabelProperty, "OnAccent");
         Children.AddRange([_lines, _now]);
     }
 
@@ -35,6 +37,7 @@ internal sealed class WeekHoursPanel : Panel
         set
         {
             field = value;
+            _lines.InvalidateVisual();
             _now.InvalidateVisual();
         }
     }
@@ -57,6 +60,12 @@ internal sealed class WeekHoursPanel : Panel
         _now.InvalidateVisual();
     }
 
+    /// <summary>Şu anki saat ve günün sırası; gün görünmüyorsa null.</summary>
+    private (double Y, int Day)? NowPlace => Now is { } now && Days.Count > 0
+        && DateOnly.FromDateTime(now).DayNumber - Days[0].DayNumber is >= 0 and var day && day < Days.Count
+            ? (Math.Round(VerticalInset + (now.TimeOfDay.TotalHours * HourHeight)), day)
+            : null;
+
     public double OffsetOfHour(int hour) => hour * HourHeight;
 
     /// <summary>Saat sütununun solundaysa null; sağa taşan nokta son güne sayılır.</summary>
@@ -75,7 +84,7 @@ internal sealed class WeekHoursPanel : Panel
             if (child is EventBlock block)
             {
                 var slot = SlotOf(block.Placement!, size.Width).Size;
-                block.Fit(slot.Width);
+                block.Fit(slot.Width, slot.Height);
                 block.Measure(slot);
             }
             else
@@ -108,32 +117,35 @@ internal sealed class WeekHoursPanel : Panel
             Math.Max(0, (placement.EndMinute - placement.StartMinute) / 60.0 * HourHeight - 2));
     }
 
-    /// <summary>Bugünün sütununda solda bir nokta, etkinliklerin üstünden geçen ince çizgi.</summary>
+    /// <summary>Saat kenarda yazar; bugünün sütununda etkinliklerin üstünden ince çizgi geçer.</summary>
     internal sealed class NowLine(WeekHoursPanel owner) : Control
     {
         public static readonly StyledProperty<IBrush?> LineProperty = AvaloniaProperty.Register<NowLine, IBrush?>("Line");
         public static readonly StyledProperty<IBrush?> RimProperty = AvaloniaProperty.Register<NowLine, IBrush?>("Rim");
+        public static readonly StyledProperty<IBrush?> LabelProperty = AvaloniaProperty.Register<NowLine, IBrush?>("Label");
+        public const double LabelHeight = 18;
 
-        static NowLine() => AffectsRender<NowLine>(LineProperty, RimProperty);
+        static NowLine() => AffectsRender<NowLine>(LineProperty, RimProperty, LabelProperty);
 
         public override void Render(DrawingContext drawing)
         {
-            const double radius = 4.5;
-            if (owner.Now is not { } now || owner.Days.Count == 0
-                || DateOnly.FromDateTime(now).DayNumber - owner.Days[0].DayNumber is not (>= 0 and var day) || day >= owner.Days.Count)
+            if (owner.NowPlace is not var (y, day))
             {
                 return;
             }
 
             var (line, rim) = (GetValue(LineProperty), GetValue(RimProperty));
             var x = GutterWidth + (day * owner.DayWidth);
-            var y = Math.Round(VerticalInset + (now.TimeOfDay.TotalHours * owner.HourHeight));
+            var typeface = new Typeface(Avalonia.Controls.Documents.TextElement.GetFontFamily(this), FontStyle.Normal, FontWeight.SemiBold);
+            var label = new FormattedText(
+                owner.Now!.Value.ToString("HH:mm", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, 12, GetValue(LabelProperty));
+            var pill = new Rect(GutterWidth - 8 - label.Width - 14, y - (LabelHeight / 2), label.Width + 14, LabelHeight);
+            drawing.DrawRectangle(line, null, pill, LabelHeight / 2, LabelHeight / 2);
+            drawing.DrawText(label, new Point(pill.X + 7, y - (label.Height / 2)));
 
             // Aynı renkteki bir etkinliğin üstünde de ayrılsın diye çevresinde zemin renginde pay vardır.
             drawing.FillRectangle(rim!, new Rect(x, y - 2, owner.DayWidth, 4));
-            drawing.DrawEllipse(rim, null, new Point(x, y), radius + 1, radius + 1);
             drawing.FillRectangle(line!, new Rect(x, y - 1, owner.DayWidth, 2));
-            drawing.DrawEllipse(line, null, new Point(x, y), radius, radius);
         }
     }
 
@@ -142,19 +154,26 @@ internal sealed class WeekHoursPanel : Panel
     {
         public static readonly StyledProperty<IBrush?> LineProperty = AvaloniaProperty.Register<Lines, IBrush?>("Line");
         public static readonly StyledProperty<IBrush?> LabelProperty = AvaloniaProperty.Register<Lines, IBrush?>("Label");
+        public static readonly StyledProperty<IBrush?> NowProperty = AvaloniaProperty.Register<Lines, IBrush?>("Now");
 
-        static Lines() => AffectsRender<Lines>(LineProperty, LabelProperty);
+        static Lines() => AffectsRender<Lines>(LineProperty, LabelProperty, NowProperty);
 
         public override void Render(DrawingContext drawing)
         {
             var pen = new Pen(GetValue(LineProperty));
             var typeface = new Typeface(Avalonia.Controls.Documents.TextElement.GetFontFamily(this));
-            for (var hour = 0; hour <= 24; hour += 2)
+            var now = owner.NowPlace;
+            for (var hour = 0; hour <= 24; hour++)
             {
                 var y = Math.Round(VerticalInset + hour * owner.HourHeight) + 0.5;
                 drawing.DrawLine(pen, new Point(GutterWidth, y), new Point(Bounds.Width, y));
+                if (now is var (at, _) && Math.Abs(y - at) < NowLine.LabelHeight)
+                {
+                    continue; // Yerinde şu anki saat yazar.
+                }
+
                 var label = new FormattedText(
-                    $"{hour % 24:00}:00", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, 14, GetValue(LabelProperty));
+                    $"{hour % 24:00}:00", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, 13, GetValue(LabelProperty));
                 drawing.DrawText(label, new Point(GutterWidth - 16 - label.Width, y - label.Height / 2));
             }
 
@@ -162,6 +181,15 @@ internal sealed class WeekHoursPanel : Panel
             {
                 var x = Math.Round(GutterWidth + day * owner.DayWidth) + 0.5;
                 drawing.DrawLine(pen, new Point(x, 0), new Point(x, Bounds.Height));
+            }
+
+            // Geçen günlerde etkinliklerin altından geçen soluk çizgi, saati kenardan bugüne bağlar.
+            if (now is var (top, past) && past > 0)
+            {
+                using (drawing.PushOpacity(0.35))
+                {
+                    drawing.FillRectangle(GetValue(NowProperty)!, new Rect(GutterWidth, top - 1, past * owner.DayWidth, 2));
+                }
             }
         }
     }

@@ -37,16 +37,42 @@ public sealed class SummaryTests : IDisposable
         _summary.IsOpen = true;
 
         Assert.Equal("28 Aralık – 3 Ocak", _summary.RangeTitle);
-        Assert.Equal([("Mavi", "3 sa", 1.0), ("Pembe", "3 sa", 1.0)], _summary.Colors.Select(c => (c.Name, c.LengthText, c.Share)));
-        Assert.Equal(["boş", "boş", "3 sa", "1 sa", "1 sa", "boş", "1 sa"], _summary.Days.Select(d => d.LengthText));
-        Assert.Equal("Takvimde toplam 6 sa; önceki haftadan 4 sa fazla.", _summary.TimeText);
+        Assert.Equal([("Mavi", "3 sa"), ("Pembe", "3 sa")], _summary.Colors.Select(c => (c.Name, c.LengthText)));
+        Assert.Equal(["", "", "3 sa", "1 sa", "1 sa", "", "1 sa"], _summary.Days.Select(d => d.LengthText));
+        Assert.Equal(("6 sa", "Önceki haftadan 4 sa fazla"), (_summary.TotalText, _summary.ChangeText));
         Assert.NotNull(_summary.NamesHint);
 
         _summary.Next.Execute(null);
-        Assert.Equal("Takvimde toplam 2 sa; önceki haftadan 4 sa az.", _summary.TimeText);
+        Assert.Equal(("2 sa", "Önceki haftadan 4 sa az"), (_summary.TotalText, _summary.ChangeText));
         Assert.True(_summary.IsOtherWeek);
         _summary.GoToThisWeek.Execute(null);
         Assert.True(_summary.IsThisWeek);
+    }
+
+    [Fact]
+    public void Gun_sutununda_renkler_listedeki_sirayla_ust_uste_durur()
+    {
+        Add(0, 9, 3, EventColor.Ice);
+        Add(0, 13, 5, EventColor.Rose);
+        Add(1, 9, 4, EventColor.Ice);
+        _summary.IsOpen = true;
+
+        Assert.Equal(["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"], _summary.Days.Select(d => d.Name));
+        Assert.Equal([2], _summary.Days.Index().Where(d => d.Item.IsToday).Select(d => d.Index));
+        Assert.Equal([new("IceStrip", 3 / 8.0, true), new("RoseStrip", 5 / 8.0, false)], _summary.Days[2].Parts);
+        Assert.Equal([new ColumnPart("IceStrip", 0.5, true)], _summary.Days[3].Parts);
+        Assert.Equal("30 Aralık Çarşamba: Pembe 5 sa, Mavi 3 sa", _summary.Days[2].Detail);
+        Assert.Equal(("28 Aralık Pazartesi: boş", 0), (_summary.Days[0].Detail, _summary.Days[0].Parts.Count));
+        Assert.Null(_summary.ChangeText);
+    }
+
+    [Fact]
+    public void Bir_saatlik_hafta_grafigi_doldurmaz()
+    {
+        Add(0, 9, 1, EventColor.Ice);
+        _summary.IsOpen = true;
+
+        Assert.Equal(0.25, Assert.Single(_summary.Days[2].Parts).Share);
     }
 
     [Fact]
@@ -63,7 +89,8 @@ public sealed class SummaryTests : IDisposable
 
         Assert.Equal("1 görev bitti.", _summary.FinishedText);
         Assert.Equal([("Geciken", true), ("Bu hafta", false)], _summary.Left.Select(t => (t.Title, t.IsLate)));
-        Assert.StartsWith("Yapılacağı gün 2 Oca", _summary.Left[1].Detail);
+        Assert.Equal(("2 Oca Cmt", "Yapılacağı gün 2 Oca Cmt"), (_summary.Left[1].Day, _summary.Left[1].Detail));
+        Assert.Equal(("Çarşamba", "30 Aralık Çarşamba"), (_summary.Finished[0].Day, _summary.Finished[0].Detail));
 
         Guid? opened = null;
         _summary.TaskRequested += id => opened = id;
@@ -81,7 +108,7 @@ public sealed class SummaryTests : IDisposable
     public void Bos_hafta_ne_oldugunu_soyler()
     {
         _summary.IsOpen = true;
-        Assert.Equal("Takvimde saatli etkinlik yok.", _summary.TimeText);
+        Assert.Equal((true, null), (_summary.HasNoTime, _summary.ChangeText));
         Assert.Equal((0, 0, null), (_summary.Colors.Count, _summary.Days.Count, _summary.NamesHint));
     }
 

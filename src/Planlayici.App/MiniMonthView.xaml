@@ -1,0 +1,80 @@
+<UserControl x:Class="Planlayici.App.MiniMonthView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Planlayici.App"
+             xmlns:vm="clr-namespace:Planlayici.App;assembly=Planlayici.ViewModels"
+             Focusable="False" FontSize="13">
+    <!-- DataContext: MiniMonthViewModel -->
+    <UserControl.Resources>
+        <ItemsPanelTemplate x:Key="SevenColumns">
+            <UniformGrid Rows="1" Columns="7" />
+        </ItemsPanelTemplate>
+        <Style x:Key="Day" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent">
+                            <Border x:Name="Body" Width="26" Height="26" CornerRadius="13">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsInMonth}" Value="False">
+                                <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+                                <Setter TargetName="Body" Property="Opacity" Value="0.7" />
+                            </DataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Body" Property="Background" Value="{DynamicResource RaisedBackground}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsShown}" Value="True">
+                                <Setter TargetName="Body" Property="Background" Value="{DynamicResource SelectedBackground}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsToday}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                                <Setter TargetName="Body" Property="Background" Value="{DynamicResource Accent}" />
+                                <Setter TargetName="Body" Property="Opacity" Value="1" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <DockPanel Margin="12,0,0,4">
+            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" BorderBrush="Transparent" MinWidth="28" MinHeight="28" FontSize="11" Content="&#xE76C;" Command="{Binding Next}" ToolTip="{local:Tr 'Sonraki ay'}" AutomationProperties.Name="{local:Tr 'Sonraki ay'}" />
+            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" BorderBrush="Transparent" MinWidth="28" MinHeight="28" FontSize="11" Content="&#xE76B;" Command="{Binding Previous}" ToolTip="{local:Tr 'Önceki ay'}" AutomationProperties.Name="{local:Tr 'Önceki ay'}" />
+            <TextBlock VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Text="{Binding Title}" AutomationProperties.LiveSetting="Polite" />
+        </DockPanel>
+        <ItemsControl ItemsSource="{x:Static vm:MiniMonthViewModel.DayNames}" ItemsPanel="{StaticResource SevenColumns}" Focusable="False" Margin="0,0,0,2">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock HorizontalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextSecondary}" Text="{Binding}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ItemsControl x:Name="Weeks" ItemsSource="{Binding Weeks}" Focusable="False" KeyboardNavigation.DirectionalNavigation="Contained">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border x:Name="Band" CornerRadius="13" Margin="0,0,0,1">
+                        <ItemsControl ItemsSource="{Binding Days}" ItemsPanel="{StaticResource SevenColumns}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource Day}" Content="{Binding Text}" Command="{Binding Open}" AutomationProperties.Name="{Binding Name}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsShown}" Value="True">
+                            <Setter TargetName="Band" Property="Background" Value="{DynamicResource SelectedBackground}" />
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

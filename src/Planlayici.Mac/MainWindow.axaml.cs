@@ -3,7 +3,9 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Planlayici.App;
+using Planlayici.Core;
 using CalendarMode = Planlayici.App.CalendarMode;
 
 namespace Planlayici.Mac;
@@ -13,7 +15,11 @@ public partial class MainWindow : Window
     /// <summary>Bundan dar sayfada ayrıntı paneli takvimi daraltmaz, üstüne biner.</summary>
     private const double SideBySideWidth = 860;
 
+    /// <summary>Küçük ay en az bu kadar boş yer varsa görünür; yoksa menüdeki takvim listesine yer kalmaz.</summary>
+    private const double MiniMonthHeight = 224;
+
     private readonly MainViewModel _main;
+    private CalendarEvent? _cardItem;
 
     /// <summary>XAML derleyicisi parametresiz kurucu ister; uygulama diğerini kullanır.</summary>
     public MainWindow() => throw new NotSupportedException();
@@ -25,11 +31,11 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         var calendar = viewModel.Calendar;
-        Hours.EventActivated += calendar.Open;
+        Hours.EventActivated += calendar.ShowCard;
         Hours.EventMoved += calendar.Move;
         Hours.RangeRequested += calendar.Add;
         Hours.DayRequested += calendar.ShowDay;
-        Month.EventActivated += calendar.Open;
+        Month.EventActivated += calendar.ShowCard;
         Month.EventMoved += calendar.Move;
         Month.RangeRequested += calendar.Add;
         Month.DayRequested += calendar.ShowDay;
@@ -46,6 +52,16 @@ public partial class MainWindow : Window
 
         Activated += (_, _) => _main.Reload();
         CalendarPage.SizeChanged += (_, _) => PlaceEditor();
+        MenuRest.SizeChanged += (_, _) => MiniMonth.IsVisible = MenuRest.Bounds.Height >= MiniMonthHeight;
+        calendar.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(CalendarViewModel.Card))
+            {
+                OnCard();
+            }
+        };
+        Area.SizeChanged += (_, _) => PlaceCard();
+        Views.AddHandler(ScrollViewer.ScrollChangedEvent, (_, _) => PlaceCard());
         EditorPanel.PropertyChanged += OnSidePanel;
         SearchPanel.PropertyChanged += OnSidePanel;
         PromptLayer.PropertyChanged += (_, e) =>
@@ -55,6 +71,18 @@ public partial class MainWindow : Window
                 Dispatcher.UIThread.Post(FocusAfterPrompt, DispatcherPriority.Input);
             }
         };
+
+        // Kartın dışına basınca kart kapanır; basılan yer yine de işini yapar.
+        AddHandler(
+            PointerPressedEvent,
+            (_, e) =>
+            {
+                if (calendar.HasCard && !CardPanel.IsPointerOver && EventBlock.Find(e.Source) is null)
+                {
+                    calendar.CloseCard.Execute(null);
+                }
+            },
+            RoutingStrategies.Tunnel);
 
         // Sürükleme sürerken Esc yalnız sürüklemeyi bırakır.
         AddHandler(KeyDownEvent, (_, e) => e.Handled = e.Key == Key.Escape && (Hours.CancelDrag() || Month.CancelDrag()), RoutingStrategies.Tunnel);
@@ -161,6 +189,58 @@ public partial class MainWindow : Window
             Dispatcher.UIThread.Post(Hours.FocusCalendar, DispatcherPriority.Input);
         }
     }
+
+    /// <summary>Seçim değişince kutular yeniden kurulur; yer ve odak ancak ondan sonra bellidir.</summary>
+    private void OnCard()
+    {
+        _cardItem = _main.Calendar.Card?.Item ?? _cardItem;
+        Dispatcher.UIThread.Post(
+            () =>
+            {
+                if (_main.Calendar.HasCard)
+                {
+                    Area.UpdateLayout(); // PlaceCard'da olmaz: yerleşim kaydırmayı, kaydırma da PlaceCard'ı çağırır.
+                    PlaceCard();
+                    CardPanel.FocusEdit();
+                }
+                else
+                {
+                    FocusAfterCard();
+                }
+            },
+            DispatcherPriority.Input);
+    }
+
+    /// <summary>Kart kapanınca klavye kaldığı etkinliğe döner.</summary>
+    private void FocusAfterCard()
+    {
+        if (_main.Calendar is { IsEditing: false, ShowsSearch: false } && _main is { IsCalendar: true, Prompts.IsClosed: true }
+            && (FocusManager?.GetFocusedElement() is not Control { IsEffectivelyVisible: true } focused || focused == this)
+            && BlockOf(_cardItem)?.Focus() != true)
+        {
+            Hours.FocusCalendar();
+        }
+    }
+
+    private void PlaceCard()
+    {
+        if (_main.Calendar.Card is not { } card)
+        {
+            return;
+        }
+
+        if (BlockOf(card.Item) is { } block && block.TranslatePoint(default, Area) is { } at)
+        {
+            var (x, y) = CardPlace.Beside(
+                at.X, at.Y, at.X + block.Bounds.Width, Area.Bounds.Width, Area.Bounds.Height, CardPanel.Bounds.Width, CardPanel.Bounds.Height);
+            Canvas.SetLeft(CardPanel, x);
+            Canvas.SetTop(CardPanel, y);
+        }
+    }
+
+    /// <summary>Birden çok güne yayılan etkinlikte ilk günündeki kutu.</summary>
+    private EventBlock? BlockOf(CalendarEvent? item) => item is null ? null
+        : Views.GetVisualDescendants().OfType<EventBlock>().FirstOrDefault(b => b.IsEffectivelyVisible && b.Event.IsSameAs(item));
 
     private void PlaceEditor()
     {

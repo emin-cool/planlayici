@@ -32,6 +32,12 @@ public sealed class MainViewModel : ObservableObject
         Calendars = calendars;
         Data = data;
 
+        Tasks.IsGrouped = true;
+        MiniMonth = new MiniMonthViewModel(calendar, day =>
+        {
+            IsCalendar = true;
+            Calendar.GoTo(day);
+        });
         QuickAdd = new QuickAddViewModel(clock ?? TimeProvider.System, AddQuickly);
         New = new RelayCommand(() =>
         {
@@ -65,6 +71,8 @@ public sealed class MainViewModel : ObservableObject
     public ObservableObject Settings { get; }
 
     public SummaryViewModel? Summary { get; }
+
+    public MiniMonthViewModel MiniMonth { get; }
 
     /// <summary>Birden çok Google takvimi eşitleniyorsa hangilerinin görüneceği.</summary>
     public CalendarListViewModel? Calendars { get; }
@@ -221,6 +229,7 @@ public sealed class MainViewModel : ObservableObject
         }
 
         _section = section;
+        Calendar.CloseCard.Execute(null);
         if (Summary is not null)
         {
             Summary.IsOpen = section == Section.Summary;

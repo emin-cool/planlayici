@@ -3,17 +3,29 @@ using Planlayici.Core;
 
 namespace Planlayici.App;
 
-/// <summary>Süre çubuğu: bir rengin ya da bir günün payı.</summary>
-/// <param name="Share">En uzun çubuğa göre 0–1.</param>
+/// <summary>Bir rengin haftadaki süresi.</summary>
 /// <param name="Detail">Fareyle üstüne gelince ve ekran okuyucuda.</param>
-public sealed record TimeBar(string Name, string LengthText, double Share, string BrushKey, string Detail);
+public sealed record ColorLine(string Name, string LengthText, string BrushKey, string Detail);
+
+/// <summary>Günün sütunu; renkler üst üste durur.</summary>
+/// <param name="LengthText">Sütunun üstündeki süre; boş günde yazı yoktur.</param>
+/// <param name="Detail">Fareyle üstüne gelince ve ekran okuyucuda.</param>
+public sealed record DayColumn(string Name, string LengthText, bool IsToday, IReadOnlyList<ColumnPart> Parts, string Detail);
+
+/// <param name="Share">Grafiğin yüksekliğine göre 0–1.</param>
+/// <param name="IsTop">Sütunun en üstündeki parça; köşeleri yuvarlaktır.</param>
+public sealed record ColumnPart(string BrushKey, double Share, bool IsTop);
 
 /// <summary>Özetteki görev satırı; tıklanınca görev açılır.</summary>
-public sealed record SummaryTask(string Title, string Detail, bool IsLate, ICommand Open);
+/// <param name="Day">Satırın sağındaki kısa gün.</param>
+public sealed record SummaryTask(string Title, string Day, string Detail, bool IsLate, ICommand Open);
 
 /// <summary>Haftalık özet: ne bitti, zaman nereye gitti, ne kaldı.</summary>
 public sealed class SummaryViewModel : ObservableObject
 {
+    /// <summary>Neredeyse boş bir haftada bir saatlik sütun grafiği doldurmasın.</summary>
+    private static readonly TimeSpan ShortestScale = TimeSpan.FromHours(4);
+
     private readonly CalendarStore _events;
     private readonly TaskStore _tasks;
     private readonly TimeProvider _clock;
@@ -103,49 +115,41 @@ public sealed class SummaryViewModel : ObservableObject
 
     public string YearTitle => _monday.Year == _monday.AddDays(6).Year ? $"{_monday.Year}" : $"{_monday.Year} / {_monday.AddDays(6).Year}";
 
-    /// <summary>"Takvimde 23 sa 30 dk planlı; önceki haftadan 2 sa fazla."</summary>
-    public string TimeText
+    /// <summary>"26 sa 45 dk"</summary>
+    public string TotalText => EventText.Length(_week?.Length ?? TimeSpan.Zero);
+
+    /// <summary>"Önceki haftadan 3 sa 10 dk fazla"; karşılaştıracak bir şey yoksa null.</summary>
+    public string? ChangeText
     {
         get
         {
-            if (_week is not { } week || week.Length == TimeSpan.Zero)
+            if (_week is not { } week || !HasTime || week.LengthBefore == TimeSpan.Zero)
             {
-                return L.T("Takvimde saatli etkinlik yok.");
+                return null;
             }
 
-            var length = EventText.Length(week.Length);
             var change = week.Length - week.LengthBefore;
-            return week.LengthBefore == TimeSpan.Zero ? L.F($"Takvimde toplam {length}.")
-                : change == TimeSpan.Zero ? L.F($"Takvimde toplam {length}; önceki haftayla aynı.")
-                : change > TimeSpan.Zero ? L.F($"Takvimde toplam {length}; önceki haftadan {EventText.Length(change)} fazla.")
-                : L.F($"Takvimde toplam {length}; önceki haftadan {EventText.Length(-change)} az.");
+            return change == TimeSpan.Zero ? L.T("Önceki haftayla aynı")
+                : change > TimeSpan.Zero ? L.F($"Önceki haftadan {EventText.Length(change)} fazla")
+                : L.F($"Önceki haftadan {EventText.Length(-change)} az");
         }
     }
+
+    public bool HasNoTime => !HasTime;
 
     public bool HasTime => _week?.Length > TimeSpan.Zero;
 
-    public IReadOnlyList<TimeBar> Colors
-    {
-        get
-        {
-            if (_week is not { Colors.Count: > 0 } week)
-            {
-                return [];
-            }
-
-            var longest = week.Colors[0].Length;
-            return week.Colors.Select(c => new TimeBar(
-                EventColors.NameOf(c.Color), EventText.Length(c.Length), c.Length / longest, $"{c.Color}Strip",
-                L.F($"{EventColors.NameOf(c.Color)}: {EventText.Length(c.Length)}, planlı zamanın %{(int)Math.Round(100 * (c.Length / week.Length))} kadarı"))).ToList();
-        }
-    }
+    public IReadOnlyList<ColorLine> Colors => _week is not { } week ? [] : week.Colors.Select(c => new ColorLine(
+        EventColors.NameOf(c.Color), EventText.Length(c.Length), $"{c.Color}Strip",
+        L.F($"{EventColors.NameOf(c.Color)}: {EventText.Length(c.Length)}, planlı zamanın %{(int)Math.Round(100 * (c.Length / week.Length))} kadarı"))).ToList();
 
     /// <summary>Renklerin ne anlama geldiğini kullanıcı henüz yazmadıysa bunun yolunu gösterir.</summary>
     public string? NamesHint => HasTime && EventColors.All.All(c => EventColors.OwnName(c) is null)
         ? L.T("Renklere Ayarlar'dan ad verebilirsin: “Ders”, “İş”, “Spor”. Bu liste o adlarla görünür.")
         : null;
 
-    public IReadOnlyList<TimeBar> Days
+    /// <summary>Renkler her sütunda listedeki sıradadır; aynı renk aynı yerde aranır.</summary>
+    public IReadOnlyList<DayColumn> Days
     {
         get
         {
@@ -155,11 +159,13 @@ public sealed class SummaryViewModel : ObservableObject
             }
 
             var longest = week.Days.Max(d => d.Length);
-            return week.Days.Select(d => new TimeBar(
-                d.Day.ToString("dddd", L.Culture),
-                d.Length == TimeSpan.Zero ? L.T("boş") : EventText.Length(d.Length),
-                d.Length / longest,
-                "TextSecondary", // Renkler yukarıda bir anlam taşır; günler nötr kalır.
+            var scale = longest > ShortestScale ? longest : ShortestScale;
+            var order = week.Colors.Select(c => c.Color).ToList();
+            return week.Days.Select((d, index) => new DayColumn(
+                MiniMonthViewModel.DayNames[index],
+                d.Length == TimeSpan.Zero ? "" : EventText.Length(d.Length),
+                d.Day == _today,
+                d.Colors.OrderBy(c => order.IndexOf(c.Color)).Select((c, i) => new ColumnPart($"{c.Color}Strip", c.Length / scale, i == 0)).ToList(),
                 d.Day.ToString(L.T("d MMMM dddd"), L.Culture) + ": " + (d.Colors.Count == 0
                     ? L.T("boş")
                     : string.Join(", ", d.Colors.Select(c => $"{EventColors.NameOf(c.Color)} {EventText.Length(c.Length)}"))))).ToList();
@@ -178,17 +184,20 @@ public sealed class SummaryViewModel : ObservableObject
         }
     }
 
-    public IReadOnlyList<SummaryTask> Finished => _week is not { } week ? [] : week.Finished.Select(t => Row(
-        t, TimeZoneInfo.ConvertTime(t.CompletedAt!.Value, _clock.LocalTimeZone).ToString(L.T("d MMMM dddd"), L.Culture), false)).ToList();
+    public IReadOnlyList<SummaryTask> Finished => _week is not { } week ? [] : week.Finished.Select(t =>
+    {
+        var day = TimeZoneInfo.ConvertTime(t.CompletedAt!.Value, _clock.LocalTimeZone);
+        return Row(t, day.ToString("dddd", L.Culture), day.ToString(L.T("d MMMM dddd"), L.Culture), false);
+    }).ToList();
 
     public bool HasLeft => _week is { Left.Count: > 0 };
 
     public IReadOnlyList<SummaryTask> Left => _week is not { } week ? [] : week.Left.Select(t =>
     {
         var isLate = t.DueDate < _today;
-        return Row(t, t.DueDate is { } due && (due < _monday.AddDays(7) || t.PlannedDate is null)
-            ? isLate ? L.F($"Son tarihi geçti: {Day(due)}") : L.F($"Son tarih {Day(due)}")
-            : L.F($"Yapılacağı gün {Day(t.PlannedDate!.Value)}"), isLate);
+        return t.DueDate is { } due && (due < _monday.AddDays(7) || t.PlannedDate is null)
+            ? Row(t, Day(due), isLate ? L.F($"Son tarihi geçti: {Day(due)}") : L.F($"Son tarih {Day(due)}"), isLate)
+            : Row(t, Day(t.PlannedDate!.Value), L.F($"Yapılacağı gün {Day(t.PlannedDate!.Value)}"), isLate);
     }).ToList();
 
     /// <summary>Gece yarısı geçmiş olabilir.</summary>
@@ -212,8 +221,8 @@ public sealed class SummaryViewModel : ObservableObject
 
     private static string Day(DateOnly day) => day.ToString(L.T("d MMM ddd"), L.Culture);
 
-    private SummaryTask Row(PlannerTask task, string detail, bool isLate) => new(
-        _hidesDetails ? L.T("Görev") : task.Title, detail, isLate, new RelayCommand(() => TaskRequested?.Invoke(task.Id)));
+    private SummaryTask Row(PlannerTask task, string day, string detail, bool isLate) => new(
+        _hidesDetails ? L.T("Görev") : task.Title, day, detail, isLate, new RelayCommand(() => TaskRequested?.Invoke(task.Id)));
 
     private DateOnly ReadToday() => DateOnly.FromDateTime(_clock.GetLocalNow().DateTime);
 

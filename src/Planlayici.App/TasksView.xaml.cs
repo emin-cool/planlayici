@@ -8,9 +8,16 @@ namespace Planlayici.App;
 
 public partial class TasksView : UserControl
 {
+    /// <summary>Bundan dar listede bilgiler başlığın sağına sığmaz, altına iner.</summary>
+    private const double WideWidth = 560;
+
+    public static readonly DependencyProperty IsWideProperty = DependencyProperty.Register(
+        nameof(IsWide), typeof(bool), typeof(TasksView), new PropertyMetadata(true));
+
     public TasksView()
     {
         InitializeComponent();
+        Rows.SizeChanged += (_, _) => IsWide = Rows.ActualWidth >= WideWidth;
         EditorPanel.IsVisibleChanged += (_, _) =>
         {
             if (IsVisible && !EditorPanel.IsVisible)
@@ -18,6 +25,12 @@ public partial class TasksView : UserControl
                 Dispatcher.BeginInvoke(FocusPage, DispatcherPriority.Input);
             }
         };
+    }
+
+    public bool IsWide
+    {
+        get => (bool)GetValue(IsWideProperty);
+        set => SetValue(IsWideProperty, value);
     }
 
     public void FocusSearch()

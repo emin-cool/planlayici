@@ -140,8 +140,8 @@
         </Setter>
     </Style>
     <Style Selector="RadioButton.NavigationItem">
-        <Setter Property="Height" Value="44" />
-        <Setter Property="Margin" Value="0,0,0,8" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Margin" Value="0,0,0,2" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="Template">
             <ControlTemplate>

@@ -360,6 +360,102 @@ public sealed class CalendarViewModelTests : IDisposable
         Assert.Equal((true, new DateTime(2027, 1, 1), new DateTime(2027, 1, 3)), (copy.IsAllDay, copy.Start, copy.End));
     }
 
+    [Fact]
+    public void Etkinlige_basinca_kart_ikinci_basista_duzenleme_acilir()
+    {
+        var calendar = Open();
+        calendar.AddNow(new EventDraft
+        {
+            Title = "Aile yemeği",
+            Start = new DateTime(2027, 1, 1, 18, 0, 0),
+            End = new DateTime(2027, 1, 1, 21, 0, 0),
+            Color = EventColor.Rose,
+            Location = "Annemler",
+            ReminderMinutes = 45,
+        });
+        calendar.HidesDetails = true; // Basılan etkinliğin ayrıntısı gizlilikte de görünür.
+
+        calendar.ShowCard(calendar.Events[0]);
+        var card = calendar.Card!;
+        Assert.Equal(
+            ("Aile yemeği", "1 Ocak Cuma, 18:00–21:00", "Annemler", "45 dakika önce", "RoseStrip"),
+            (card.Title, card.When, card.Place, card.Reminder, card.BrushKey));
+        Assert.False(calendar.IsEditing);
+        Assert.True(calendar.Events[0].IsSameAs(calendar.Selected));
+
+        calendar.ShowCard(calendar.Events[0]);
+        Assert.Equal((false, "Aile yemeği"), (calendar.HasCard, calendar.Editor!.Title));
+        Assert.True(calendar.HandleEscape());
+
+        calendar.ShowCard(calendar.Events[0]);
+        Assert.True(calendar.HandleEscape());
+        Assert.Equal((false, null), (calendar.HasCard, calendar.Selected));
+        Assert.False(calendar.HandleEscape());
+    }
+
+    [Fact]
+    public void Kart_kopyalar_siler_ve_etkinlik_gidince_kapanir()
+    {
+        var calendar = OpenWith(Repeat.Daily);
+        calendar.ShowCard(calendar.Events[0]);
+        Assert.Equal(("30 Aralık Çarşamba, 10:00–11:00, her gün", null), (calendar.Card!.When, calendar.Card.Reminder));
+        calendar.CopyCard.Execute(null);
+        Assert.Equal((false, true), (calendar.HasCard, calendar.CanPaste));
+
+        calendar.ShowCard(calendar.Events[1]);
+        calendar.Next.Execute(null);
+        Assert.False(calendar.HasCard);
+        calendar.Previous.Execute(null);
+
+        calendar.ShowCard(calendar.Events[1]);
+        calendar.DeleteCard.Execute(null);
+        Choose("Yalnız bu etkinlik");
+        Assert.Equal((4, false), (calendar.Events.Count, calendar.HasCard));
+
+        calendar.ShowCard(calendar.Events[1]);
+        calendar.EditCard.Execute(null);
+        Assert.Equal((true, false), (calendar.IsEditing, calendar.HasCard));
+    }
+
+    [Fact]
+    public void Kucuk_ay_bakilan_haftayi_gosterir_ve_basilan_gune_gider()
+    {
+        var calendar = Open();
+        DateOnly? opened = null;
+        var month = new MiniMonthViewModel(calendar, day => calendar.GoTo((opened = day).Value));
+        var days = month.Weeks.SelectMany(w => w.Days).ToList();
+        Assert.Equal(("Aralık 2026", "Pt", 42), (month.Title, MiniMonthViewModel.DayNames[0], days.Count));
+        Assert.Equal(["30", "1"], days.Take(2).Select(d => d.Text));
+        Assert.Equal([false, true], days.Take(2).Select(d => d.IsInMonth));
+        Assert.Equal("30 Aralık 2026 Çarşamba, bugün", days.Single(d => d.IsToday).Name);
+        Assert.Equal([4], month.Weeks.Index().Where(w => w.Item.IsShown).Select(w => w.Index));
+
+        // Okla bakılan ay, dakika ilerledi diye geri dönmez; takvim de yerinde kalır.
+        month.Next.Execute(null);
+        calendar.RefreshToday();
+        Assert.Equal(("Ocak 2027", new DateOnly(2026, 12, 30)), (month.Title, calendar.Date));
+        Assert.Equal("1", days[4].Text);
+
+        days[10].Open.Execute(null);
+        Assert.Equal((new DateOnly(2027, 1, 7), new DateOnly(2027, 1, 4)), (opened, calendar.Days[0]));
+        Assert.Equal([1], month.Weeks.Index().Where(w => w.Item.IsShown).Select(w => w.Index));
+
+        calendar.Mode = CalendarMode.Day;
+        Assert.DoesNotContain(month.Weeks, w => w.IsShown);
+        Assert.Equal("7", days.Single(d => d.IsShown).Text);
+        calendar.GoToToday.Execute(null);
+        Assert.Equal("Aralık 2026", month.Title);
+    }
+
+    [Theory]
+    [InlineData(100, 50, 220, 228, 50)] // Sağında.
+    [InlineData(700, 50, 820, 432, 50)] // Solunda.
+    [InlineData(64, 50, 990, 722, 50)] // Gün görünümü: etkinliğin sağ ucunda.
+    [InlineData(100, 580, 220, 228, 400)] // Altta taşmaz.
+    [InlineData(100, -90, 220, 228, 0)]
+    public void Kart_etkinligin_yaninda_ve_alanin_icinde_durur(double left, double top, double right, double x, double y) =>
+        Assert.Equal((x, y), CardPlace.Beside(left, top, right, 1000, 600, 260, 200));
+
     private void Choose(string option) =>
         _prompts.Current!.Options.Single(o => o.Text == option).Command.Execute(null);
 

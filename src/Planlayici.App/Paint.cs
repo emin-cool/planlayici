@@ -29,19 +29,15 @@ public static class Paint
     public static void SetKey(DependencyObject element, string? value) => element.SetValue(KeyProperty, value);
 }
 
-/// <summary>0–1 arası payı, kabın genişliğine göre dolu ve boş sütuna çevirir.</summary>
-public sealed class ShareWidth : System.Windows.Data.IValueConverter
+/// <summary>0–1 arası payı grafikteki yüksekliğe çevirir; üst üste duran parçaların arasında iki birim boşluk kalır.</summary>
+public sealed class ShareHeight : System.Windows.Data.IValueConverter
 {
-    public static ShareWidth Filled { get; } = new(isRest: false);
+    private const double ChartHeight = 270;
 
-    public static ShareWidth Rest { get; } = new(isRest: true);
-
-    private readonly bool _isRest;
-
-    private ShareWidth(bool isRest) => _isRest = isRest;
+    public static ShareHeight Instance { get; } = new();
 
     public object Convert(object value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
-        new GridLength(_isRest ? 1 - (double)value : (double)value, GridUnitType.Star);
+        Math.Max(2, ((double)value * ChartHeight) - 2);
 
     public object ConvertBack(object value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
         throw new NotSupportedException();

@@ -4,7 +4,14 @@ namespace Planlayici.Mac;
 
 public partial class TasksView : UserControl
 {
-    public TasksView() => InitializeComponent();
+    /// <summary>Bundan dar listede bilgiler başlığın sağına sığmaz, altına iner.</summary>
+    private const double WideWidth = 560;
+
+    public TasksView()
+    {
+        InitializeComponent();
+        Rows.SizeChanged += (_, _) => Rows.Classes.Set("narrow", Rows.Bounds.Width < WideWidth);
+    }
 
     public void FocusSearch()
     {

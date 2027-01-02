@@ -27,6 +27,14 @@ internal sealed class WeekHoursPanel : Panel
         "HaloBrush", typeof(Brush), typeof(WeekHoursPanel),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    private static readonly DependencyProperty QuietLabelBrushProperty = DependencyProperty.Register(
+        "QuietLabelBrush", typeof(Brush), typeof(WeekHoursPanel),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    private static readonly DependencyProperty NowBrushProperty = DependencyProperty.Register(
+        "NowBrush", typeof(Brush), typeof(WeekHoursPanel),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
     private readonly NowLine _now = new();
 
     public WeekHoursPanel()
@@ -34,6 +42,8 @@ internal sealed class WeekHoursPanel : Panel
         SetResourceReference(LineBrushProperty, "GridLine");
         SetResourceReference(LabelBrushProperty, "TextPrimary");
         SetResourceReference(HaloBrushProperty, GlassLook.HaloBrushKey);
+        SetResourceReference(QuietLabelBrushProperty, "TextSecondary");
+        SetResourceReference(NowBrushProperty, "Accent");
     }
 
     public IReadOnlyList<DateOnly> Days { get; set; } = [];
@@ -41,6 +51,12 @@ internal sealed class WeekHoursPanel : Panel
     public int StartHour { get; set; }
 
     public int EndHour { get; set; } = 24;
+
+    /// <summary>
+    /// Masaüstü panelinin sade ızgarası: iki saatte bir etiket, şu anki saatte yalnız çizgi. Pencerede her saatin
+    /// etiketi vardır, şu anki saat kenarda yazar ve çizgisi geçen günlerde soluk sürer.
+    /// </summary>
+    public bool IsPlain { get; set; }
 
     /// <summary>Boşsa saatler eldeki yüksekliğe sığdırılır.</summary>
     public double? HourHeight { get; set; }
@@ -99,7 +115,7 @@ internal sealed class WeekHoursPanel : Panel
         foreach (var block in Blocks)
         {
             var slot = SlotOf(block.Placement!, size).Size;
-            block.Fit(slot.Width);
+            block.Fit(slot.Width, slot.Height);
             block.Measure(slot);
         }
 
@@ -119,12 +135,15 @@ internal sealed class WeekHoursPanel : Panel
         {
             const double height = NowLine.DotSize + 2;
             var dayWidth = DayWidth(final.Width);
-            var y = VerticalInset + ((now.TimeOfDay.TotalHours - StartHour) * HourHeightFor(final.Height));
-            _now.Arrange(new Rect(
-                Math.Max(0, GutterWidth + (DayIndexOf(now) * dayWidth) - (NowLine.DotSize / 2)),
-                Math.Round(y - (height / 2)),
-                dayWidth + (NowLine.DotSize / 2),
-                height));
+            var y = NowOffset(now, final.Height);
+            _now.DayLeft = GutterWidth + (DayIndexOf(now) * dayWidth);
+            _now.Arrange(_now.Label is not null
+                ? new Rect(0, Math.Round(y - (NowLine.LabelHeight / 2)), GutterWidth + ((DayIndexOf(now) + 1) * dayWidth), NowLine.LabelHeight)
+                : new Rect(
+                    Math.Max(0, GutterWidth + (DayIndexOf(now) * dayWidth) - (NowLine.DotSize / 2)),
+                    Math.Round(y - (height / 2)),
+                    dayWidth + (NowLine.DotSize / 2),
+                    height));
         }
 
         return final;
@@ -134,7 +153,7 @@ internal sealed class WeekHoursPanel : Panel
     {
         var line = new Pen((Brush)GetValue(LineBrushProperty), 1);
         line.Freeze();
-        var labelBrush = (Brush)GetValue(LabelBrushProperty);
+        var labelBrush = (Brush)GetValue(IsPlain ? LabelBrushProperty : QuietLabelBrushProperty);
         var typeface = new Typeface((FontFamily)FindResource("UiFont"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
         var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         var hourHeight = HourHeightFor(RenderSize.Height);
@@ -142,13 +161,18 @@ internal sealed class WeekHoursPanel : Panel
         // Tam arka plan: boş saatler de fare tekerleğini alır.
         drawing.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
 
-        for (var hour = StartHour; hour <= EndHour; hour += 2)
+        double? nowOffset = !IsPlain && _now.Visibility == Visibility.Visible && Now is { } shown ? NowOffset(shown, RenderSize.Height) : null;
+        for (var hour = StartHour; hour <= EndHour; hour += IsPlain ? 2 : 1)
         {
             var y = Math.Round(VerticalInset + (hour - StartHour) * hourHeight) + 0.5;
             drawing.DrawLine(line, new Point(GutterWidth, y), new Point(RenderSize.Width, y));
+            if (nowOffset is { } at && Math.Abs(y - at) < NowLine.LabelHeight)
+            {
+                continue; // Yerinde şu anki saat yazar.
+            }
 
             var label = new FormattedText(
-                $"{hour % 24:00}:00", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, 14, labelBrush, pixelsPerDip);
+                $"{hour % 24:00}:00", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, IsPlain ? 14 : 13, labelBrush, pixelsPerDip);
             var place = new Point(GutterWidth - 16 - label.Width, y - label.Height / 2);
             if (GetValue(HaloBrushProperty) is Brush halo)
             {
@@ -171,7 +195,18 @@ internal sealed class WeekHoursPanel : Panel
             var x = Math.Round(GutterWidth + day * dayWidth) + 0.5;
             drawing.DrawLine(line, new Point(x, 0), new Point(x, RenderSize.Height));
         }
+
+        // Geçen günlerde etkinliklerin altından geçen soluk çizgi, saati kenardan bugüne bağlar.
+        if (nowOffset is { } now && DayIndexOf(Now!.Value) is > 0 and var past)
+        {
+            drawing.PushOpacity(0.35);
+            drawing.DrawRectangle((Brush)GetValue(NowBrushProperty), null, new Rect(GutterWidth, Math.Round(now) - 1, past * dayWidth, 2));
+            drawing.Pop();
+        }
     }
+
+    private double NowOffset(DateTime now, double totalHeight) =>
+        VerticalInset + ((now.TimeOfDay.TotalHours - StartHour) * HourHeightFor(totalHeight));
 
     private int DayIndexOf(DateTime moment) => DateOnly.FromDateTime(moment).DayNumber - (Days.Count == 0 ? 0 : Days[0].DayNumber);
 
@@ -180,7 +215,9 @@ internal sealed class WeekHoursPanel : Panel
         var isShown = Now is { } now && DayIndexOf(now) is var day && day >= 0 && day < Days.Count
             && now.TimeOfDay.TotalHours >= StartHour && now.TimeOfDay.TotalHours <= EndHour;
         _now.Visibility = isShown ? Visibility.Visible : Visibility.Collapsed;
+        _now.Label = IsPlain ? null : Now?.ToString("HH:mm", CultureInfo.InvariantCulture);
         InvalidateArrange();
+        InvalidateVisual();
     }
 
     private double HourHeightFor(double totalHeight) =>
